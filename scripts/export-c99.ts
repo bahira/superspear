@@ -1,14 +1,10 @@
 /**
- * Export the validated SPEAR ledger as standalone C99 translation units.
- *
- * Usage:
- *   npx tsx scripts/export-c99.ts
- *   npx tsx scripts/export-c99.ts --fast silu gelu
- *   npx tsx scripts/export-c99.ts --out build/c99 silu gelu
+ * Export SPEAR ledger kernels as standalone, allocation-free C99 translation units.
+ * Usage: npx tsx scripts/export-c99.ts [--fast] [--out DIR] [task-id ...]
  */
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { collectVarNames, parseNode, toMisraC } from "../src/lib/spear/engine";
+import { collectVarNames, lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
 
 type LedgerEntry = {
   taskId?: string;
@@ -17,57 +13,89 @@ type LedgerEntry = {
   fast?: { deploy?: boolean };
 };
 
-const args = process.argv.slice(2);
-const fast = args.includes("--fast");
-const outArg = args.find((arg) => arg.startsWith("--out="))?.slice(6);
-const positional = args.filter((arg) => !arg.startsWith("--"));
-const root = resolve(import.meta.dirname ?? ".", "..");
+function parseArgs(argv: string[]) {
+  let fast = false;
+  let out = "dist/c99";
+  const tasks: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--fast") fast = true;
+    else if (arg === "--out") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) throw new Error("--out requires a directory");
+      out = value;
+    } else if (arg.startsWith("--out=")) {
+      out = arg.slice(6);
+      if (!out) throw new Error("--out requires a directory");
+    } else if (arg.startsWith("--")) {
+      throw new Error(`Unknown option: ${arg}`);
+    } else tasks.push(arg);
+  }
+  return { fast, out, tasks };
+}
+
+const { fast, out, tasks } = parseArgs(process.argv.slice(2));
+const root = resolve(import.meta.dirname, "..");
 const ledgerDir = join(root, "ledger");
-const outDir = resolve(root, outArg ?? "dist/c99");
+const outDir = resolve(root, out);
 mkdirSync(outDir, { recursive: true });
 
 const files = readdirSync(ledgerDir)
   .filter((name) => name.endsWith(".json"))
-  .filter((name) => positional.length === 0 || positional.includes(name.slice(0, -5)))
+  .filter((name) => tasks.length === 0 || tasks.includes(name.slice(0, -5)))
   .sort();
 
 if (files.length === 0) {
-  throw new Error(positional.length ? `No ledger entries matched: ${positional.join(", ")}` : "The ledger is empty.");
+  throw new Error(tasks.length ? `No ledger entries matched: ${tasks.join(", ")}` : "The ledger is empty.");
 }
 
-const manifest: { id: string; file: string; slot: "champion" | "fast"; variables: string[] }[] = [];
+const manifest: {
+  id: string;
+  file: string;
+  slot: "champion" | "fast";
+  variables: string[];
+  source: string;
+}[] = [];
+const outputNames = new Set<string>();
 let skipped = 0;
 
 for (const file of files) {
   const entry = JSON.parse(readFileSync(join(ledgerDir, file), "utf8")) as LedgerEntry;
   const id = entry.taskId ?? file.slice(0, -5);
-  const tree = fast ? (entry.fast?.deploy ? entry.fastTree : undefined) : entry.tree;
+  const tree = fast ? (entry.fast?.deploy === true ? entry.fastTree : undefined) : entry.tree;
   if (!tree) {
     skipped++;
     continue;
   }
 
-  const node = parseNode(tree as never);
+  const node = parseNode(tree as Parameters<typeof parseNode>[0]);
   const variables = [...new Set(collectVarNames(node))];
-  if (variables.length === 0 || variables.some((name) => !/^[A-Za-z_]\\w*$/.test(name))) {
+  if (variables.length === 0 || variables.some((name) => !/^[A-Za-z_]\w*$/.test(name))) {
     throw new Error(`Invalid C99 parameter list in ${id}: ${variables.join(", ")}`);
   }
 
   const safeId = id.replace(/[^A-Za-z0-9_]/g, "_");
-  const params = variables.map((name) => `const float32_t ${name}`).join(", ");
-  const code = toMisraC(node, `spear_${safeId}`, params) + "\\n";
+  if (!safeId || !/^[A-Za-z_]/.test(safeId)) throw new Error(`Invalid C function identifier: ${id}`);
   const output = `${safeId}${fast ? ".fast" : ""}.c`;
+  if (outputNames.has(output)) throw new Error(`Output filename collision: ${output}`);
+  outputNames.add(output);
+
+  const params = variables.map((name) => `const float32_t ${name}`).join(", ");
+  const code = toMisraC(node, `spear_${safeId}`, params) + "\n";
+  const lint = lintMisraC(code);
+  if (!lint.ok) throw new Error(`C99/MISRA lint failed for ${id}: ${lint.violations.join("; ")}`);
+
   writeFileSync(join(outDir, output), code, "utf8");
-  manifest.push({ id, file: output, slot: fast ? "fast" : "champion", variables });
+  manifest.push({ id, file: output, slot: fast ? "fast" : "champion", variables, source: `ledger/${file}` });
 }
 
 writeFileSync(join(outDir, "manifest.json"), JSON.stringify({
   standard: "C99",
-  float: "float32_t (target typedef emitted per translation unit)",
+  scalar: "float32_t (typedef emitted by the shared SPEAR backend)",
   slot: fast ? "fast" : "champion",
   count: manifest.length,
   skipped,
   kernels: manifest,
-}, null, 2) + "\\n", "utf8");
+}, null, 2) + "\n", "utf8");
 
 console.log(`Exported ${manifest.length} ${fast ? "fast" : "champion"} kernels to ${outDir} (skipped ${skipped}).`);
