@@ -47,7 +47,7 @@ flowchart LR
 | Native performance | [Rust benchmarks](spear-rs/BENCH.md) |
 | Agent integration | [MCP setup](RESEARCH-REFERENCE.md#-mcp-server--use-spear-from-claude-cursor--any-llm-agent) |
 
-The documented research snapshot reports 90 registered tasks and 60 exact solves (MSE < 1e-30; 43 at exactly zero). These are benchmark-specific results, not guarantees of generalization. Operation-count estimates, measured wall-clock timings and comparisons against iterative algorithms must be interpreted separately.
+The documented research snapshot reports 90 registered tasks and 60 exact solves (MSE < 1e-30; 43 at exactly zero). The registry has since grown to 111 tasks (new domains: diffusion, RL, MoE, quantization, serving, text, stats, DSP, robotics, geospatial, crypto, biology, chemistry, astronomy, weather, energy, music, UI, economics, games), which are not yet audited in the ledger. These are benchmark-specific results, not guarantees of generalization. Operation-count estimates, measured wall-clock timings and comparisons against iterative algorithms must be interpreted separately.
 
 ## Limitations
 

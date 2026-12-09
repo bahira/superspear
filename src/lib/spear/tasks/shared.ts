@@ -58,6 +58,30 @@ export function grid(n: number, lo: number, hi: number): Float64Array {
   return linspace(lo, hi, n);
 }
 
+/**
+ * Deterministic random grid for a multivariate task: every variable is drawn
+ * uniformly on its own range, targets come from `law`. Drawn through
+ * withDataset so the dataset is identical whatever the search seed is (the
+ * dataset-determinism test enforces exactly that).
+ */
+export function sampleGrid(
+  tag: string,
+  specs: { name: string; lo: number; hi: number }[],
+  rows: number,
+  law: (v: Record<string, Float64Array>, i: number) => number,
+): { vars: Record<string, Float64Array>; y: Float64Array } {
+  return withDataset(tag, () => {
+    const vars: Record<string, Float64Array> = {};
+    for (const s of specs) vars[s.name] = new Float64Array(rows);
+    const y = new Float64Array(rows);
+    for (let i = 0; i < rows; i++) {
+      for (const s of specs) vars[s.name][i] = s.lo + (s.hi - s.lo) * datasetUniform();
+      y[i] = law(vars, i);
+    }
+    return { vars, y };
+  });
+}
+
 export const KV_SEQ = 320;
 export const KV_KEEP = 40;
 export const KV_TRAIN = 8;

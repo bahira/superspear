@@ -1,8 +1,8 @@
 {
   "note": "Transcription des TaskDef vivantes (voir scripts/export-rust-data.ts). law = loi génératrice en AST; null = pas de forme close.",
-  "taskCount": 90,
+  "taskCount": 111,
   "withLaw": 84,
-  "withDomain": 40,
+  "withDomain": 44,
   "tasks": [
     {
       "id": "silu",
@@ -12840,6 +12840,16 @@
           }
         ]
       }
+    },
+    {
+      "id": "ggx_distribution",
+      "family": "regression",
+      "variables": [
+        "c",
+        "a"
+      ],
+      "domain": null,
+      "law": null
     },
     {
       "id": "atan_unit",
@@ -59616,6 +59626,225 @@
           }
         ]
       }
+    },
+    {
+      "id": "alpha_bar_cosine",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": 0,
+        "hi": 1
+      },
+      "law": null
+    },
+    {
+      "id": "ppo_clip",
+      "family": "regression",
+      "variables": [
+        "r",
+        "A"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "moe_gate2",
+      "family": "regression",
+      "variables": [
+        "x",
+        "y"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "fp8_e4m3_decode",
+      "family": "regression",
+      "variables": [
+        "e",
+        "m"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "kv_bytes_token",
+      "family": "regression",
+      "variables": [
+        "L",
+        "H",
+        "d",
+        "b"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "bm25_term",
+      "family": "regression",
+      "variables": [
+        "f",
+        "dl",
+        "avgdl"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "adjusted_r2",
+      "family": "regression",
+      "variables": [
+        "r2",
+        "n",
+        "p"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "biquad_lp_b0",
+      "family": "regression",
+      "variables": [
+        "w",
+        "q"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "slerp_weight",
+      "family": "regression",
+      "variables": [
+        "t",
+        "th"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "haversine_angle",
+      "family": "regression",
+      "variables": [
+        "lat1",
+        "lat2",
+        "dlon"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "sha_ch",
+      "family": "regression",
+      "variables": [
+        "x",
+        "y",
+        "z"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "sir_incidence",
+      "family": "regression",
+      "variables": [
+        "beta",
+        "S",
+        "I",
+        "gamma"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "arrhenius_lnk",
+      "family": "regression",
+      "variables": [
+        "Ea",
+        "T"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "distance_modulus",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": 1,
+        "hi": 1000
+      },
+      "law": null
+    },
+    {
+      "id": "dew_point",
+      "family": "regression",
+      "variables": [
+        "T",
+        "rh"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "wind_power_mw",
+      "family": "regression",
+      "variables": [
+        "r",
+        "v",
+        "cp"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "midi_to_hz",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": 21,
+        "hi": 108
+      },
+      "law": null
+    },
+    {
+      "id": "spring_settle",
+      "family": "regression",
+      "variables": [
+        "t",
+        "z",
+        "w"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "cobb_douglas",
+      "family": "regression",
+      "variables": [
+        "K",
+        "L",
+        "a"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "elo_expectation",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -400,
+        "hi": 400
+      },
+      "law": null
     }
   ]
 }

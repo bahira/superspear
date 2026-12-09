@@ -294,5 +294,26 @@ buildActivationTask({
         ];
       })(),
     }),
+
+    // GGX/Trowbridge-Reitz normal distribution D(h): the specular lobe every
+    // PBR pipeline evaluates per light. fresnel_schlick covers F, not D.
+    buildRegressionTask({
+      id: "ggx_distribution",
+      title: "PBR · lobe spéculaire GGX D(h)",
+      subtitle: "α²/(π((c²(α²−1)+1)²)) sur c=cosθ∈[0.05,1], α∈[0.05,0.8]",
+      groundTruth: "D = α² / (π·((n·h)²(α²−1)+1)²)",
+      rows: 400,
+      varNames: ["c", "a"],
+      build: () => S.sampleGrid("ggx_distribution", [
+        { name: "c", lo: 0.05, hi: 1 },
+        { name: "a", lo: 0.05, hi: 0.8 },
+      ], 400, (v, i) => (v.a[i] * v.a[i]) / (Math.PI * ((v.c[i] * v.c[i] * (v.a[i] * v.a[i] - 1) + 1) ** 2))),
+      trueLaw: (v, i) => (v.a[i] * v.a[i]) / (Math.PI * ((v.c[i] * v.c[i] * (v.a[i] * v.a[i] - 1) + 1) ** 2)),
+      verify: (node) => {
+        const c = evaluateScalar(node, { c: 1, a: 0.5 });
+        const exact = 0.25 / (Math.PI * 0.25 * 0.25);
+        return Number.isFinite(c) && Math.abs(c - exact) / exact < 0.05 ? `D(1,0.5) = ${c.toFixed(4)} (exact ${exact.toFixed(4)})` : null;
+      },
+    }),
   ];
 }
