@@ -1,0 +1,52 @@
+name: Publish spear-kernels
+
+on:
+  push:
+    tags:
+      - "spear-kernels-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: WASM↔JS parity (all ledger champions)
+        run: npx tsx scripts/test-wasm-parity.ts
+
+      # Instantiates every shipped kernel with the documented env and compares
+      # it to the shipped JS eval on ledger-derived probe points.
+      - name: npm package smoke test
+        run: npx tsx scripts/test-kernels-package.ts
+
+      # The package is generated from the ledger: never publish it stale.
+      - name: Package is up to date with the ledger
+        run: |
+          npx tsx scripts/gen-kernels-package.ts
+          git diff --exit-code packages/spear-kernels
+
+      - name: Version matches tag
+        working-directory: packages/spear-kernels
+        run: |
+          node -e "const v = require('./package.json').version; const tag = process.env.GITHUB_REF_NAME.replace(/^spear-kernels-v/, ''); if (v !== tag) { console.error('package.json ' + v + ' != tag ' + tag); process.exit(1); } console.log('version ' + v + ' matches tag ' + tag);"
+
+      - name: Publish
+        working-directory: packages/spear-kernels
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

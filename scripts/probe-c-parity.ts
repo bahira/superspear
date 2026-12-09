@@ -1,6 +1,7 @@
 // Reproduce export-audit's C↔WASM parity flow for ONE task, verbosely.
 // Shows whether the emitted C carries the protected division and where the
-// first divergence happens (audit uses all-equal probe values per call).
+// first divergence happens (export-audit samples each variable independently
+// via parity-shared.ts; this probe keeps one shared value for a readable trace).
 // Run: npx tsx scripts/probe-c-parity.ts [taskId=kerr_spin]
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";

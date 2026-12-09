@@ -30,6 +30,23 @@ jobs:
       - name: WASM↔JS parity (all ledger champions)
         run: npx tsx scripts/test-wasm-parity.ts
 
+      # Torch-free: every IR op must export to Python and py_compile cleanly.
+      - name: Python export coverage (toPython)
+        run: npx tsx scripts/test-topython.ts
+
+      # The npm package is generated from the ledger. Nothing checked it in, so
+      # it shipped 89 of 90 kernels with a README WASM snippet missing four
+      # imports. Regenerate and fail on any diff (content, README, metadata).
+      - name: npm package is up to date
+        run: |
+          npx tsx scripts/gen-kernels-package.ts
+          git diff --exit-code packages/spear-kernels
+
+      # Instantiates every shipped kernel's WASM with the documented env and
+      # compares it to the shipped JS eval on ledger-derived probe points.
+      - name: npm package smoke test
+        run: npx tsx scripts/test-kernels-package.ts
+
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude
       # pattern), CI fails until the task is re-scaffolded and audited.
@@ -114,6 +131,13 @@ jobs:
           npx tsx scripts/export-c99.ts --fast --out /tmp/spear-c99-smoke/fast silu
           gcc -std=c99 -O2 -Wall -Wextra -pedantic -c /tmp/spear-c99-smoke/champion/silu.c -o /tmp/spear-c99-smoke/champion/silu.o
           gcc -std=c99 -O2 -Wall -Wextra -pedantic -c /tmp/spear-c99-smoke/fast/silu.fast.c -o /tmp/spear-c99-smoke/fast/silu.fast.o
+
+      # The smoke step above only compiles the exporter output. This one exports
+      # every ledger champion, compiles each translation unit with gcc and
+      # EXECUTES it on export-audit's deterministic probe grid, checking C↔WASM
+      # parity against the documented per-kernel budgets.
+      - name: C99 export executes at parity with WASM
+        run: npx tsx scripts/test-c99-export.ts
 
       # Fast slots trade accuracy for speed. bench-wallclock only ever timed
       # champion vs exact law, so their advertised ratios (up to x24) had never

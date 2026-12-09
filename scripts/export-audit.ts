@@ -12,60 +12,7 @@ import { runGroundedLoop, type LoopTaskSnapshot } from "../src/lib/spear/loop";
 import { lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
 import { instantiateSpearWasm, toWasmBytes, collectWasmVars } from "../src/lib/spear/wasm";
 import { buildTasks } from "../src/lib/spear/benchmarks";
-
-/**
- * Per-kernel float32-vs-float64 parity budgets (relative). Default is 1e-4.
- * Only kernels with a *documented numerical reason* may exceed it — each entry
- * records why, so widening a budget is a reviewable act rather than a silent
- * threshold bump.
- */
-/**
- * float32-vs-float64 parity budgets (relative), per kernel. Default 1e-4.
- *
- * What this audit compares: the MISRA-C export is `float` (f32, MISRA dir 4.5
- * fixed-width) while the WASM reference backend is entirely f64. So a non-zero
- * gap is EXPECTED — it is the float width, not an export defect. f32 carries
- * ~7 significant digits (~6e-8 relative), and error grows with the depth of
- * the expression and with any argument reduction inside libm calls.
- *
- * Verified directly: recompiling `smoothstep` as f32 and f64 side by side in C
- * gives 1.4e-7 on its [0,1] domain, confirming the emitted C is faithful and
- * the residual is float width alone.
- *
- * Entries below exceed the default for a documented numerical reason, so
- * widening a budget stays a reviewable act instead of a silent threshold bump.
- */
-const PARITY_BUDGET: Record<string, number> = {
-  // cos() of an argument near 1024: f32 rounding of the argument is amplified
-  // by trigonometric argument reduction (measured 1.9e-5 argument error ->
-  // 3.0e-6 output error, growing with the argument).
-  rope_freq: 1e-3,
-  // Deep polynomial/transcendental chains evaluated over wide output ranges
-  // (cosh_curve peaks ~1.7e3, mel_scale ~2.8e3 mels): f32 rounding accumulates
-  // across the expression, staying ~4 orders of magnitude below the values
-  // themselves.
-  cosh_curve: 1e-3,
-  mel_scale: 1e-3,
-  smoothstep: 1e-3,
-  srgb_decode: 1e-3,
-  // Wall-assault champions (PR #2) are cancellation-limited: near-perfect in
-  // f64, ~4 digits gone in f32, because the win comes from *subtracting*
-  // near-equal quantities.
-  //   blackbody_b 3.2e-4 — min/max-gated ln branch: 255 − cap leaves little
-  //                        headroom above the clamp, so f32 rounding of the
-  //                        gate argument is amplified by the switch itself.
-  //   bessel_j2  1.4e-4 — J₂ = (2/x)·J₁ − J₀ recurrence: textbook
-  //                        catastrophic cancellation as x → 0.
-  //   blackbody_r 1.1e-4 — exp(−0.133·log(max(T/100,66) − 60)) subtracts 60
-  //                        from T/100 before the log, losing digits at the
-  //                        cold end where the argument approaches 0.06.
-  // Same physics as the entries above, same bucket: documented, not waved
-  // through. f32 consumers must read test-f32-degradation.ts before shipping
-  // any of these three as an "exact" kernel.
-  blackbody_b: 1e-3,
-  bessel_j2: 1e-3,
-  blackbody_r: 1e-3,
-};
+import { budgetFor, parityError, sampleGrid } from "./parity-shared";
 
 interface Row {
   id: string;
@@ -116,6 +63,9 @@ async function main() {
       snap.best.formula = entry.formula ?? snap.best.formula;
       snap.c99 = toMisraC(node, `spear_${snap.taskId.replace(/[^a-z0-9_]/gi, "_")}`, `const float32_t ${vars.join(", const float32_t ")}`);
       snap.wasm = Buffer.from(toWasmBytes(node)).toString("base64");
+      // Keep the tree in sync with the WASM we just built: probe arguments are
+      // matched to the wasm parameter order below, which is the tree's order.
+      snap.tree = entry.tree as LoopTaskSnapshot["tree"];
     } catch { /* keep the loop's own snapshot */ }
   }
 
@@ -135,16 +85,17 @@ async function main() {
     try {
       const params = extractParams(snap.c99);
       const P = 12;
-      // Sample the domain the kernel was FITTED on. The previous hardcoded
-      // [-6, 6] band tested every kernel on the same inputs regardless of its
-      // real range: mel_scale is trained on 20 Hz..20 kHz, so [-6, 6] pushed
-      // log(1 + 0.001429x) towards its singularity and produced parity gaps
-      // that measured the probe, not the export.
+      // Sample the domain the kernel was FITTED on, each variable
+      // independently. When a task declares no domain, probe a normalised
+      // [-1, 1] band rather than the old [-6, 6]: independent sampling at ±6
+      // drives ill-conditioned kernels far outside their physical inputs
+      // (kepler_solver's eccentricity left [0, 1)), where the f32 gap measures
+      // conditioning, not export fidelity.
       const dom = (defs.get(snap.taskId) as { domain?: { lo: number; hi: number } } | undefined)?.domain;
-      const lo = dom ? dom.lo : -6;
-      const hi = dom ? dom.hi : 6;
-      const vals = Array.from({ length: P }, (_, i) => lo + ((hi - lo) * i) / (P - 1));
-      const calls = vals.map((v) => `    printf("%.17g\\n", (double)spear_${snap.taskId.replace(/[^a-z0-9_]/gi, "_")}(${params.map(() => v.toFixed(17)).join(", ")}));`).join("\n");
+      const lo = dom ? dom.lo : -1;
+      const hi = dom ? dom.hi : 1;
+      const points = sampleGrid(params.length, lo, hi, P, seed);
+      const calls = points.map((p) => `    printf("%.17g\\n", (double)spear_${snap.taskId.replace(/[^a-z0-9_]/gi, "_")}(${params.map((_, k) => p[k].toFixed(17)).join(", ")}));`).join("\n");
       const cSource = `${snap.c99}\n\n#include <stdio.h>\n\nint main(void)\n{\n${calls}\n    return 0;\n}\n`;
       const cPath = join(dir, `${snap.taskId}.c`);
       const exePath = join(dir, `${snap.taskId}.exe`);
@@ -158,21 +109,18 @@ async function main() {
       row.cCompiles = true;
       const out = execFileSync(exePath, { stdio: "pipe" }).toString().trim().split(/\r?\n/).map(Number);
       const wasmFn = await instantiateSpearWasm(snap.wasm!);
+      // The wasm signature order is the tree's variable order, which may differ
+      // from the C parameter order for loop snapshots: map by name, not index.
+      const wasmVars = snap.tree ? collectWasmVars(parseNode(snap.tree as never)) : params;
       // float32 (C) vs float64 (wasm): tolerance must be RELATIVE to magnitude
       let maxRel = 0;
       let mismatched = false;
       for (let i = 0; i < P; i++) {
-        const wv = wasmFn(new Array(params.length).fill(vals[i]));
+        const scope = Object.fromEntries(params.map((name, k) => [name, points[i][k]]));
+        const wv = wasmFn(wasmVars.map((name) => scope[name] ?? 0));
         const cv = out[i];
-        if (!Number.isFinite(cv) && !Number.isFinite(wv)) continue; // same-side overflow
-        // Normalising by max(1,|wv|) makes the "relative" error absolute for
-        // any kernel whose outputs are large: mel_scale peaks near 2840 mels
-        // and cosh_curve near 1740, so their f32 rounding (~6e-8 RELATIVE)
-        // showed up as 3.3e-4 and 4.7e-4 and tripped a 1e-4 budget that is
-        // meant to police export defects, not float width. Scale by the
-        // observed magnitude instead, with a small floor so near-zero outputs
-        // do not divide by ~0.
-        const rel = Math.abs(cv - wv) / Math.max(1e-3, Math.abs(wv));
+        const rel = parityError(cv, wv);
+        if (rel === null) continue; // same-side overflow
         if (Number.isFinite(rel)) maxRel = Math.max(maxRel, rel);
         else mismatched = true;
       }
@@ -221,7 +169,7 @@ async function main() {
     // growing with the argument). That is a real numerical property of the
     // formula, not a broken export, so it gets a documented wider budget
     // instead of being silently waved through by a blanket threshold.
-    const budget = PARITY_BUDGET[r.id] ?? 1e-4;
+    const budget = budgetFor(r.id);
     if (!r.misraOk || !r.cCompiles || !(Number.isFinite(r.parityMaxDiff) && r.parityMaxDiff <= budget)) allOk = false;
     console.log(`[${r.id.padEnd(18)}] ${misra.padEnd(14)} ${comp} ${parity.padEnd(14)} ${bench}`);
   }

@@ -633,10 +633,7 @@ export function toPython(node: SpearNode, fnName = "spear_fn"): string {
     if (nd.op === "var") return nd.name;
     if (nd.op === "const") return fmt(nd.value);
     const tpl = PY[nd.op];
-    if (!tpl) {
-      console.error(`[toPython] op inconnu "${String(nd.op)}" — arbre: ${JSON.stringify(node).slice(0, 300)}`);
-      return "0";
-    }
+    if (!tpl) throw new Error(`toPython: unsupported op "${String(nd.op)}"`);
     if (nd.op === "cube") return `(${walk(nd.children[0])} ** 3)`;
     if (UNARY.has(nd.op)) return tpl.replace(/\{a\}/g, walk(nd.children[0]));
     return tpl.replace(/\{a\}/g, walk(nd.children[0])).replace(/\{b\}/g, walk(nd.children[1]));

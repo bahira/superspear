@@ -47,7 +47,7 @@ export function collectWasmVars(node: SpearNode): string[] {
   return out;
 }
 
-const IMPORTABLE: { op: string; name: string }[] = [
+export const WASM_IMPORTS: { op: string; name: string }[] = [
   { op: "exp", name: "exp" },
   { op: "sin", name: "sin" },
   { op: "cos", name: "cos" },
@@ -66,7 +66,7 @@ function neededImports(node: SpearNode): { op: string; name: string }[] {
     n.children.forEach(walk);
   };
   walk(node);
-  return IMPORTABLE.filter((imp) => used.has(imp.op));
+  return WASM_IMPORTS.filter((imp) => used.has(imp.op));
 }
 
 // opcodes (f64): add a0 sub a1 mul a2 div a3 min a4 max a5 sqrt 9f abs 99 neg 9a

@@ -33,9 +33,22 @@ kernels.gaussian_cdf.meta.speedupVsExact; // metadata access
 
 ```js
 const bytes = Uint8Array.from(atob(kernels.silu.precise.wasmBase64), (c) => c.charCodeAt(0));
+// Every import the WASM backend can emit (env.*), matching src/lib/spear/wasm.ts.
+const erf = (x) => {
+  const s = x < 0 ? -1 : 1, ax = Math.abs(x), t = 1 / (1 + 0.3275911 * ax);
+  return s * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t
+    - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax));
+};
 const env = {
-  exp: Math.exp, sin: Math.sin, cos: Math.cos, atan: Math.atan,
+  exp: Math.exp,
+  sin: Math.sin,
+  cos: Math.cos,
+  atan: Math.atan,
+  asin: (v) => Math.asin(Math.max(-1, Math.min(1, v))),
   log: (v) => Math.log(v > 1e-30 ? v : 1e-30),
+  tanh: Math.tanh,
+  acos: (v) => Math.acos(Math.max(-1, Math.min(1, v))),
+  erf,
 };
 const { instance } = await WebAssembly.instantiate(bytes, { env });
 instance.exports.spear(2); // same protected-division semantics as the JS backend
