@@ -218,3 +218,30 @@ jobs:
         run: |
           npx tsx scripts/export-rust-data.ts
           git diff --exit-code spear-rs/data/laws.json
+
+  # The PyTorch backend is advertised in the npm package but had zero CI
+  # coverage: test-operators.ts (JS/WASM/C/torch parity, 20 ops) needs python
+  # and torch, so it only ever ran locally. Torch is installed from the CPU
+  # wheel index to keep the runner light.
+  operators:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: npm ci
+
+      - name: Install torch (CPU)
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: Operator parity (JS/WASM/C/torch)
+        run: npx tsx scripts/test-operators.ts
