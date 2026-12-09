@@ -1,44 +1,26 @@
 # SPEAR C99 exports
 
-Generate small, standalone C99 translation units from the versioned ledger.
-The exporter reuses SPEAR's existing `toMisraC` code generator, so numerical
-rails and expression lowering stay aligned with the audited export path.
+Generate standalone C99 translation units from the versioned task ledger. The exporter reuses SPEAR's existing `toMisraC` backend and `lintMisraC`; it does not introduce a second expression-lowering implementation.
 
 ## Generate
 
 ```sh
-# All champion kernels
 npx tsx scripts/export-c99.ts
-
-# Only deploy-approved fast slots
 npx tsx scripts/export-c99.ts --fast
-
-# Selected tasks, optionally into a custom directory
 npx tsx scripts/export-c99.ts silu gelu
-npx tsx scripts/export-c99.ts --fast --out=build/c99 silu gelu
+npx tsx scripts/export-c99.ts --fast --out build/c99 silu gelu
 ```
 
-Output defaults to `dist/c99/` (ignored build output): one `.c` file per
-kernel plus `manifest.json`. Each source is a self-contained C99 translation
-unit with its own `float32_t` typedef and `<math.h>` dependency.
+Output defaults to `dist/c99/`: one `.c` file per selected kernel and a `manifest.json`. The manifest records task ID, source ledger file, slot, and ordered scalar parameters.
 
 ## Compile
 
 ```sh
-gcc -std=c99 -O3 -Wall -Wextra -pedantic dist/c99/silu.c -lm -c -o silu.o
-# or, for a quick executable smoke test, add a small main() and link with -lm
+gcc -std=c99 -O2 -Wall -Wextra -pedantic dist/c99/silu.c -lm -c -o silu.o
 ```
 
-The generated functions are named `spear_<task-id>`. Inputs are scalar
-`float32_t` parameters, in first-occurrence order in the expression tree.
-No heap allocation or runtime dependency on Node, Rust, WASM or SPEAR is needed.
+Generated functions are named `spear_<task-id>`. Each translation unit carries the shared backend's `float32_t` typedef and `<math.h>` dependency. The generated kernel has no heap allocation and no runtime dependency on Node, Rust, WASM, or SuperSpear.
 
-## Important
+## Numerical contract
 
-- `--fast` exports only records whose ledger marks `fast.deploy: true`.
-- C99 `float` is IEEE-754 binary32 on the supported GCC targets; it is not
-  equivalent to the f64 Rust kernel. Re-run the numerical parity audit before
-  deploying a kernel on a new target.
-- This is a source exporter, not a claim of formal MISRA certification.
-  The existing `scripts/export-audit.ts` remains the authoritative compile,
-  lint and C/WASM parity check.
+The C99 backend emits binary32 operations on supported GCC targets. It is not bit-equivalent to the f64 interpreter or Rust backend in general. Run the existing export audit and task-specific parity tests before deployment. This source exporter and its static lint are not formal MISRA certification.
