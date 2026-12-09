@@ -65,7 +65,11 @@ check(compositeSeeds("t").length === 5 && compositeSeeds("t")[0].size > 2, "comp
 // ---- 5. end-to-end loop: A/B populations + migration must not crash and
 // must still produce valid champions
 async function main(): Promise<void> {
-  const loop = await runGroundedLoop({ seed: 42, budget: 60, deadlineMs: 25_000 });
+  // One iteration per registered task, and the loop's own 45 s cap: the smoke
+  // asserts that half the tasks still produce a champion. A fixed budget of 60
+  // was calibrated when the registry held 90 tasks; it silently stopped
+  // covering half of them as tasks were added (29/111).
+  const loop = await runGroundedLoop({ seed: 42, budget: defs.length, deadlineMs: 45_000 });
   check(loop.status !== "running", `loop finished (${loop.status})`);
   check(loop.tasks.length === defs.length, "all tasks snapshotted");
   const solved = loop.tasks.filter((t) => t.best && Number.isFinite(t.best.metric)).length;
