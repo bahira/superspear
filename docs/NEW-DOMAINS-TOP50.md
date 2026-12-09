@@ -19,6 +19,15 @@ Farming one task means: TaskDef + dataset + exact law + domain + an audit pass
 
 ## Top 50
 
+**Shipped (batch 1, registry 90 → 111):** `alpha_bar_cosine` (diffusion), `ppo_clip` (RL),
+`moe_gate2` (MoE), `fp8_e4m3_decode` (quantization), `kv_bytes_token` (serving),
+`bm25_term` (text), `adjusted_r2` (stats), `biquad_lp_b0` (DSP), `slerp_weight` (robotics),
+`ggx_distribution` (graphics), `haversine_angle` (geospatial), `sha_ch` (crypto),
+`sir_incidence` (biology), `arrhenius_lnk` (chemistry), `distance_modulus` (astronomy),
+`dew_point` (weather), `wind_power_mw` (energy), `midi_to_hz` (music),
+`spring_settle` (UI), `cobb_douglas` (economics), `elo_expectation` (games).
+They are registered and deterministic; none has a ledger champion yet (farming pending).
+
 | # | Domain | Task idea | Exact law (sketch) | Why | Effort |
 |---|--------|-----------|--------------------|-----|--------|
 | 1 | Diffusion `[new domain]` | Cosine noise schedule | ᾱ(t) = cos²((t+0.008)/1.008 · π/2) | The schedule every modern diffusion model uses; nowhere in the repo | S |
