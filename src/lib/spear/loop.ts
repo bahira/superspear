@@ -126,6 +126,8 @@ interface TaskRuntime {
   /** UCB bandits over child-producing operators (heritage / exploration zones) */
   banditH: OperatorBandit;
   banditE: OperatorBandit;
+  /** autosteer: UCB bandit over polish magnitudes (arbre: 0.05..1.0) */
+  banditMag: OperatorBandit;
   iterations: number;
   evals: number;
   cacheHits: number;
@@ -148,6 +150,11 @@ interface TaskRuntime {
 }
 
 const POP = 72;
+/** Autosteer (opt-in via SPEAR_AUTOSTEER=1): the polish magnitude and the refine
+ *  cadence adapt from measured rewards instead of fixed constants. Off by default
+ *  so the published behaviour is unchanged. */
+const AUTOSTEER = process.env.SPEAR_AUTOSTEER === "1";
+const POLISH_MAGS = ["0.05", "0.12", "0.3", "1.0"];
 /** Population B (héritage) size — first half of the flat population array. */
 const HERITAGE = POP >> 1;
 const REFINE_EVERY = 4;
@@ -500,6 +507,7 @@ export async function runGroundedLoop(opts: GroundedLoopOptions = {}): Promise<L
     cache: new Map(),
     banditH: new OperatorBandit(["polish", "cross"]),
     banditE: new OperatorBandit(["cross", "mutate", "cross+mutate"]),
+    banditMag: new OperatorBandit(POLISH_MAGS),
     iterations: 0,
     evals: 0,
     cacheHits: 0,
@@ -890,11 +898,17 @@ export async function runGroundedLoop(opts: GroundedLoopOptions = {}): Promise<L
       const p1 = rt.population[idxA];
       let child: SpearNode;
       let arm: string;
+      let magArm: string | null = null;
       if (heritageSlot) {
         // population B — bandit arbitrates polish vs crossover
         arm = rt.banditH.pick();
         if (arm === "polish") {
-          child = mutatePolish(p1, [0.05, 0.12, 0.3][randInt(3)]);
+          if (AUTOSTEER) {
+            magArm = rt.banditMag.pick();
+            child = mutatePolish(p1, Number(magArm));
+          } else {
+            child = mutatePolish(p1, [0.05, 0.12, 0.3][randInt(3)]);
+          }
         } else {
           child = crossover(p1, rt.population[pool[tournamentSelect(pool.map((i) => objs[i]))]], t.gpConfig.maxDepth);
         }
@@ -919,6 +933,7 @@ export async function runGroundedLoop(opts: GroundedLoopOptions = {}): Promise<L
           reward = (dirSign * (resP.metric - resC.metric)) / Math.abs(resP.metric);
         }
         (heritageSlot ? rt.banditH : rt.banditE).report(arm, reward);
+        if (magArm !== null) rt.banditMag.report(magArm, reward > 0 ? 1 : -1);
         next.push(child);
       } else {
         next.push(p1);
