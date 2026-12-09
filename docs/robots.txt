@@ -1,0 +1,5 @@
+# Crawlers are welcome: this site is public research documentation.
+User-agent: *
+Allow: /
+
+Sitemap: https://bahira.github.io/superspear/sitemap.xml

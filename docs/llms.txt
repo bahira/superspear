@@ -1,0 +1,36 @@
+# SPEAR Lab
+
+> Open-source symbolic regression engine that discovers closed-form mathematical laws and exports them to WebAssembly, MISRA-C:2012 C99, CUDA and PyTorch. Every exported kernel is parity-audited (C↔WASM↔JS, real gcc compilation) and priced in a versioned ledger.
+
+- Project site: https://bahira.github.io/superspear/
+- Source: https://github.com/bahira/superspear
+- npm package (90 kernels, 55 fast slots): https://www.npmjs.com/package/spear-kernels
+- MCP server for agents: `src/mcp/` (stdio JSON-RPC)
+
+## Docs
+
+- [README](https://github.com/bahira/superspear/blob/main/README.md): what it does, architecture, limitations
+- [Research reference](https://github.com/bahira/superspear/blob/main/RESEARCH-REFERENCE.md): full methodology, numbers, MCP setup, honesty notes
+- [Paper source](https://github.com/bahira/superspear/blob/main/PAPER.md) and [LaTeX](https://github.com/bahira/superspear/blob/main/paper/main.tex)
+- [Launch post](https://github.com/bahira/superspear/blob/main/LAUNCH_POST.md) and [release notes](https://github.com/bahira/superspear/blob/main/RELEASE_NOTES.md)
+- [Ledger records](https://github.com/bahira/superspear/tree/main/ledger): one JSON per kernel (AST, metric, cost, speed, provenance)
+- [Top-100 roadmap](https://github.com/bahira/superspear/blob/main/docs/TOP100.md) and [XENO top-50](https://github.com/bahira/superspear/blob/main/docs/XENO-TOP50.md)
+- [Rust runtime](https://github.com/bahira/superspear/tree/main/spear-rs) (kernel compiler, benchmarks in `spear-rs/BENCH.md`)
+
+## Key numbers (benchmark-specific, not guarantees of generalization)
+
+- 90 registered tasks; 60 solved to MSE < 1e-30, 43 at exactly zero, 73 ≤ 1e-12, 76 ≤ 1e-8.
+- 55 fast slots; 36 kernels faster than their exact reference law.
+- WASM↔C parity within documented per-kernel budgets (1e-4 relative by default, 1e-3 for 9 documented kernels).
+- Gains are always bands, never single-point guarantees (the same 1M XPv4 benchmark gave 78.4x in one session and 37.5x in another).
+
+## Companion: XENO
+
+Bit-exact BF16 lossless weight compression engine used alongside SPEAR:
+[github.com/bahira/xeno-2765](https://github.com/bahira/xeno-2765) ·
+[Qwen4-35B-A3B-XENO on Hugging Face](https://huggingface.co/ichibanm/Qwen4-35B-A3B-XENO)
+(113.65 GB → 75.38 GB, 66.32% storage, 72.47-72.54% live RAM, sha256/memcmp verified per tensor).
+
+## License
+
+MIT for SPEAR (see `LICENSE`). Base model weights and tokenizer in the XENO release belong to the Qwen team (Apache-2.0).
