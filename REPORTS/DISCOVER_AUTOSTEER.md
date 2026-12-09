@@ -21,3 +21,12 @@ Two structural findings worth more than the bandit:
    seeds, never on single runs.
 2. **Runs are deadline-bound, not budget-bound**: 35-73 iterations used out of 300 within
    30 s. Evaluation speed, not the search heuristic, is the first lever.
+
+## REFINE_EVERY sweep (`SPEAR_REFINE_EVERY`, default 4)
+
+Deadline-bound (3 seeds, budget 300, 30 s): refine 2 -> 1154, refine 4 -> 1200, refine 8 -> 1200
+total sumLevels. Budget-bound re-run (2 seeds, budget 150, deadline capped at 45 s by the loop):
+refine 4 -> 799 (401 / 398), refine 8 -> 738 (340 hit the deadline at 76 iters / 398).
+Refine 2 looks worse; 4 vs 8 is unresolved (one seed gave byte-identical results in both
+configs, and the deadline cap plus machine load confound the runs). Default stays 4.
+A clean conclusion needs a quiet machine and a fixed-iteration harness.

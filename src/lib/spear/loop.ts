@@ -157,7 +157,7 @@ const AUTOSTEER = process.env.SPEAR_AUTOSTEER === "1";
 const POLISH_MAGS = ["0.05", "0.12", "0.3", "1.0"];
 /** Population B (héritage) size — first half of the flat population array. */
 const HERITAGE = POP >> 1;
-const REFINE_EVERY = 4;
+const REFINE_EVERY = Number(process.env.SPEAR_REFINE_EVERY ?? 4);
 const STAGNATION_LIMIT = 18;
 const UCB_C = 0.9;
 const RELATIVE_IMPROVE = 0.04;
