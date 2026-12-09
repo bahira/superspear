@@ -120,7 +120,10 @@ async function main() {
   try {
     // ---- backends C et torch : une exécution chacun, résultats parsés
     writeFileSync(join(tmp, "ops.c"), buildCSource());
-    execFileSync("gcc", ["-O2", "-o", join(tmp, "ops.exe"), join(tmp, "ops.c")]);
+    // -lm: on Linux fmaxf/fminf/expf/logf/asinf/acosf live in libm, so the
+    // link fails without it (the torch CI job caught exactly that). MinGW
+    // accepts the flag too, so one command works on both.
+    execFileSync("gcc", ["-O2", "-o", join(tmp, "ops.exe"), join(tmp, "ops.c"), "-lm"]);
     const cOut = execFileSync(join(tmp, "ops.exe"), { encoding: "utf8" });
     const cVals: Record<string, number[]> = {};
     for (const line of cOut.trim().split("\n")) {
