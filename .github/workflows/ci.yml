@@ -105,6 +105,16 @@ jobs:
       - name: MISRA-C export, gcc -std=c99 build, C<->WASM parity
         run: npx tsx scripts/export-audit.ts
 
+      # The standalone ledger exporter is a public deployment path too:
+      # generate one champion + one deploy-approved fast slot and compile both.
+      - name: Standalone C99 exporter smoke
+        run: |
+          rm -rf /tmp/spear-c99-smoke
+          npx tsx scripts/export-c99.ts --out /tmp/spear-c99-smoke/champion silu
+          npx tsx scripts/export-c99.ts --fast --out /tmp/spear-c99-smoke/fast silu
+          gcc -std=c99 -O2 -Wall -Wextra -pedantic -c /tmp/spear-c99-smoke/champion/silu.c -o /tmp/spear-c99-smoke/champion/silu.o
+          gcc -std=c99 -O2 -Wall -Wextra -pedantic -c /tmp/spear-c99-smoke/fast/silu.fast.c -o /tmp/spear-c99-smoke/fast/silu.fast.o
+
       # Fast slots trade accuracy for speed. bench-wallclock only ever timed
       # champion vs exact law, so their advertised ratios (up to x24) had never
       # been checked against a CPU. Six turned out to be SLOWER than the
