@@ -317,7 +317,10 @@ fn emitted_f32_rust_compiles_and_tracks_vm() {
 #[test]
 fn exported_laws_cover_most_tasks() {
     let (led, laws) = load();
-    assert_eq!(laws.task_count, led.len(), "laws.json doit couvrir tout le registre");
+    // laws.json exports the whole REGISTRY while the ledger only holds the
+    // tasks that have a champion so far: the registry may be larger (new
+    // domains are registered before they are farmed), never smaller.
+    assert!(laws.task_count >= led.len(), "laws.json doit couvrir tout le registre");
     assert!(
         laws.with_law >= 80,
         "seulement {} lois exportées sur {} tâches — l'export a régressé",

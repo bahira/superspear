@@ -74,6 +74,12 @@ async function main() {
 
   for (const snap of progress.tasks as LoopTaskSnapshot[]) {
     if (!snap.best || !snap.c99) continue;
+    // Verify what we DEPLOY. A task with no ledger champion has nothing
+    // shipped, and its throwaway loop champion is arbitrary (it changes with
+    // machine speed), so an f32 gap on it says nothing about the export. New
+    // domains are registered before they are farmed; they enter this audit
+    // once they have a ledger entry.
+    if (!ledger[snap.taskId]?.tree) continue;
     const row: Row = { id: snap.taskId, misraOk: true, violations: [], cCompiles: false, parityMaxDiff: NaN };
 
     // ---- 1. lint statique MISRA
