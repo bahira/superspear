@@ -14,6 +14,7 @@ SPEAR is an open-source symbolic regression engine that searches for interpretab
 - Tracks accuracy and computational cost in a versioned per-task ledger.
 - Exports kernels with cross-runtime numerical checks.
 - Provides a Rust implementation and an MCP interface for agent integration.
+- Pairs with the [XENO engine](https://github.com/bahira/xeno-2765) for bit-exact BF16 lossless weight compression. The [Qwen4-35B-A3B-XENO](https://huggingface.co/ichibanm/Qwen4-35B-A3B-XENO) release is live on Hugging Face: 113.65 GB → 75.38 GB (66.32% storage, 72.47–72.54% live RAM), sha256/memcmp verified per tensor.
 
 ## Quick start
 
