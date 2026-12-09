@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SPEAR — Closed forms, evolved</title>
-<meta name="description" content="SPEAR is a symbolic regression engine that discovers closed-form math laws and compiles them to verified WebAssembly & MISRA-C. Browse the live registry of 89 parity-audited kernels — 36 solved to machine precision — watch discovered formulas race their exact laws, and drive it all from any LLM via MCP.">
+<meta name="description" content="SPEAR is a symbolic regression engine that discovers closed-form math laws and compiles them to verified WebAssembly & MISRA-C. Browse the live registry of 90 parity-audited kernels — 73 solved to MSE ≤ 1e-12 (43 at exactly zero) — watch discovered formulas race their exact laws, and drive it all from any LLM via MCP.">
 <meta property="og:title" content="SPEAR — Closed forms, evolved">
-<meta property="og:description" content="89 evolved math kernels — 36 at machine precision — parity-audited WASM/MISRA-C exports, MCP-native. No neural nets, no black boxes.">
+<meta property="og:description" content="90 evolved math kernels — 73 at MSE ≤ 1e-12 — parity-audited WASM/MISRA-C exports, MCP-native. No neural nets, no black boxes.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0d0f'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23e9a23b' font-family='Georgia'%3E%E2%88%91%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -252,7 +252,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
         </div>
         <canvas id="heroScope" width="760" height="420"></canvas>
         <div class="scope-foot">
-          <span><b>×11,500</b> vs Monte-Carlo · 1000 draws</span>
+          <span><b>×1.48</b> vs exact reference</span>
           <span>EXACT — MSE ≤ 1e-33</span>
           <span id="heroErr">max err …</span>
           <span class="legend"><span><i style="background:var(--teal)"></i>exact σ</span><span><i style="background:var(--amber-hi)"></i>evolved</span></span>
@@ -265,10 +265,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
 <!-- STATS -->
 <div class="stats" style="padding:0">
   <div class="wrap">
-    <div class="stat"><div class="n" data-count="89">0</div><div class="l">evolved kernels in the registry — activations, physics, finance, quantum, audio, shaders</div></div>
-    <div class="stat"><div class="n" data-count="84">0</div><div class="l">ship a second, cheaper <b>fast slot</b> — two validated operating points per law</div></div>
-    <div class="stat"><div class="n" data-count="36">0</div><div class="l">laws solved to <b>machine precision</b> — MSE ≤ 1e-12, many at exactly zero</div></div>
-    <div class="stat"><div class="n" data-count="11500" data-prefix="×">0</div><div class="l">evolved law vs Monte-Carlo on the Gaussian CDF — <b>solved exact</b>, loops replaced by O(1) formulas</div></div>
+    <div class="stat"><div class="n" data-count="90">0</div><div class="l">evolved kernels in the registry — activations, physics, finance, quantum, audio, shaders</div></div>
+    <div class="stat"><div class="n" data-count="55">0</div><div class="l">ship a second, validated <b>fast slot</b> (53 strictly cheaper) — two operating points per law</div></div>
+    <div class="stat"><div class="n" data-count="73">0</div><div class="l">laws solved to <b>MSE ≤ 1e-12</b> (43 at exactly zero)</div></div>
+    <div class="stat"><div class="n">×1.48</div><div class="l">evolved law vs its exact reference on the Gaussian CDF — <b>solved exact</b>, one erf evaluation</div></div>
   </div>
 </div>
 
@@ -382,7 +382,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <p>Where practitioners normally run an iterative solver, SPEAR finds a closed form. Solver bills counted fully, in the same ALU/SFU units — slower results reported as measured, never hidden.</p>
     </div>
     <div class="grid2">
-      <div class="card bracket"><div class="top"><h3>Gaussian CDF</h3><div class="mult">×11,500<small>&nbsp;vs Monte-Carlo</small></div></div><p>1000 Box–Muller draws → one erf evaluation at 4 units. Rediscovered exactly: MSE ≤ 1e-33, level 5.</p><div class="f"><span class="o">46,000 → 4 units</span> · <span class="amber">EXACT</span></div></div>
+      <div class="card bracket"><div class="top"><h3>Gaussian CDF</h3><div class="mult">×1.48<small>&nbsp;vs exact reference</small></div></div><p>One erf evaluation, 23 cost units vs 34 for the exact reference. Rediscovered exactly: MSE ≤ 1e-33, level 5.</p><div class="f"><span class="o">34 → 23 units</span> · <span class="amber">EXACT</span></div></div>
       <div class="card bracket"><div class="top"><h3>Kerr deflection + spin</h3><div class="mult">×185<small>&nbsp;vs RK4 geodesic</small></div></div><p>RK4 integration, 200 steps → closed forms at 13–18 units; spin case exact to 7.5e-10. Fast slots at 4–5 units.</p><div class="f"><span class="o">10.49/(s+b)</span> · 5 units</div></div>
       <div class="card bracket"><div class="top"><h3>Damped oscillation</h3><div class="mult">×200<small>&nbsp;vs RKF45</small></div></div><p>Adaptive 300-step solve → polynomial envelope × carrier.</p><div class="f"><span class="o">(t−16.4)(t−8.3)·cos(2.996t)</span></div></div>
       <div class="card bracket"><div class="top"><h3>2-link IK elbow</h3><div class="mult">×6<small>&nbsp;vs Newton-DLS</small></div></div><p>8 damped least-squares iterations → the analytic inverse, exact to 4e-32.</p><div class="f"><span class="o">atan identity</span> · 52 units</div></div>
@@ -497,7 +497,7 @@ addEventListener("load",animateHero);
 
 /* live lab */
 const SHOW=[
-  {id:"phi",label:"Φ(x) · EXACT · ×11,500 vs MC",mult:"EXACT",ex:"Φ(x) &nbsp;<span class='k'>=</span> ½(1 + erf(x/√2))",ev:"<span class='k'>evolved</span> ½·(1 + erf(0.707107·x)) &nbsp;<span class='amber'>— the law itself, rediscovered</span>"},
+  {id:"phi",label:"Φ(x) · EXACT · ×1.48 vs ref",mult:"EXACT",ex:"Φ(x) &nbsp;<span class='k'>=</span> ½(1 + erf(x/√2))",ev:"<span class='k'>evolved</span> ½·(1 + erf(0.707107·x)) &nbsp;<span class='amber'>— the law itself, rediscovered</span>"},
   {id:"gelu",label:"GELU · EXACT · ×9.2",mult:"×9.2",ex:"GELU(x) &nbsp;<span class='k'>=</span> 0.5·x·(1 + erf(x/√2))",ev:"<span class='k'>evolved</span> 0.5·x·(1 + erf(0.707107·x)) &nbsp;<span class='amber'>5 u vs 46 u</span>"},
   {id:"mish",label:"Mish · TRUE ZERO · ×12.4",mult:"EXACT",ex:"Mish(x) &nbsp;<span class='k'>=</span> x·tanh(ln(1 + eˣ))",ev:"<span class='k'>evolved</span> x·tanh(log(max(1+eˣ, 1e-30))) &nbsp;<span class='amber'>overflow-guarded, MSE 0</span>"},
   {id:"hill",label:"Hill · TRUE ZERO",mult:"EXACT",ex:"c³/(1 + c³)",ev:"<span class='k'>evolved</span> −0.5088·cos(atan(c) + atan(c²)) + 0.5006"}

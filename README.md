@@ -46,7 +46,7 @@ flowchart LR
 | Native performance | [Rust benchmarks](spear-rs/BENCH.md) |
 | Agent integration | [MCP setup](RESEARCH-REFERENCE.md#-mcp-server--use-spear-from-claude-cursor--any-llm-agent) |
 
-The documented research snapshot reports 90 registered tasks and 42 exact solves under its MSE threshold. These are benchmark-specific results, not guarantees of generalization. Operation-count estimates, measured wall-clock timings and comparisons against iterative algorithms must be interpreted separately.
+The documented research snapshot reports 90 registered tasks and 60 exact solves (MSE < 1e-30; 43 at exactly zero). These are benchmark-specific results, not guarantees of generalization. Operation-count estimates, measured wall-clock timings and comparisons against iterative algorithms must be interpreted separately.
 
 ## Limitations
 

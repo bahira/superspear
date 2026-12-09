@@ -23,7 +23,7 @@
 \maketitle
 
 \begin{abstract}
-We present SPEAR, a symbolic regression engine that discovers closed-form mathematical laws from data via multi-objective genetic programming, then compiles every discovery to three execution backends---JavaScript/WebAssembly, strict MISRA-C:2012 C99, and PyTorch---under machine-checked numeric-parity audits. Across a 48+-task registry spanning neural-network activations, shader primitives, special functions, physics laws, and control policies, SPEAR produced nine exact solutions at machine precision, eighteen kernels cheaper than their exact references in an ALU/SFU cost model, and seven replacements of iterative numerical solvers, with speedups up to $\times1840$. We contribute a taxonomy of four difficulty regimes for symbolic search, a scaffold-seeding methodology validated on adversarial optimality tests, dual precise/fast operating points per law, and honest failure cases: an expert hand-fit (Narkowicz ACES) resists evolution at any tested depth, and a discovered GELU that is $\times2.32$ faster as raw WebAssembly loses accuracy and throughput inside PyTorch.
+We present SPEAR, a symbolic regression engine that discovers closed-form mathematical laws from data via multi-objective genetic programming, then compiles every discovery to three execution backends---JavaScript/WebAssembly, strict MISRA-C:2012 C99, and PyTorch---under machine-checked numeric-parity audits. Across a 90-task registry spanning neural-network activations, shader primitives, special functions, physics laws, and control policies, SPEAR produced forty-three exact solutions at machine precision, thirty-six kernels cheaper than their exact references in an ALU/SFU cost model, and three replacements of iterative numerical solvers, with speedups from $\times1.7$ to $\times33$. We contribute a taxonomy of four difficulty regimes for symbolic search, a scaffold-seeding methodology validated on adversarial optimality tests, dual precise/fast operating points per law, and honest failure cases: an expert hand-fit (Narkowicz ACES) resists evolution at any tested depth, and a discovered GELU that is $\times2.32$ faster as raw WebAssembly loses accuracy and throughput inside PyTorch.
 \end{abstract}
 
 \section{Introduction}
@@ -53,10 +53,10 @@ Cost is counted in GPU-style ALU/SFU units: $\texttt{mul}/\texttt{add}=1$, $\tex
 The engine's protected division (\texttt{pdiv}) clamps denominators below $10^{-4}$ and outputs beyond $\pm 10^{4}$. Codegen reproduces these rails bit-faithfully on all three backends, so parity holds even near saturation. Notably, the Gaussian-CDF champion \emph{exploits the rails as free saturation}: its tiny divisor turns the division into a hard plateau, exactly the shape of $\Phi(x)$; the algebraic strength-reduction (division by constant $\to$ multiplication by reciprocal, $-3$ units per site) therefore only rewrites divisors above the protection floor, and each rewrite passes a metric-parity gate before entering the ledger.
 
 \subsection{Verification pipeline}
-Every champion passes four gates: (a) static MISRA-C:2012 lint (zero dynamic allocation, branchless saturations via \texttt{fminf}/\texttt{fmaxf}, fixed-width types, no loops, no \texttt{powf}); (b) real compilation with \texttt{gcc -std=c99 -Wall -Wextra -pedantic -O2}; (c) numeric parity C\,$\leftrightarrow$\,WASM\,$\leftrightarrow$\,JS within $10^{-4}$ relative (latest full audit: ${\leq}\,10^{-6}$), enforced by the rail-faithful codegen above; (d) wall-clock benchmark against the exact reference law, both compiled to WebAssembly over 200k evaluations. A permanent CI job replays the parity sweep across all ledger champions on every push. The audit has already caught a latent bug (multi-variable WASM modules silently returning NaN from a wrapper ABI mismatch).
+Every champion passes four gates: (a) static MISRA-C:2012 lint (zero dynamic allocation, branchless saturations via \texttt{fminf}/\texttt{fmaxf}, fixed-width types, no loops, no \texttt{powf}); (b) real compilation with \texttt{gcc -std=c99 -Wall -Wextra -pedantic -O2}; (c) numeric parity C\,$\leftrightarrow$\,WASM\,$\leftrightarrow$\,JS within the documented per-kernel budget ($10^{-4}$ relative by default, $10^{-3}$ for nine documented kernels), enforced by the rail-faithful codegen above; (d) wall-clock benchmark against the exact reference law, both compiled to WebAssembly over 200k evaluations. A permanent CI job replays the parity sweep across all ledger champions on every push. The audit has already caught a latent bug (multi-variable WASM modules silently returning NaN from a wrapper ABI mismatch).
 
 \subsection{Deployment shape: dual slots}
-Each task stores two validated forms: the \emph{precise} champion (lowest error ever found) and a \emph{fast} variant (cheapest form passing level-2 validation). Nineteen of twenty-seven ledger tasks have a genuinely cheaper second form; displaced champions are demoted, never lost, and any fast variant no longer actually cheaper than its champion is pruned. Largest fast-slot cost cuts: Lambert W$_0$ $22{\to}1$ units ($\times22$), Gaussian kernel $24{\to}1$ ($\times24$), Hill dose--response $\times9$, Gaussian CDF $29{\to}6$ ($\times4.8$), Softplus $\times4.5$, Sigmoid $27{\to}7$ ($\times3.9$); the Kerr-with-spin fast slot reaches $\times480$ vs.\ RK4.
+Each task stores two validated forms: the \emph{precise} champion (lowest error ever found) and a \emph{fast} variant (cheapest form passing level-2 validation). Fifty-three of ninety ledger tasks have a genuinely cheaper second form; displaced champions are demoted, never lost, and any fast variant no longer actually cheaper than its champion is pruned. Largest fast-slot cost cuts: Lambert W$_0$ $22{\to}1$ units ($\times22$), Gaussian kernel $24{\to}1$ ($\times24$), Hill dose--response $\times9$, Gaussian CDF $29{\to}6$ ($\times4.8$), Softplus $\times4.5$, Sigmoid $27{\to}7$ ($\times3.9$); the Kerr-with-spin fast slot reaches $\times480$ vs.\ RK4.
 
 \subsection{Scaffold seeding}
 Discovery quality depends less on budget than on which algebraic bricks are available at warm-up. Warm-up pools provide primitive shapes (rationals, Pad\'e $[3/2]$, exponential decay, reciprocal powers, the rsqrt family $c/\sqrt{c_2 \pm d x^2}$); champion ASTs are re-injected as warm-up bricks for \emph{other} tasks (variable-renamed, size-capped, never the task's own answer). Adding reciprocal powers plus rsqrt seeds produced the largest single-run jump of the project: Kerr weak-field MSE $5.4\times10^{-5} \to 1.4\times10^{-7}$ ($\sim$380$\times$). Seeding the \emph{shape} of Huber's max-trick (without constants) converted a stuck candidate into a solution; acos$\to$atan identity scaffolds cracked two tasks whose truths require an unserved transcendental.
@@ -120,7 +120,7 @@ $^{\S}$Optimality test passed perfectly: $x^2(-1.5x+1)$ recovered at minimal cos
 \end{table}
 
 \subsection{Faster than the reference}
-In the ALU/SFU cost model, eighteen discovered kernels are cheaper than their exact references. Selected speedups (cost of exact reference / cost of discovered formula):
+In the ALU/SFU cost model, thirty-six discovered kernels are cheaper than their exact references. Selected speedups (cost of exact reference / cost of discovered formula):
 
 \begin{table}[h]
 \centering
@@ -157,16 +157,14 @@ For several tasks the standard way to compute the answer is not another closed f
 \toprule
 Task & Baseline replaced & Speedup \\
 \midrule
-Gaussian CDF $\Phi(x)$ (9 units) & Monte-Carlo estimation & $\times1840$ \\
-Damped oscillation trajectory (30 units) & RKF45 adaptive solve & $\times200$ \\
-Kerr light deflection & RK4 geodesic integration & $\times185$--$133$ \\
 Damped pendulum terminal state (46 units) & Euler-Cromer integration & $\times33$ \\
-2-link IK & Newton-DLS chains & $\times20$ \\
+2-link IK & Newton-DLS chains & $\times6.2$ \\
+Symmetric $3{\times}3$ $\lambda_{\max}$ & Jacobi sweeps & $\times1.7$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Seven iterative solvers were replaced overall, with speedups from $\times6$ to $\times1840$; arithmetic is documented in the repository (\texttt{ITERATIVE\_BASELINES}) and cross-checked by wall-clock export-audit benchmarks.
+Three iterative solvers were replaced overall, with speedups from $\times1.7$ to $\times33$; arithmetic is documented in the repository (\texttt{ITERATIVE\_BASELINES}) and cross-checked by wall-clock export-audit benchmarks.
 
 \subsection{Edge CPU measurements}
 On this CPU-only machine, WASM-compiled discovered forms replace production activation kernels (200k elements on $[-6,6]$):

@@ -1,6 +1,6 @@
 # SPEAR Lab — Symbolic Pareto Evolutionary Algorithm for Research
 
-[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels) [![CI](https://img.shields.io/github/actions/workflow/bahira/superspear/ci.yml/badge.svg)](https://github.com/bahira/superspear/actions) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) [![Kernels](https://img.shields.io/badge/kernels-89-brightgreen)](./ledger) [![Parity](https://img.shields.io/badge/WASM%E2%86%94C%20parity-100%25-green)](#the-misra-c-export-pipeline)
+[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels) [![CI](https://img.shields.io/github/actions/workflow/bahira/superspear/ci.yml/badge.svg)](https://github.com/bahira/superspear/actions) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) [![Kernels](https://img.shields.io/badge/kernels-90-brightgreen)](./ledger) [![Parity](https://img.shields.io/badge/WASM%E2%86%94C%20parity-100%25-green)](#the-misra-c-export-pipeline)
 
 **Project page**: [bahira.github.io/superspear](https://bahira.github.io/superspear/) — static landing served from [`docs/`](./docs).
 **Source**: [github.com/bahira/superspear](https://github.com/bahira/superspear) — MIT, full history, reproducible seeds.
@@ -47,11 +47,11 @@ npm install spear-kernels
 | Metric | Value |
 |---|---|
 | Registered tasks | **90** |
-| Exact solves (MSE < 1e-30) | **42** |
+| Exact solves (MSE < 1e-30) | **60** (43 at exactly zero) |
 | Validated fast slots (level ≥ 2) | **55** |
-| Max vs-iterative speedup | **×5111** (Gaussian CDF vs Monte-Carlo) |
+| Max vs-iterative speedup | **×33** (damped pendulum vs Euler-Cromer) |
 | MISRA-C lint pass | **100 %** |
-| WASM↔C parity (rel.) | **≤ 1e-6** |
+| WASM↔C parity (rel.) | **≤ 1e-3** (1e-4 default; 9 documented kernels at 1e-3) |
 | Reproducibility | deterministic (one seed ⇒ same data, same formula) |
 
 **What shipped in the last release line (v1.11.0):** fast-slot coverage 42 → 63 (farm + Padé/Taylor substitution), `root-cause fix` on the fast-slot archive (shaped-node metric, was shipping fast-metric-drift records), `gauss_shader` recalibrated, numbered op-by-op unit tests (`scripts/test-operators.ts` — JS/WASM/C/torch parity, 20/20), `toPython` protected-division fix (was emitting invalid C ternary), audit abs-floor on cancellation-limited metrics.
@@ -248,16 +248,15 @@ For several tasks the *standard* way to compute the answer is not another closed
 
 | Task | Discovered formula cost | Iterative baseline | Speedup |
 |---|---|---|---|
-| **Gaussian CDF Φ(x)** | 9 units | Monte-Carlo estimation, 1000 Box-Muller draws (46,000) | **×5111** |
-| **Kerr deflection with spin** | 15 units | RK4 geodesic integration, 200 steps (2,400) | **×160** |
-| **Damped oscillation trajectory** | 30 units | RKF45 adaptive solve, 300 steps (5,400) | **×200** |
 | **Damped pendulum terminal state** | 46 units | Euler-Cromer integration, 60 steps (1,500) | **×33** |
+
+Earlier drafts also priced the Gaussian CDF against Monte-Carlo (×5111), Kerr deflection against RK4 geodesics (×160) and the damped oscillator against RKF45 (×200). Those figures are withdrawn: these tasks have closed-form reference kernels, so the solver is a strawman and the accuracy is not like-for-like ([`PAPER.md` §4.3](./PAPER.md)). They remain in the ledger as `speed.vsSolverContext`, never as speed claims.
 
 Arithmetic is documented in [`src/lib/spear/benchmarks.ts`](./src/lib/spear/benchmarks.ts) (`ITERATIVE_BASELINES`). These are cost-model units, cross-checked by wall-clock benchmarks in the export audit.
 
 ### 🎚️ Two operating points per law: `precise` and `fast`
 
-One formula per task hides the accuracy/latency trade-off that real deployments live by. The ledger keeps **two validated forms per task**: the *precise* champion (lowest error ever found) and the *fast* variant (cheapest form that still passes the engine's level-2 validation gate). **61 of 89 tasks** have a genuinely cheaper second form; the rest have champions already at minimal algebraic cost (nothing cheaper passes the validation gate).
+One formula per task hides the accuracy/latency trade-off that real deployments live by. The ledger keeps **two validated forms per task**: the *precise* champion (lowest error ever found) and the *fast* variant (cheapest form that still passes the engine's level-2 validation gate). **55 of 90 tasks** keep a validated fast slot (53 strictly cheaper than their champion); the rest have champions already at minimal algebraic cost (nothing cheaper passes the validation gate).
 
 Biggest fast-slot wins (cost = precise → fast, in ALU/SFU units):
 
@@ -292,7 +291,7 @@ Every discovered formula is exported as strict C99 and audited automatically ([`
 3. **Numeric parity C ↔ WASM** — both backends evaluated on identical sweeps, relative difference reported;
 4. **Wall-clock benchmark** — discovered formula vs exact reference law, *both* compiled to WebAssembly, timed over 200k evaluations.
 
-Latest full-audit run: **MISRA ✓ on every task · gcc ✓ · parity ≤ 1e-6 relative**. Measured speedups include softplus ×4.11–5.13 and Kerr ×1.93 — alongside honest ×0.5 entries where the evolved formula is heavier than the law itself.
+Latest full-audit run: **MISRA ✓ on every task · gcc ✓ · parity within the documented per-kernel budget (1e-4 relative by default, 1e-3 for 9 kernels)**. Measured speedups include softplus ×4.11–5.13 and Kerr ×1.93 — alongside honest ×0.5 entries where the evolved formula is heavier than the law itself.
 
 The audit caught a real latent bug along the way: multi-variable WASM modules silently returned NaN because the JS wrapper passed an array where positional f64 parameters were expected. Fixed; the parity check now guards every future emission.
 
