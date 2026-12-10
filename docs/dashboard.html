@@ -95,6 +95,10 @@ h1 .amp{font-style:italic;color:var(--amber-hi);font-weight:400}
 .push-head .repo{color:var(--amber-hi);font-weight:500}
 .push-head .branch{color:var(--teal)}
 .push-head .when{margin-left:auto;color:var(--ink-faint);font-size:.72rem}
+.push-head .ev{font-family:var(--mono);font-size:.64rem;color:var(--amber);border:1px solid var(--amber-dim);border-radius:999px;padding:1px 8px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.push-head .actor{font-family:var(--mono);font-size:.7rem;color:var(--teal)}
+.ev-text{margin-top:8px;font-size:.84rem;color:var(--ink-dim);word-break:break-word}
+.ev-text b{color:var(--teal);font-weight:500;font-family:var(--mono);font-size:.78rem}
 .push-head .cmp{font-family:var(--mono);font-size:.7rem;color:var(--teal);border:1px solid var(--line);border-radius:3px;padding:2px 8px;background:none;cursor:pointer}
 .push-head .cmp:hover{border-color:var(--teal);text-decoration:none}
 .push-head .cmp:disabled{opacity:.5;cursor:wait}
@@ -141,7 +145,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
   <div class="dash-head">
     <div class="kicker">Live · GitHub public events</div>
     <h1>Commits &amp; pushes,<br><span class="amp">as they happen.</span></h1>
-    <p class="lede">Every push and commit across <b>bahira's GitHub repos</b>, streamed from the public-events API and refreshed every 60 seconds. No build step, no server — just the API, straight into this page.</p>
+    <p class="lede">Every action on <b>bahira's GitHub repos</b> — pushes, issues, pull requests, stars, forks, collaborator activity — merged from the account feed and the per-repo event feeds, refreshed every 60 seconds. No build step, no server.</p>
     <div class="status-row">
       <span class="live-chip" id="liveChip"><span class="live-dot"></span><span id="liveLabel">CONNECTING</span></span>
       <span class="status-meta">next refresh in <b id="countdown">—</b></span>
@@ -177,9 +181,9 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <span>source: api.github.com/users/bahira/events/public + /repos</span>
+    <span>source: /users/bahira/events/public + /repos/:repo/events (top 8 most recently active repos)</span>
     <span>unauthenticated · 60 req/h · conditional requests (ETag) are free</span>
-    <span>pushes by collaborators on your repos may not appear (actor-events only)</span>
+    <span>per-repo events cover the last 90 days; activity on older repos is not polled</span>
     <span>the API sometimes omits commit details — each push links its compare view</span>
   </div>
 </footer>
@@ -197,7 +201,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const feedCache = { etag: null, data: null };
 const reposCache = { etag: null, data: null };
 const commitCache = new Map(); // "repo:head" -> rendered commits html
+const repoEvCaches = new Map(); // "owner/name" -> { etag, data } for /repos/:repo/events
 let reposAll = [];
+let ownEvents = [];
+const repoEventMap = new Map(); // event id -> event, from the top repos
+const FEED_MAX = 150;
+const REPO_EVENTS_N = 8;
 let nextFeedAt = 0, nextReposAt = 0, lastRate = null;
 
 function ago(iso) {
@@ -240,46 +249,91 @@ function showError(msg) {
 }
 function clearError() { $("banner").classList.remove("show"); }
 
+const EVENT_LABEL = {
+  PushEvent: "push", IssueCommentEvent: "comment", IssuesEvent: "issue",
+  PullRequestEvent: "pull request", PullRequestReviewEvent: "review",
+  CreateEvent: "create", DeleteEvent: "delete", WatchEvent: "star",
+  ForkEvent: "fork", ReleaseEvent: "release", MemberEvent: "member",
+  PublicEvent: "public", GollumEvent: "wiki", CommitCommentEvent: "commit comment",
+};
+
+function eventText(e) {
+  const p = e.payload || {};
+  switch (e.type) {
+    case "PushEvent": return "pushed to " + (String(p.ref || "").replace(/^refs\/heads\//, "") || "?");
+    case "IssueCommentEvent": return "commented on #" + (p.issue ? p.issue.number : "?") + (p.issue && p.issue.title ? " · " + p.issue.title : "");
+    case "IssuesEvent": return (p.action || "opened") + " issue #" + (p.issue ? p.issue.number : "?") + (p.issue && p.issue.title ? " · " + p.issue.title : "");
+    case "PullRequestEvent": return (p.action || "opened") + " PR #" + (p.pull_request ? p.pull_request.number : "?") + (p.pull_request && p.pull_request.title ? " · " + p.pull_request.title : "");
+    case "PullRequestReviewEvent": return "reviewed PR #" + (p.pull_request ? p.pull_request.number : "?");
+    case "CreateEvent": return "created " + (p.ref_type || "ref") + (p.ref ? " " + p.ref : "");
+    case "DeleteEvent": return "deleted " + (p.ref_type || "ref") + (p.ref ? " " + p.ref : "");
+    case "WatchEvent": return "starred the repo";
+    case "ForkEvent": return "forked the repo";
+    case "ReleaseEvent": return "released " + (p.release && p.release.tag_name ? p.release.tag_name : "a version");
+    case "MemberEvent": return "added a collaborator";
+    case "PublicEvent": return "made the repo public";
+    case "GollumEvent": return "edited the wiki";
+    case "CommitCommentEvent": return "commented on a commit";
+    default: return e.type.replace(/Event$/, "").toLowerCase();
+  }
+}
+
+// Account events (own actions) + per-repo events (everything on your repos), deduped by id.
+function mergedEvents() {
+  const map = new Map();
+  for (const e of ownEvents) map.set(e.id, e);
+  for (const e of repoEventMap.values()) map.set(e.id, e);
+  return [...map.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, FEED_MAX);
+}
+
 function renderFeed(events) {
-  const pushes = events.filter((e) => e.type === "PushEvent");
-  $("feedCount").textContent = pushes.length + " pushes";
+  $("feedCount").textContent = events.length + " events";
   const list = $("feedList");
-  if (!pushes.length) {
-    list.innerHTML = '<div class="empty">no public pushes in the last 90 days</div>';
+  if (!events.length) {
+    list.innerHTML = '<div class="empty">no public activity in the last 90 days</div>';
     return;
   }
-  list.innerHTML = pushes.map((e) => {
-    const p = e.payload || {};
-    const repo = (e.repo && e.repo.name) || "?";
-    const branch = String(p.ref || "").replace(/^refs\/heads\//, "") || "?";
-    const commits = Array.isArray(p.commits) ? p.commits : [];
-    const shown = commits.slice(0, 8).map((c) => {
-      const sha = String(c.sha || "").slice(0, 7);
-      const url = API + "/repos/" + repo + "/commits/" + c.sha;
-      const author = (c.author && (c.author.name || c.author.email)) || (e.actor && e.actor.login) || "?";
-      return '<div class="commit"><a class="sha" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(sha) + '</a>' +
-        '<span class="msg">' + esc(c.message || "").split("\n")[0] + '</span>' +
-        '<span class="author">' + esc(author) + "</span></div>";
-    }).join("");
-    const extra = (p.size || commits.length) - commits.length;
-    const more = extra > 0 ? '<div class="push-more">+' + extra + " more commit" + (extra > 1 ? "s" : "") + " in this push</div>" : "";
-    // The events API omits commit details for many pushes; offer the compare view instead.
-    const key = repo + ":" + (p.head || "");
-    const cached = p.head ? commitCache.get(key) : null;
-    const hasRange = p.before && p.head;
-    const cmpBtn = hasRange && !commits.length
-      ? '<button class="cmp" data-repo="' + esc(repo) + '" data-before="' + esc(p.before) + '" data-head="' + esc(p.head) + '">' + (cached ? "hide commits ▴" : "commits ▾") + "</button>"
-      : "";
-    const diff = hasRange
-      ? '<a class="cmp" href="https://github.com/' + esc(repo) + "/compare/" + esc(p.before) + "..." + esc(p.head) + '" target="_blank" rel="noopener">diff ↗</a>'
-      : "";
-    return '<div class="push"><div class="push-head">' +
-      '<a class="repo" href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener">' + esc(repo) + "</a>" +
-      '<span class="branch">→ ' + esc(branch) + "</span>" + cmpBtn + diff +
-      '<span class="when">' + esc(ago(e.created_at)) + " ago</span></div>" +
-      (shown ? '<div class="push-commits">' + shown + more + "</div>" : "") +
-      (cached ? '<div class="loaded-commits">' + cached + "</div>" : "") + "</div>";
+  list.innerHTML = events.map(renderEvent).join("");
+}
+
+function renderEvent(e) {
+  const p = e.payload || {};
+  const repo = (e.repo && e.repo.name) || "?";
+  const actor = (e.actor && e.actor.login) || "?";
+  const when = '<span class="when">' + esc(ago(e.created_at)) + " ago</span>";
+  const repoLink = '<a class="repo" href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener">' + esc(repo) + "</a>";
+  if (e.type !== "PushEvent") {
+    return '<div class="push"><div class="push-head">' + repoLink +
+      '<span class="ev">' + esc(EVENT_LABEL[e.type] || e.type) + "</span>" + when + "</div>" +
+      '<div class="ev-text"><b>' + esc(actor) + "</b> " + esc(eventText(e)) + "</div></div>";
+  }
+  const branch = String(p.ref || "").replace(/^refs\/heads\//, "") || "?";
+  const commits = Array.isArray(p.commits) ? p.commits : [];
+  const shown = commits.slice(0, 8).map((c) => {
+    const sha = String(c.sha || "").slice(0, 7);
+    const url = API + "/repos/" + repo + "/commits/" + c.sha;
+    const author = (c.author && (c.author.name || c.author.email)) || actor;
+    return '<div class="commit"><a class="sha" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(sha) + '</a>' +
+      '<span class="msg">' + esc(c.message || "").split("\n")[0] + '</span>' +
+      '<span class="author">' + esc(author) + "</span></div>";
   }).join("");
+  const extra = (p.size || commits.length) - commits.length;
+  const more = extra > 0 ? '<div class="push-more">+' + extra + " more commit" + (extra > 1 ? "s" : "") + " in this push</div>" : "";
+  // The events API omits commit details for many pushes; offer the compare view instead.
+  const key = repo + ":" + (p.head || "");
+  const cached = p.head ? commitCache.get(key) : null;
+  const hasRange = p.before && p.head;
+  const cmpBtn = hasRange && !commits.length
+    ? '<button class="cmp" data-repo="' + esc(repo) + '" data-before="' + esc(p.before) + '" data-head="' + esc(p.head) + '">' + (cached ? "hide commits ▴" : "commits ▾") + "</button>"
+    : "";
+  const diff = hasRange
+    ? '<a class="cmp" href="https://github.com/' + esc(repo) + "/compare/" + esc(p.before) + "..." + esc(p.head) + '" target="_blank" rel="noopener">diff ↗</a>'
+    : "";
+  const by = actor !== USER ? '<span class="actor">by ' + esc(actor) + "</span>" : "";
+  return '<div class="push"><div class="push-head">' + repoLink +
+    '<span class="branch">→ ' + esc(branch) + "</span>" + by + cmpBtn + diff + when + "</div>" +
+    (shown ? '<div class="push-commits">' + shown + more + "</div>" : "") +
+    (cached ? '<div class="loaded-commits">' + cached + "</div>" : "") + "</div>";
 }
 
 // One compare request per expansion, cached: the events feed never repeats them.
@@ -376,8 +430,8 @@ async function refreshFeed() {
     const { data } = await gh("/users/" + USER + "/events/public?per_page=100", feedCache);
     clearError();
     setLive("ok", "LIVE");
-    renderFeed(data);
-    renderStats(data);
+    ownEvents = data;
+    paintFeed();
   } catch (err) {
     setLive("err", "OFFLINE");
     showError(err.message);
@@ -390,11 +444,36 @@ async function refreshRepos() {
   try {
     const { data } = await gh("/users/" + USER + "/repos?per_page=100&sort=pushed", reposCache);
     renderRepos(data);
+    await refreshRepoEvents();
   } catch (err) {
     showError(err.message);
   } finally {
     nextReposAt = Date.now() + REPOS_MS;
   }
+}
+
+// Everything that happens ON the repos themselves: issues, PRs, stars, forks,
+// collaborator pushes. One request per repo, ETag-cached, top repos only.
+async function refreshRepoEvents() {
+  const top = reposAll.slice(0, REPO_EVENTS_N);
+  const results = await Promise.allSettled(top.map((r) => {
+    const name = r.full_name;
+    if (!repoEvCaches.has(name)) repoEvCaches.set(name, { etag: null, data: null });
+    return gh("/repos/" + name + "/events?per_page=30", repoEvCaches.get(name));
+  }));
+  let failed = 0;
+  for (const res of results) {
+    if (res.status !== "fulfilled") { failed++; continue; }
+    for (const e of res.value.data) repoEventMap.set(e.id, e);
+  }
+  if (top.length && failed === top.length) showError("per-repo events unavailable (rate limit or API error)");
+  paintFeed();
+}
+
+function paintFeed() {
+  const events = mergedEvents();
+  renderFeed(events);
+  renderStats(events);
 }
 
 function tick() {
