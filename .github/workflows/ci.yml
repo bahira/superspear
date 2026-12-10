@@ -42,6 +42,12 @@ jobs:
           npx tsx scripts/gen-kernels-package.ts
           git diff --exit-code packages/spear-kernels
 
+      # The root package and the published npm package share one release line;
+      # a mismatch means a release was published without bumping the repo (or
+      # the reverse), which is what issue #67 is about.
+      - name: Package versions agree
+        run: node -e "const a=require('./package.json').version,b=require('./packages/spear-kernels/package.json').version,c=require('./package-lock.json').version; if(a!==b||a!==c){console.error('version drift:',{root:a,lock:c,npm:b});process.exit(1)} console.log('version',a,'consistent')"
+
       # Instantiates every shipped kernel's WASM with the documented env and
       # compares it to the shipped JS eval on ledger-derived probe points.
       - name: npm package smoke test

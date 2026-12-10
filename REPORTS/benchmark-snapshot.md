@@ -43,6 +43,11 @@ uncharted2_tonemap
 | damped_pendulum (fast) | Euler-Cromer 60 pas | ×71.4 |
 | implied_vol | Newton vega ~5 itérations | **×54.8** |
 
+Note : les lignes `gaussian_cdf` et `kerr*` comparent à un solveur qui n'est pas
+ce qu'une implémentation réelle appelle (ces tâches ont une référence en forme
+close) et le solveur est bien moins précis : contexte, pas un gain de vitesse.
+Voir `PAPER.md` §4.3.
+
 ## Slots rapides (85/89)
 
 Top : gelu ×46, sigmoid ×34, gaussian_cdf ×34 (vs coût exact), srgb_decode
