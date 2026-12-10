@@ -1,0 +1,82 @@
+{
+  "tasks": [
+    "biquad_lp_b0",
+    "slerp_weight",
+    "haversine_angle",
+    "sha_ch",
+    "arrhenius_lnk",
+    "dew_point",
+    "wind_power_mw"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "rows": [
+    {
+      "id": "wind_power_mw",
+      "mse": 2.0643989960350033e-30,
+      "formula": "(-0.000082 * (v * ((-0.023349 * cp) * ((r * v))²)))",
+      "seed": 2,
+      "level": 5,
+      "speedup": null,
+      "milestones": 5
+    },
+    {
+      "id": "arrhenius_lnk",
+      "mse": 8.503920558282507e-30,
+      "formula": "((-0.208509 * (relu((Ea / T)) * 0.576852)) + 29.933606)",
+      "seed": 2,
+      "level": 5,
+      "speedup": null,
+      "milestones": 5
+    },
+    {
+      "id": "biquad_lp_b0",
+      "mse": 0.0009524814257711738,
+      "formula": "((0.063263 * ((w * sqrt(|w|)) * sqrt(|(-7.051009 - q)|))) + -0.001281)",
+      "seed": 1,
+      "level": 1,
+      "speedup": null,
+      "milestones": 1
+    },
+    {
+      "id": "sha_ch",
+      "mse": 0.01116062244941902,
+      "formula": "((0.182725 * (((min(x, y) + z) + (y)²) + (y + (2 * z)))) + 0.013353)",
+      "seed": 2,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "haversine_angle",
+      "mse": 0.05160859237571508,
+      "formula": "((-0.816786 * min((lat2 - lat2), ((lat1 * lat2) - (sqrt(|dlon|) * 1.245754)))) + 0.356333)",
+      "seed": 3,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "slerp_weight",
+      "mse": 0.11869371918603376,
+      "formula": "((-1.21491 * ((t)² - ((asin(th) - th))²)) + 0.893445)",
+      "seed": 2,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "dew_point",
+      "mse": 4.512280894201561,
+      "formula": "((0.306108 * ((T + rh) + (2 * T))) + -26.410188)",
+      "seed": 3,
+      "level": 2,
+      "speedup": null,
+      "milestones": 2
+    }
+  ]
+}

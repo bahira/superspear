@@ -1,0 +1,82 @@
+{
+  "tasks": [
+    "ppo_clip",
+    "moe_gate2",
+    "fp8_e4m3_decode",
+    "kv_bytes_token",
+    "bm25_term",
+    "sir_incidence",
+    "cobb_douglas"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "rows": [
+    {
+      "id": "kv_bytes_token",
+      "mse": 0,
+      "formula": "(0.001953 * (b * ((L * H) * d)))",
+      "seed": 4,
+      "level": 5,
+      "speedup": null,
+      "milestones": 5
+    },
+    {
+      "id": "moe_gate2",
+      "mse": 0.0000020873616862825633,
+      "formula": "((-0.442579 * ((-0.022881 * (x - y)) + erf((-0.473176 * (x - y))))) + 0.500057)",
+      "seed": 1,
+      "level": 2,
+      "speedup": null,
+      "milestones": 2
+    },
+    {
+      "id": "ppo_clip",
+      "mse": 0.004506411274966015,
+      "formula": "((0.220305 * ((r * (3.552729 * A)) + A)) + -0.039922)",
+      "seed": 1,
+      "level": 2,
+      "speedup": null,
+      "milestones": 2
+    },
+    {
+      "id": "bm25_term",
+      "mse": 0.022609012421852454,
+      "formula": "((1.016599 * ((2.040274 * (f / (1.92 + |f|))) + 0.176302)) + -0.025965)",
+      "seed": 1,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "fp8_e4m3_decode",
+      "mse": 3.1165021085562743,
+      "formula": "((0.000189 * (((2.442654 + (e + m)))³)²) + 1.015924)",
+      "seed": 3,
+      "level": 2,
+      "speedup": null,
+      "milestones": 2
+    },
+    {
+      "id": "sir_incidence",
+      "mse": 6.243943790478611,
+      "formula": "((0.001198 * (((1.875067 / gamma) * (beta * relu(S))) + ((beta + relu(I)) * ((beta * S) * beta)))) + -4.948169)",
+      "seed": 4,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "cobb_douglas",
+      "mse": 46.14055032614928,
+      "formula": "((0.355236 * (L + (K - (-min(K, L))))) + -1.922509)",
+      "seed": 2,
+      "level": 1,
+      "speedup": null,
+      "milestones": 1
+    }
+  ]
+}

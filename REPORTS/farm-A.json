@@ -1,0 +1,82 @@
+{
+  "tasks": [
+    "alpha_bar_cosine",
+    "midi_to_hz",
+    "distance_modulus",
+    "elo_expectation",
+    "ggx_distribution",
+    "spring_settle",
+    "adjusted_r2"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "rows": [
+    {
+      "id": "distance_modulus",
+      "mse": 1.5033520256395106e-30,
+      "formula": "((-4.342945 * log(max(sqrt(|(-2.188286 / x)|), 1e-30))) + -3.29948)",
+      "seed": 1,
+      "level": 5,
+      "speedup": 0.7857142857142857,
+      "milestones": 5
+    },
+    {
+      "id": "alpha_bar_cosine",
+      "mse": 0.000023138987620357553,
+      "formula": "((-2.027548 * ((erf(x) * (sin(x) / x)))²) + 0.997966)",
+      "seed": 4,
+      "level": 3,
+      "speedup": 0.6666666666666666,
+      "milestones": 3
+    },
+    {
+      "id": "elo_expectation",
+      "mse": 0.0002725720773787571,
+      "formula": "((-0.000504 * ((x + log(max((3.053546 + x), 1e-30))) + (x + log(max((x)³, 1e-30))))) + 0.470414)",
+      "seed": 2,
+      "level": 2,
+      "speedup": 0.4791666666666667,
+      "milestones": 2
+    },
+    {
+      "id": "adjusted_r2",
+      "mse": 0.0006775391019303953,
+      "formula": "((1.045394 * r2) + -0.043445)",
+      "seed": 1,
+      "level": 1,
+      "speedup": null,
+      "milestones": 1
+    },
+    {
+      "id": "spring_settle",
+      "mse": 0.01855326316713435,
+      "formula": "((-0.994206 * ((tanh((t * w)))² + 0.049086)) + 0.988204)",
+      "seed": 3,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "ggx_distribution",
+      "mse": 0.05076608755452074,
+      "formula": "((0.005612 * ((((c * 0.955131) / acos(c)) / acos(c)) / sin(a))) + 0.174816)",
+      "seed": 2,
+      "level": 0,
+      "speedup": null,
+      "milestones": 0
+    },
+    {
+      "id": "midi_to_hz",
+      "mse": 996.0693887118525,
+      "formula": "((0.000009 * (((0.057315 * (x)²) + x))³) + 67.071322)",
+      "seed": 4,
+      "level": 0,
+      "speedup": 3.2857142857142856,
+      "milestones": 0
+    }
+  ]
+}
