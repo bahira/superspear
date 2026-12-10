@@ -72,3 +72,28 @@ retrouve à la fois l'échelle logarithmique et la constante de normalisation à
    ré-exporter l'AST exact et le promouvoir au ledger après audit.
 3. Généraliser `scripts/farm-batch.ts` à un mode `--write-best` qui écrit l'AST exact
    (pas le texte) pour éviter la perte de constantes.
+
+## Deuxième passe (AST exact + fast slots)
+
+Relance des 5 pépites avec le harness patché : il enregistre désormais l'**AST exact**
+(`tree`) et le **fast slot** (forme la moins chère validée, level ≥ 2) dans le JSON.
+Source : `REPORTS/farm-gems.{md,json}`, 4 seeds.
+
+| Tâche | Champion MSE | Fast slot MSE | Fast cost | Speedup estimé |
+|---|---|---|---|---|
+| `kv_bytes_token` | 0 | 5.44e-29 | 4 | — |
+| `distance_modulus` | 1.52e-30 | 1.50e-23 | 23 | ×0.88 |
+| `wind_power_mw` | 1.56e-30 | 4.14 | 5 | — |
+| `arrhenius_lnk` | 4.73e-30 | 1.63e-28 | 6 | — |
+| `moe_gate2` | 6.85e-4 | 6.85e-4 | 23 | — |
+
+Lecture honnête :
+
+- Les **vrais gagnants de vitesse** sont les fast slots de `kv_bytes_token` (5e-29 à
+  coût 4) et `arrhenius_lnk` (1.6e-28 à coût 6) : même précision utile, bien moins cher.
+- `wind_power_mw` a un fast slot inutilisable (MSE 4.14) : à jeter.
+- `distance_modulus` reste **plus lent** que sa loi exacte (×0.88) : c'est un gain de
+  précision, pas de vitesse.
+- `moe_gate2` s'est dégradé par rapport à la première passe (6.85e-4 vs 2.09e-6) : le
+  45 s par seed n'est pas stable, d'où l'intérêt de juger sur plusieurs seeds.
+

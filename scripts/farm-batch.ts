@@ -21,7 +21,18 @@ const budget = Number(arg("budget", "1200"));
 const out = arg("out", "REPORTS/farm-batch.md");
 process.env.SPEAR_TASKS = tasks;
 
-interface Best { mse: number; formula: string; seed: number; level: number; speedup: number | null; milestones: number }
+interface Best {
+  mse: number;
+  formula: string;
+  seed: number;
+  level: number;
+  speedup: number | null;
+  milestones: number;
+  /** exact AST: the text above rounds constants, the tree does not */
+  tree: unknown;
+  /** cheapest validated form (level >= 2): the deployable fast slot */
+  fast: { formula: string; metric: number; level: number; formulaCost: number } | null;
+}
 
 async function main(): Promise<void> {
   const best: Record<string, Best> = {};
@@ -43,6 +54,8 @@ async function main(): Promise<void> {
           level: snap.best.level,
           speedup: snap.speed?.estimatedSpeedup ?? null,
           milestones: snap.milestonesHit.length,
+          tree: snap.tree,
+          fast: snap.fast,
         };
       }
     }
@@ -53,7 +66,7 @@ async function main(): Promise<void> {
   const ids = tasks.split(",");
   const rows = ids.map((id) => {
     const b = best[id];
-    if (!b) return { id, mse: Infinity, formula: "—", seed: 0, level: 0, speedup: null, milestones: 0 };
+    if (!b) return { id, mse: Infinity, formula: "—", seed: 0, level: 0, speedup: null, milestones: 0, tree: null, fast: null };
     return { id, ...b };
   });
   rows.sort((a, b) => a.mse - b.mse);
@@ -64,9 +77,9 @@ async function main(): Promise<void> {
     "",
     ...seedLines,
     "",
-    "| Task | Best MSE | Hit ≤1e-8 | Level | Speedup | Seed | Formula |",
-    "|---|---|---|---|---|---|---|",
-    ...rows.map((r) => `| ${r.id} | ${fmt(r.mse)} | ${r.mse <= 1e-8 ? "✅" : ""} | ${r.level} | ${r.speedup ? "×" + r.speedup.toFixed(2) : "—"} | ${r.seed || "—"} | \`${r.formula.replace(/\|/g, "\\|")}\` |`),
+    "| Task | Best MSE | Hit ≤1e-8 | Level | Speedup | Seed | Fast slot (MSE · cost) | Formula |",
+    "|---|---|---|---|---|---|---|---|",
+    ...rows.map((r) => `| ${r.id} | ${fmt(r.mse)} | ${r.mse <= 1e-8 ? "✅" : ""} | ${r.level} | ${r.speedup ? "×" + r.speedup.toFixed(2) : "—"} | ${r.seed || "—"} | ${r.fast ? `${fmt(r.fast.metric)} · ${r.fast.formulaCost}` : "—"} | \`${r.formula.replace(/\|/g, "\\|")}\` |`),
     "",
   ].join("\n");
   writeFileSync(out, md);
