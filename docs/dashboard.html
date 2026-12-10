@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>PULSE — live commits &amp; pushes · bahira</title>
+<meta name="description" content="Live dashboard of commits and pushes across the bahira GitHub account, refreshed from the GitHub public-events API.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0d0f'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23e9a23b' font-family='Georgia'%3E%E2%88%91%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d0f; --bg-2:#101317; --panel:#14181d; --panel-2:#0f1216;
+  --line:#232a31; --line-hi:#33404a;
+  --ink:#e6e9ec; --ink-dim:#98a1ab; --ink-faint:#5c6670;
+  --amber:#e9a23b; --amber-hi:#f4c170; --amber-dim:#8a6423;
+  --teal:#5fb7b2; --red:#c0554a; --green:#6fbf73;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Figtree',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
+  background:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 78%)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px;position:relative;z-index:2}
+a{color:var(--amber-hi);text-decoration:none}
+a:hover{text-decoration:underline}
+.mono{font-family:var(--mono);font-size:.82rem}
+
+.bracket{position:relative;border:1px solid var(--line);background:var(--panel)}
+.bracket::before,.bracket::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+.bracket::before{top:-1px;left:-1px;border-top:2px solid var(--amber-dim);border-left:2px solid var(--amber-dim)}
+.bracket::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--amber-dim);border-right:2px solid var(--amber-dim)}
+
+.nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(10px);background:rgba(11,13,15,.78);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:58px}
+.brand{font-family:var(--mono);letter-spacing:.18em;font-size:.82rem;color:var(--ink);text-transform:uppercase}
+.brand b{color:var(--amber-hi);font-weight:500}
+.nav-links{margin-left:auto;display:flex;gap:24px;align-items:center}
+.nav-links a{color:var(--ink-dim);font-size:.82rem;font-family:var(--mono);letter-spacing:.04em}
+.nav-links a:hover{color:var(--amber-hi);text-decoration:none}
+
+.dash-head{padding:64px 0 34px}
+.kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.32em;color:var(--amber-dim);text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:14px}
+.kicker::before{content:"";width:34px;height:1px;background:var(--amber-dim)}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.05;letter-spacing:-.015em}
+h1 .amp{font-style:italic;color:var(--amber-hi);font-weight:400}
+.lede{margin-top:18px;max-width:62ch;color:var(--ink-dim)}
+.lede b{color:var(--ink);font-weight:600}
+
+.status-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px;font-family:var(--mono);font-size:.76rem}
+.live-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line-hi);border-radius:999px;color:var(--green);letter-spacing:.12em}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);position:relative}
+.live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--green);animation:ping 1.6s ease-out infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.live-chip.err{color:var(--red)}
+.live-chip.err .live-dot{background:var(--red)}
+.live-chip.err .live-dot::after{animation:none;border-color:var(--red)}
+.status-meta{color:var(--ink-faint)}
+.status-meta b{color:var(--ink-dim);font-weight:500}
+.btn{font-family:var(--mono);font-size:.76rem;letter-spacing:.06em;padding:8px 16px;border:1px solid var(--line-hi);border-radius:3px;color:var(--ink);transition:.18s;cursor:pointer;background:none}
+.btn:hover{border-color:var(--amber-hi);color:var(--amber-hi)}
+
+.banner{margin-top:18px;padding:12px 16px;border:1px solid var(--red);border-radius:4px;background:rgba(192,85,74,.08);color:var(--ink-dim);font-family:var(--mono);font-size:.78rem;display:none}
+.banner.show{display:block}
+
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-2);margin-top:8px}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}
+.stat{background:var(--bg-2);padding:26px}
+.stat .n{font-family:var(--serif);font-weight:600;font-size:2.1rem;color:var(--amber-hi);line-height:1}
+.stat .n small{font-size:.95rem;color:var(--ink-faint)}
+.stat .l{margin-top:9px;font-size:.8rem;color:var(--ink-dim);line-height:1.45}
+@media(max-width:820px){.stats .wrap{grid-template-columns:repeat(2,1fr)}}
+
+.dash-grid{display:grid;grid-template-columns:1fr 340px;gap:22px;padding:44px 0 90px;align-items:start}
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr}}
+
+.panel-bar{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--panel-2);font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);letter-spacing:.08em}
+.panel-bar .dot{width:9px;height:9px;border-radius:50%}
+.panel-bar .fname{margin-left:8px;color:var(--ink-dim)}
+.panel-bar .count{margin-left:auto;color:var(--amber-hi)}
+
+.feed{overflow:hidden}
+.feed-list{max-height:760px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.push{padding:16px 18px;border-bottom:1px solid var(--line)}
+.push:last-child{border-bottom:none}
+.push-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:.8rem}
+.push-head .repo{color:var(--amber-hi);font-weight:500}
+.push-head .branch{color:var(--teal)}
+.push-head .when{margin-left:auto;color:var(--ink-faint);font-size:.72rem}
+.push-head .cmp{font-family:var(--mono);font-size:.7rem;color:var(--teal);border:1px solid var(--line);border-radius:3px;padding:2px 8px}
+.push-head .cmp:hover{border-color:var(--teal);text-decoration:none}
+.push-commits{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.commit{display:flex;gap:10px;align-items:baseline;font-size:.84rem}
+.commit .sha{font-family:var(--mono);font-size:.72rem;color:var(--teal);flex-shrink:0}
+.commit .msg{color:var(--ink-dim);word-break:break-word}
+.commit .msg:hover{color:var(--ink)}
+.commit .author{font-family:var(--mono);font-size:.68rem;color:var(--ink-faint);flex-shrink:0}
+.push-more{margin-top:8px;font-family:var(--mono);font-size:.7rem;color:var(--ink-faint)}
+.empty{padding:40px 20px;text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:.8rem}
+
+.repos{overflow:hidden}
+.repo-list{max-height:760px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.repo{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--ink)}
+.repo:last-child{border-bottom:none}
+.repo:hover{background:var(--panel-2);text-decoration:none}
+.repo-top{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:.8rem}
+.repo-top .name{color:var(--amber-hi);font-weight:500}
+.repo-top .meta{margin-left:auto;color:var(--ink-faint);font-size:.7rem;white-space:nowrap}
+.repo-desc{margin-top:4px;font-size:.76rem;color:var(--ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.repo-lang{color:var(--teal)}
+
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--ink-faint);font-family:var(--mono);font-size:.72rem}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./index.html"><b>SPEAR</b>&nbsp;· Pulse</a>
+    <nav class="nav-links">
+      <a href="./index.html">← Lab</a>
+      <a href="https://github.com/bahira" target="_blank" rel="noopener">github.com/bahira</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="dash-head">
+    <div class="kicker">Live · GitHub public events</div>
+    <h1>Commits &amp; pushes,<br><span class="amp">as they happen.</span></h1>
+    <p class="lede">Every push and commit across <b>bahira's GitHub repos</b>, streamed from the public-events API and refreshed every 60 seconds. No build step, no server — just the API, straight into this page.</p>
+    <div class="status-row">
+      <span class="live-chip" id="liveChip"><span class="live-dot"></span><span id="liveLabel">CONNECTING</span></span>
+      <span class="status-meta">next refresh in <b id="countdown">—</b></span>
+      <span class="status-meta">rate limit <b id="rateLimit">—</b></span>
+      <button class="btn" id="refreshBtn">↻ refresh now</button>
+    </div>
+    <div class="banner" id="banner"></div>
+  </div>
+</main>
+
+<div class="stats">
+  <div class="wrap">
+    <div class="stat"><div class="n" id="stRepos">—</div><div class="l">public repos on the account</div></div>
+    <div class="stat"><div class="n" id="stPushes">—</div><div class="l">pushes in the last 24 h</div></div>
+    <div class="stat"><div class="n" id="stTouched">—</div><div class="l">repos touched in the last 24 h</div></div>
+    <div class="stat"><div class="n" id="stTop">—</div><div class="l" id="stTopLabel">most active repo (24 h)</div></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="dash-grid">
+    <section class="feed bracket">
+      <div class="panel-bar"><span class="dot" style="background:var(--green)"></span><span class="dot" style="background:var(--amber)"></span><span class="dot" style="background:var(--red)"></span><span class="fname">pulse://feed</span><span class="count" id="feedCount"></span></div>
+      <div class="feed-list" id="feedList"><div class="empty">loading…</div></div>
+    </section>
+    <aside class="repos bracket">
+      <div class="panel-bar"><span class="dot" style="background:var(--amber)"></span><span class="fname">pulse://repos</span><span class="count" id="repoCount"></span></div>
+      <div class="repo-list" id="repoList"><div class="empty">loading…</div></div>
+    </aside>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>source: api.github.com/users/bahira/events/public + /repos</span>
+    <span>unauthenticated · 60 req/h · conditional requests (ETag) are free</span>
+    <span>pushes by collaborators on your repos may not appear (actor-events only)</span>
+    <span>the API sometimes omits commit details — each push links its compare view</span>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const USER = "bahira";
+const API = "https://api.github.com";
+const REFRESH_MS = 60_000;
+const REPOS_MS = 600_000; // repos change far slower than the feed
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const feedCache = { etag: null, data: null };
+const reposCache = { etag: null, data: null };
+let nextFeedAt = 0, nextReposAt = 0, lastRate = null;
+
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (!isFinite(s)) return "?";
+  if (s < 60) return Math.max(1, Math.floor(s)) + "s";
+  if (s < 3600) return Math.floor(s / 60) + "m";
+  if (s < 86400) return Math.floor(s / 3600) + "h";
+  return Math.floor(s / 86400) + "d";
+}
+
+async function gh(path, cache) {
+  const headers = { Accept: "application/vnd.github+json" };
+  if (cache.etag) headers["If-None-Match"] = cache.etag;
+  const res = await fetch(API + path, { headers });
+  lastRate = res.headers.get("X-RateLimit-Remaining");
+  if (res.status === 304) return { data: cache.data, notModified: true };
+  if (res.status === 403 || res.status === 429) {
+    const reset = Number(res.headers.get("X-RateLimit-Reset") || 0);
+    const when = reset ? new Date(reset * 1000).toLocaleTimeString() : "a moment";
+    throw new Error("GitHub rate limit reached — retry after " + when);
+  }
+  if (!res.ok) throw new Error("GitHub API HTTP " + res.status);
+  const data = await res.json();
+  cache.etag = res.headers.get("ETag");
+  cache.data = data;
+  return { data, notModified: false };
+}
+
+function setLive(state, label) {
+  const chip = $("liveChip");
+  chip.classList.toggle("err", state === "err");
+  $("liveLabel").textContent = label;
+}
+
+function showError(msg) {
+  const b = $("banner");
+  b.textContent = "⚠ " + msg;
+  b.classList.add("show");
+}
+function clearError() { $("banner").classList.remove("show"); }
+
+function renderFeed(events) {
+  const pushes = events.filter((e) => e.type === "PushEvent");
+  $("feedCount").textContent = pushes.length + " pushes";
+  const list = $("feedList");
+  if (!pushes.length) {
+    list.innerHTML = '<div class="empty">no public pushes in the last 90 days</div>';
+    return;
+  }
+  list.innerHTML = pushes.map((e) => {
+    const p = e.payload || {};
+    const repo = (e.repo && e.repo.name) || "?";
+    const branch = String(p.ref || "").replace(/^refs\/heads\//, "") || "?";
+    const commits = Array.isArray(p.commits) ? p.commits : [];
+    const shown = commits.slice(0, 8).map((c) => {
+      const sha = String(c.sha || "").slice(0, 7);
+      const url = API + "/repos/" + repo + "/commits/" + c.sha;
+      const author = (c.author && (c.author.name || c.author.email)) || (e.actor && e.actor.login) || "?";
+      return '<div class="commit"><a class="sha" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(sha) + '</a>' +
+        '<span class="msg">' + esc(c.message || "").split("\n")[0] + '</span>' +
+        '<span class="author">' + esc(author) + "</span></div>";
+    }).join("");
+    const extra = (p.size || commits.length) - commits.length;
+    const more = extra > 0 ? '<div class="push-more">+' + extra + " more commit" + (extra > 1 ? "s" : "") + " in this push</div>" : "";
+    // The events API omits commit details for many pushes; link the compare view instead.
+    const cmp = !commits.length && p.before && p.head
+      ? '<a class="cmp" href="https://github.com/' + esc(repo) + "/compare/" + esc(p.before) + "..." + esc(p.head) + '" target="_blank" rel="noopener">view diff ↗</a>'
+      : "";
+    return '<div class="push"><div class="push-head">' +
+      '<a class="repo" href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener">' + esc(repo) + "</a>" +
+      '<span class="branch">→ ' + esc(branch) + "</span>" + cmp +
+      '<span class="when">' + esc(ago(e.created_at)) + " ago</span></div>" +
+      (shown ? '<div class="push-commits">' + shown + more + "</div>" : "") + "</div>";
+  }).join("");
+}
+
+function renderStats(events) {
+  const cutoff = Date.now() - 86_400_000;
+  const recent = events.filter((e) => e.type === "PushEvent" && new Date(e.created_at).getTime() >= cutoff);
+  const pushes = recent.length;
+  const touched = new Set(recent.map((e) => (e.repo && e.repo.name) || "?")).size;
+  const byRepo = {};
+  for (const e of recent) {
+    const r = (e.repo && e.repo.name) || "?";
+    byRepo[r] = (byRepo[r] || 0) + 1;
+  }
+  let top = "—";
+  let best = 0;
+  for (const [r, n] of Object.entries(byRepo)) if (n > best) { best = n; top = r; }
+  $("stPushes").textContent = pushes;
+  $("stTouched").textContent = touched;
+  $("stTop").textContent = top === "—" ? "—" : top.split("/")[1] || top;
+  $("stTopLabel").textContent = top === "—" ? "most active repo (24 h)" : "most active repo (24 h) · " + best + " pushes";
+}
+
+function renderRepos(repos) {
+  $("repoCount").textContent = repos.length + " repos";
+  $("stRepos").textContent = repos.length;
+  $("repoList").innerHTML = repos.map((r) => {
+    const desc = r.description ? esc(r.description) : "";
+    const lang = r.language ? ' <span class="repo-lang">· ' + esc(r.language) + "</span>" : "";
+    return '<a class="repo" href="' + esc(r.html_url || "#") + '" target="_blank" rel="noopener">' +
+      '<div class="repo-top"><span class="name">' + esc(r.name) + "</span>" +
+      '<span class="meta">★ ' + (r.stargazers_count || 0) + " · " + esc(ago(r.pushed_at)) + "</span></div>" +
+      (desc || lang ? '<div class="repo-desc">' + desc + lang + "</div>" : "") + "</a>";
+  }).join("");
+}
+
+async function refreshFeed() {
+  try {
+    const { data } = await gh("/users/" + USER + "/events/public?per_page=100", feedCache);
+    clearError();
+    setLive("ok", "LIVE");
+    renderFeed(data);
+    renderStats(data);
+  } catch (err) {
+    setLive("err", "OFFLINE");
+    showError(err.message);
+  } finally {
+    nextFeedAt = Date.now() + REFRESH_MS;
+  }
+}
+
+async function refreshRepos() {
+  try {
+    const { data } = await gh("/users/" + USER + "/repos?per_page=100&sort=pushed", reposCache);
+    renderRepos(data);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    nextReposAt = Date.now() + REPOS_MS;
+  }
+}
+
+function tick() {
+  const now = Date.now();
+  if (document.hidden) return; // pause while the tab is in the background
+  if (now >= nextFeedAt) refreshFeed();
+  if (now >= nextReposAt) refreshRepos();
+  const left = Math.max(0, Math.ceil((nextFeedAt - now) / 1000));
+  $("countdown").textContent = left + "s";
+  $("rateLimit").textContent = lastRate === null ? "—" : lastRate + "/60 left";
+}
+
+$("refreshBtn").addEventListener("click", () => { nextFeedAt = 0; nextReposAt = 0; });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) nextFeedAt = 0; });
+
+refreshRepos();
+refreshFeed();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
