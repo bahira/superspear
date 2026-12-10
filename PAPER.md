@@ -11,9 +11,10 @@ We present SPEAR, a symbolic regression engine that discovers closed-form
 mathematical laws from data via multi-objective genetic programming, then
 compiles every discovery to three execution backends (JavaScript/WebAssembly,
 strict MISRA-C:2012 C99, and PyTorch) under a machine-checked parity audit.
-Across a 90-task benchmark registry spanning neural-network activations,
+Across a 111-task benchmark registry (92 audited kernels in the ledger)
+spanning neural-network activations,
 shader primitives, special functions, physics laws and control policies,
-SPEAR produced 43 exact solutions (machine-precision MSE), 36 kernels faster
+SPEAR produced 44 exact solutions (machine-precision MSE), 36 kernels faster
 than their exact references in an ALU/SFU cost model, and 3 replacements of
 iterative numerical solvers — where no closed form exists — with speedups from
 ×1.7 to ×33. We contribute a
@@ -45,7 +46,7 @@ thresholds.
 
 ### 2.2 Verification pipeline
 Every champion passes: (a) static MISRA-C:2012 lint, (b) gcc compilation and
-execution, (c) numeric parity C↔WASM↔JS within 1e-4 relative by default (1e-3 for 8
+execution, (c) numeric parity C↔WASM↔JS within 1e-4 relative by default (1e-3 for 9
 documented kernels), enforced by a
 protected-division codegen that reproduces the evaluator's denominator floor
 (±1e-4) and output clamp (±1e4) bit-faithfully. A permanent CI job replays a
@@ -75,7 +76,7 @@ expert hand-fits remain defensible.
 
 ## 4. Results
 
-### 4.1 Exact solutions (43; selection)
+### 4.1 Exact solutions (44; selection)
 RoPE rotation, gaussian kernel (e^(−x²/2) recovered exactly), atan unit
 domain (Padé [3/2] rediscovered), EMA smoothing factor, sigmoid, Lorentz
 factor, Lambert W₀, 2-link IK elbow (1.1e-13), symmetric 3×3 λmax (3.3e-11,
