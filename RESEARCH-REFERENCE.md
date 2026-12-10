@@ -1,6 +1,6 @@
 # SPEAR Lab — Symbolic Pareto Evolutionary Algorithm for Research
 
-[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels) [![CI](https://img.shields.io/github/actions/workflow/bahira/superspear/ci.yml/badge.svg)](https://github.com/bahira/superspear/actions) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) [![Kernels](https://img.shields.io/badge/kernels-90-brightgreen)](./ledger) [![Parity](https://img.shields.io/badge/WASM%E2%86%94C%20parity-100%25-green)](#the-misra-c-export-pipeline)
+[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels) [![CI](https://img.shields.io/github/actions/workflow/bahira/superspear/ci.yml/badge.svg)](https://github.com/bahira/superspear/actions) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) [![Kernels](https://img.shields.io/badge/kernels-92-brightgreen)](./ledger) [![Parity](https://img.shields.io/badge/WASM%E2%86%94C%20parity-100%25-green)](#the-misra-c-export-pipeline)
 
 **Project page**: [bahira.github.io/superspear](https://bahira.github.io/superspear/) — static landing served from [`docs/`](./docs).
 **Source**: [github.com/bahira/superspear](https://github.com/bahira/superspear) — MIT, full history, reproducible seeds.
@@ -46,9 +46,9 @@ npm install spear-kernels
 
 | Metric | Value |
 |---|---|
-| Registered tasks | **90** |
-| Exact solves (MSE < 1e-30) | **60** (43 at exactly zero) |
-| Validated fast slots (level ≥ 2) | **55** |
+| Registered tasks | **111** (92 audited kernels in the ledger) |
+| Exact solves (MSE < 1e-30) | **61** (44 at exactly zero) |
+| Validated fast slots (level ≥ 2) | **56** |
 | Max vs-iterative speedup | **×33** (damped pendulum vs Euler-Cromer) |
 | MISRA-C lint pass | **100 %** |
 | WASM↔C parity (rel.) | **≤ 1e-3** (1e-4 default; 9 documented kernels at 1e-3) |
@@ -256,7 +256,7 @@ Arithmetic is documented in [`src/lib/spear/benchmarks.ts`](./src/lib/spear/benc
 
 ### 🎚️ Two operating points per law: `precise` and `fast`
 
-One formula per task hides the accuracy/latency trade-off that real deployments live by. The ledger keeps **two validated forms per task**: the *precise* champion (lowest error ever found) and the *fast* variant (cheapest form that still passes the engine's level-2 validation gate). **55 of 90 tasks** keep a validated fast slot (53 strictly cheaper than their champion); the rest have champions already at minimal algebraic cost (nothing cheaper passes the validation gate).
+One formula per task hides the accuracy/latency trade-off that real deployments live by. The ledger keeps **two validated forms per task**: the *precise* champion (lowest error ever found) and the *fast* variant (cheapest form that still passes the engine's level-2 validation gate). **56 of 92 ledger kernels** keep a validated fast slot (54 strictly cheaper than their champion); the rest have champions already at minimal algebraic cost (nothing cheaper passes the validation gate).
 
 Biggest fast-slot wins (cost = precise → fast, in ALU/SFU units):
 
@@ -407,16 +407,26 @@ SPEAR ships with a [Model Context Protocol](https://modelcontextprotocol.io) ser
 
 ### Setup (Claude Desktop / Cursor / Windsurf)
 
+Clone the repo once, install dependencies, then point your client at the server
+file (any absolute path works):
+
+```sh
+git clone https://github.com/bahira/superspear && cd superspear && npm ci
+```
+
 ```json
 {
   "mcpServers": {
     "spear-kernels": {
       "command": "npx",
-      "args": ["tsx", "/path/to/superspear/src/mcp/server.ts"]
+      "args": ["tsx", "C:/path/to/superspear/src/mcp/server.ts"]
     }
   }
 }
 ```
+
+On Windows use forward slashes in the path (`C:/Users/you/superspear/...`);
+backslashes must be escaped in JSON.
 
 Once connected, just ask your agent:
 > *"Discover a fast approximation of sin(x)·exp(-x/3) on [-2,8]"*
@@ -435,7 +445,7 @@ cd spear-rs && cargo build --release
 .\target\release\spear.exe list                     # ledger overview
 .\target\release\spear.exe emit silu --fast         # drop-in Rust kernel (relu, 3 ALU units)
 .\target\release\spear.exe audit --strict           # recompute costs from the ASTs
-.\target\release\spear.exe bench --md BENCH.md      # ns/element across all 90 tasks
+.\target\release\spear.exe bench --md BENCH.md      # ns/element across every ledger kernel
 .\target\release\spear.exe emit-bench               # compile the emitted kernels with rustc -O and time them
 ```
 

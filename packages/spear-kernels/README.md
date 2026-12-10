@@ -1,7 +1,7 @@
 # spear-kernels
 
-Every closed-form kernel discovered by the [SPEAR](https://github.com/) symbolic
-regression engine, published as a zero-dependency, fully self-contained package.
+Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear)
+symbolic regression engine, published as a zero-dependency, fully self-contained package.
 Each kernel ships four interchangeable backends plus metadata:
 
 | Field | What it is |
@@ -57,6 +57,30 @@ instance.exports.spear(2); // same protected-division semantics as the JS backen
 Division is **protected** exactly like the engine: denominators floored at
 ±1e-4 (sign-preserving), results clamped to ±1e4. Discovered formulas rely on
 these rails — do not swap in bare `/`.
+
+The WASM module needs a `WebAssembly` runtime with f64 support (every browser,
+Node ≥ 16, Bun, Deno). It imports only the `env.*` functions listed above
+(`exp`, `sin`, `cos`, `atan`, `asin`, `log`, `tanh`, `acos`, `erf`); a compiled
+kernel imports just the ones its formula uses. The C source targets CUDA
+(`__device__`) and the Python source targets PyTorch.
+
+## API
+
+From `index.d.ts`:
+
+| Export | Type | What it is |
+|---|---|---|
+| `kernels` | `Record<string, Kernel>` | every kernel by id |
+| `kernelIds` | `string[]` | the ids, in the published order |
+| default export | `Record<string, Kernel>` | same object as `kernels` |
+
+`Kernel` = `{ id, precise: KernelVariant, fast?: KernelVariant, meta: KernelMeta }`.
+
+`KernelVariant` = `{ js: string, eval: (...args: number[]) => number, c: string, py: string, wasmBase64: string }`.
+
+`KernelMeta` = `{ metric, level, formulaCost, exactCost, speedupVsExact, vsIterative }`
+(all `number | null`; `metric` is the fitness, lower is better; `level ≥ 2`
+marks a validated fast slot).
 
 ## Support
 

@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to the SPEAR engine, the ledger and the site. Generated
+from the real git history (`git log`), not from intent. The npm package
+`spear-kernels` is at `packages/spear-kernels`; its version is the one in
+`package.json`.
+
+The research-side numbers (tasks, exact solves, fast slots) live in
+[RESEARCH-REFERENCE.md](RESEARCH-REFERENCE.md#headline-numbers) and are audited
+in CI; this file only lists what changed.
+
+## Unreleased (since the last release line; `v1.0.0` is the only git tag, `package.json` is at 1.10.3)
+
+- site: hide the fantasy entry points, optimise the fantasy film, add the
+  `bubbles` page.
+- ledger: promote `kv_bytes_token` (MSE 0, L5, cost 4) and `arrhenius_lnk`
+  (4.73e-30, L5, fast L2 at cost 6) from their exact ASTs.
+- site: fresh-finds showcase on the landing page; Pulse dashboard with
+  rotation, mobile layout, filters, search, shortcuts and sparklines.
+- site: the Pulse dashboard follows every action on the repos, not just own
+  pushes.
+- docs: quickstart, CI overview, package API, MCP config; root scratch files
+  moved to `scripts/`, `ledger/` and `img2threejs/`.
+
+## v1.10.3
+
+- Rust runtime: champion emitter (scalar + fused slice), bench across all
+  tasks, independent cost audit.
+- Operators: numbered op-by-op unit tests with JS/WASM/C/PyTorch parity.
+- Fast slots: farm + Padé/Taylor substitution; shaped-node metric fix.
+- `toPython`: protected-division fix (was emitting an invalid C ternary).
+
+## v1.0.0
+
+- First public release: the SPEAR engine, 22 operators with a full cost
+  model, the hall-of-fame ledger, WASM/C99/Python exports, the MCP server and
+  the site.

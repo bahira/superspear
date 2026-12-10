@@ -38,7 +38,7 @@
     ],
     "descriptionRule": "Use measurable 3D graphics terms. Avoid vague words unless they are paired with concrete geometry/material/shader parameters."
   },
-  "sourceImage": "C:\\Users\\Yuri\\Documents\\superspear\\sprite-front.png",
+  "sourceImage": "img2threejs/sprite-front.png",
   "referenceCamera": {
     "solved": false,
     "fovDegrees": 40,
@@ -299,7 +299,7 @@
       "confidence": 0,
       "note": "Only meaningful when objectClass.primaryDomain is character or hybrid. Set applies=true and fill from forge/stage1_intake/extract_landmarks.py. See grimoire/character/reconstruction.md and grimoire/character/likeness_maximization.md."
     },
-    "sourceImage": "C:\\Users\\Yuri\\Documents\\superspear\\sprite-front.png"
+    "sourceImage": "img2threejs/sprite-front.png"
   },
   "qualityContract": {
     "qualityBar": "ultra-complex",

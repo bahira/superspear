@@ -1,5 +1,5 @@
 {
-  "sourceImage": "C:\\Users\\Yuri\\Documents\\superspear\\sprite-front.png",
+  "sourceImage": "img2threejs/sprite-front.png",
   "overlayImage": "C:\\Users\\Yuri\\Documents\\superspear\\sprite-front-landmarks.png",
   "overlayLegend": {
     "C": "center symmetry axis",

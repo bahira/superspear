@@ -18,11 +18,50 @@ SPEAR is an open-source symbolic regression engine that searches for interpretab
 
 ## Quick start
 
+Two minutes, no infra, no database:
+
 ```sh
 npm install spear-kernels
 ```
 
-For source development, dashboard setup, MCP configuration and detailed validation commands, see the [full research reference](RESEARCH-REFERENCE.md#getting-started).
+```js
+import { kernels, kernelIds } from "spear-kernels";
+
+kernelIds.length;                                 // 92 published kernels
+kernels.silu.precise.eval(2);                      // 1.7615941559557646
+kernels.sigmoid.fast?.eval(3);                     // 0.9249918871181166 (fast slot, if any)
+kernels.gaussian_cdf.meta.speedupVsExact;          // 1.4782608695652173
+```
+
+Every kernel has `precise.{js,eval,c,py,wasmBase64}` (plus an optional `fast`
+variant) and `meta`. The WASM backend needs an `env` object with the math
+imports; a full runnable example is in the
+[package README](packages/spear-kernels/README.md#webassembly-backend).
+
+Want SPEAR inside your agent (Claude, Cursor, Windsurf)? Add this MCP server:
+
+```json
+{
+  "mcpServers": {
+    "spear-kernels": {
+      "command": "npx",
+      "args": ["tsx", "C:/path/to/superspear/src/mcp/server.ts"]
+    }
+  }
+}
+```
+
+(clone the repo and `npm ci` first; see the [MCP setup](RESEARCH-REFERENCE.md#-mcp-server--use-spear-from-claude-cursor--any-llm-agent).)
+
+For source development, dashboard setup and detailed validation commands, see the [full research reference](RESEARCH-REFERENCE.md#getting-started).
+
+## Continuous integration
+
+Every push and pull request runs `.github/workflows/ci.yml` on ubuntu-latest, in three jobs:
+
+- **verify**: typecheck, then the engine audits and parity checks (simplify rules, WASM↔JS parity on every ledger champion, `toPython` export, npm package up to date + smoke test, scaffold audit, heritage loop, ledger I/O idempotency, champion audit, dataset determinism, constant snapping, KV-cache claim, float32 degradation disclosure, site data freshness, reference laws, MISRA-C export + gcc build + C↔WASM parity, C99 exporter, fast-slot and wall-clock benches, measured-speed block format).
+- **spear-rs**: `cargo test --release` (VM parity, cost parity, emitted f64/f32 compiled by rustc) and the independent cost audit.
+- **operators**: JS/WASM/C/PyTorch operator parity (`scripts/test-operators.ts`).
 
 ## Architecture
 
@@ -47,7 +86,7 @@ flowchart LR
 | Native performance | [Rust benchmarks](spear-rs/BENCH.md) |
 | Agent integration | [MCP setup](RESEARCH-REFERENCE.md#-mcp-server--use-spear-from-claude-cursor--any-llm-agent) |
 
-The documented research snapshot reports 90 registered tasks and 60 exact solves (MSE < 1e-30; 43 at exactly zero). The registry has since grown to 111 tasks (new domains: diffusion, RL, MoE, quantization, serving, text, stats, DSP, robotics, geospatial, crypto, biology, chemistry, astronomy, weather, energy, music, UI, economics, games), which are not yet audited in the ledger. These are benchmark-specific results, not guarantees of generalization. Operation-count estimates, measured wall-clock timings and comparisons against iterative algorithms must be interpreted separately.
+The registry holds 111 tasks (domains: diffusion, RL, MoE, quantization, serving, text, stats, DSP, robotics, geospatial, crypto, biology, chemistry, astronomy, weather, energy, music, UI, economics, games). The ledger has audited 92 of them as kernels: 61 solved to MSE < 1e-30 (44 at exactly zero), 75 ≤ 1e-12 and 78 ≤ 1e-8, with 56 validated fast slots. These are benchmark-specific results, not guarantees of generalization. Operation-count estimates, measured wall-clock timings and comparisons against iterative algorithms must be interpreted separately.
 
 ## Limitations
 

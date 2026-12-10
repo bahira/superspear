@@ -1,5 +1,5 @@
 {
-  "sourceImage": "C:\\Users\\Yuri\\Documents\\superspear\\sprite-front.png",
+  "sourceImage": "img2threejs/sprite-front.png",
   "zonesDir": "C:\\Users\\Yuri\\Documents\\superspear\\img2threejs\\di-frames",
   "detailInventory": {
     "scanMethod": "grid-3x3",
