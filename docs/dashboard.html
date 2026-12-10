@@ -95,8 +95,10 @@ h1 .amp{font-style:italic;color:var(--amber-hi);font-weight:400}
 .push-head .repo{color:var(--amber-hi);font-weight:500}
 .push-head .branch{color:var(--teal)}
 .push-head .when{margin-left:auto;color:var(--ink-faint);font-size:.72rem}
-.push-head .cmp{font-family:var(--mono);font-size:.7rem;color:var(--teal);border:1px solid var(--line);border-radius:3px;padding:2px 8px}
+.push-head .cmp{font-family:var(--mono);font-size:.7rem;color:var(--teal);border:1px solid var(--line);border-radius:3px;padding:2px 8px;background:none;cursor:pointer}
 .push-head .cmp:hover{border-color:var(--teal);text-decoration:none}
+.push-head .cmp:disabled{opacity:.5;cursor:wait}
+.loaded-commits{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
 .push-commits{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .commit{display:flex;gap:10px;align-items:baseline;font-size:.84rem}
 .commit .sha{font-family:var(--mono);font-size:.72rem;color:var(--teal);flex-shrink:0}
@@ -109,6 +111,8 @@ h1 .amp{font-style:italic;color:var(--amber-hi);font-weight:400}
 .repos{overflow:hidden}
 .repo-list{max-height:760px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
 .repo{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--ink)}
+.repo-search{width:100%;font-family:var(--mono);font-size:.76rem;padding:9px 14px;background:var(--panel-2);border:0;border-bottom:1px solid var(--line);color:var(--ink);outline:none}
+.repo-search:focus{background:var(--panel)}
 .repo:last-child{border-bottom:none}
 .repo:hover{background:var(--panel-2);text-decoration:none}
 .repo-top{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:.8rem}
@@ -165,6 +169,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
     </section>
     <aside class="repos bracket">
       <div class="panel-bar"><span class="dot" style="background:var(--amber)"></span><span class="fname">pulse://repos</span><span class="count" id="repoCount"></span></div>
+      <input class="repo-search" id="repoSearch" placeholder="filter repos…" autocomplete="off" spellcheck="false">
       <div class="repo-list" id="repoList"><div class="empty">loading…</div></div>
     </aside>
   </div>
@@ -191,6 +196,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 const feedCache = { etag: null, data: null };
 const reposCache = { etag: null, data: null };
+const commitCache = new Map(); // "repo:head" -> rendered commits html
+let reposAll = [];
 let nextFeedAt = 0, nextReposAt = 0, lastRate = null;
 
 function ago(iso) {
@@ -256,17 +263,76 @@ function renderFeed(events) {
     }).join("");
     const extra = (p.size || commits.length) - commits.length;
     const more = extra > 0 ? '<div class="push-more">+' + extra + " more commit" + (extra > 1 ? "s" : "") + " in this push</div>" : "";
-    // The events API omits commit details for many pushes; link the compare view instead.
-    const cmp = !commits.length && p.before && p.head
-      ? '<a class="cmp" href="https://github.com/' + esc(repo) + "/compare/" + esc(p.before) + "..." + esc(p.head) + '" target="_blank" rel="noopener">view diff ↗</a>'
+    // The events API omits commit details for many pushes; offer the compare view instead.
+    const key = repo + ":" + (p.head || "");
+    const cached = p.head ? commitCache.get(key) : null;
+    const hasRange = p.before && p.head;
+    const cmpBtn = hasRange && !commits.length
+      ? '<button class="cmp" data-repo="' + esc(repo) + '" data-before="' + esc(p.before) + '" data-head="' + esc(p.head) + '">' + (cached ? "hide commits ▴" : "commits ▾") + "</button>"
+      : "";
+    const diff = hasRange
+      ? '<a class="cmp" href="https://github.com/' + esc(repo) + "/compare/" + esc(p.before) + "..." + esc(p.head) + '" target="_blank" rel="noopener">diff ↗</a>'
       : "";
     return '<div class="push"><div class="push-head">' +
       '<a class="repo" href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener">' + esc(repo) + "</a>" +
-      '<span class="branch">→ ' + esc(branch) + "</span>" + cmp +
+      '<span class="branch">→ ' + esc(branch) + "</span>" + cmpBtn + diff +
       '<span class="when">' + esc(ago(e.created_at)) + " ago</span></div>" +
-      (shown ? '<div class="push-commits">' + shown + more + "</div>" : "") + "</div>";
+      (shown ? '<div class="push-commits">' + shown + more + "</div>" : "") +
+      (cached ? '<div class="loaded-commits">' + cached + "</div>" : "") + "</div>";
   }).join("");
 }
+
+// One compare request per expansion, cached: the events feed never repeats them.
+function renderCommits(cmp) {
+  const commits = Array.isArray(cmp.commits) ? cmp.commits : [];
+  if (!commits.length) return '<div class="push-more">no commits in this range</div>';
+  const rows = commits.slice(0, 20).map((c) => {
+    const sha = String(c.sha || "").slice(0, 7);
+    const msg = String((c.commit && c.commit.message) || "").split("\n")[0];
+    const author = (c.commit && c.commit.author && c.commit.author.name) || (c.author && c.author.login) || "?";
+    return '<div class="commit"><a class="sha" href="' + esc(c.html_url || "#") + '" target="_blank" rel="noopener">' + esc(sha) + '</a>' +
+      '<span class="msg">' + esc(msg) + '</span><span class="author">' + esc(author) + "</span></div>";
+  }).join("");
+  const extra = (cmp.total_commits || commits.length) - commits.length;
+  return rows + (extra > 0 ? '<div class="push-more">+' + extra + " more commits</div>" : "");
+}
+
+$("feedList").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button.cmp");
+  if (!btn || !btn.dataset.repo) return;
+  const { repo, before, head } = btn.dataset;
+  const key = repo + ":" + head;
+  const card = btn.closest(".push");
+  let slot = card.querySelector(".loaded-commits");
+  if (commitCache.has(key)) {
+    if (slot) { slot.remove(); btn.textContent = "commits ▾"; }
+    else {
+      slot = document.createElement("div");
+      slot.className = "loaded-commits";
+      slot.innerHTML = commitCache.get(key);
+      card.appendChild(slot);
+      btn.textContent = "hide commits ▴";
+    }
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "loading…";
+  try {
+    const { data } = await gh("/repos/" + repo + "/compare/" + before + "..." + head, { etag: null, data: null });
+    const html = renderCommits(data);
+    commitCache.set(key, html);
+    slot = document.createElement("div");
+    slot.className = "loaded-commits";
+    slot.innerHTML = html;
+    card.appendChild(slot);
+    btn.textContent = "hide commits ▴";
+  } catch (err) {
+    showError(err.message);
+    btn.textContent = "failed";
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 function renderStats(events) {
   const cutoff = Date.now() - 86_400_000;
@@ -288,16 +354,21 @@ function renderStats(events) {
 }
 
 function renderRepos(repos) {
+  reposAll = repos;
   $("repoCount").textContent = repos.length + " repos";
   $("stRepos").textContent = repos.length;
-  $("repoList").innerHTML = repos.map((r) => {
+  paintRepos(repos);
+}
+
+function paintRepos(repos) {
+  $("repoList").innerHTML = repos.length ? repos.map((r) => {
     const desc = r.description ? esc(r.description) : "";
     const lang = r.language ? ' <span class="repo-lang">· ' + esc(r.language) + "</span>" : "";
     return '<a class="repo" href="' + esc(r.html_url || "#") + '" target="_blank" rel="noopener">' +
       '<div class="repo-top"><span class="name">' + esc(r.name) + "</span>" +
       '<span class="meta">★ ' + (r.stargazers_count || 0) + " · " + esc(ago(r.pushed_at)) + "</span></div>" +
       (desc || lang ? '<div class="repo-desc">' + desc + lang + "</div>" : "") + "</a>";
-  }).join("");
+  }).join("") : '<div class="empty">no repo matches</div>';
 }
 
 async function refreshFeed() {
@@ -337,6 +408,12 @@ function tick() {
 }
 
 $("refreshBtn").addEventListener("click", () => { nextFeedAt = 0; nextReposAt = 0; });
+$("repoSearch").addEventListener("input", () => {
+  const q = $("repoSearch").value.trim().toLowerCase();
+  paintRepos(q
+    ? reposAll.filter((r) => ((r.name || "") + " " + (r.description || "") + " " + (r.language || "")).toLowerCase().includes(q))
+    : reposAll);
+});
 document.addEventListener("visibilitychange", () => { if (!document.hidden) nextFeedAt = 0; });
 
 refreshRepos();
