@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEAR — kernel field</title>
+<meta name="description" content="The SPEAR kernel ledger as a live canvas field: one bubble per kernel, radius from formula cost, ring colour from level, dot for a fast slot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d0f; --panel:#14181d;
+  --line:#232a31; --line-hi:#33404a;
+  --ink:#e6e9ec; --ink-dim:#98a1ab; --ink-faint:#5c6670;
+  --amber:#e9a23b; --amber-hi:#f4c170; --amber-dim:#8a6423;
+  --teal:#5fb7b2; --red:#c0554a;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Figtree',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+#field{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:crosshair}
+.hud{position:fixed;z-index:2;pointer-events:none}
+.hud-tl{top:26px;left:30px;max-width:min(430px,60vw)}
+.brand{font-family:var(--mono);font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim)}
+.brand b{color:var(--amber-hi);font-weight:500}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.01em;margin-top:8px;color:var(--ink)}
+.sub{margin-top:8px;font-size:.8rem;line-height:1.5;color:var(--ink-faint);max-width:46ch}
+.sub b{color:var(--ink-dim);font-weight:500}
+.hud-tr{top:22px;right:26px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+button{font-family:var(--mono);font-size:.72rem;letter-spacing:.05em;color:var(--ink-dim);background:rgba(20,24,29,.55);border:1px solid var(--line);border-radius:3px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(8px);transition:color .15s,border-color .15s,background .15s}
+button:hover{color:var(--amber-hi);border-color:var(--amber-dim)}
+button[aria-pressed="true"]{color:#131008;background:var(--amber-hi);border-color:var(--amber-hi)}
+button:focus-visible{outline:1px solid var(--amber-hi);outline-offset:2px}
+.hud-br{right:26px;bottom:24px;width:330px;max-width:calc(100vw - 52px);background:rgba(15,18,22,.82);border:1px solid var(--line);border-radius:4px;padding:16px 18px;backdrop-filter:blur(10px);pointer-events:auto}
+.d-domain{font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--amber-dim);min-height:1em}
+.d-title{font-family:var(--serif);font-weight:400;font-size:1.02rem;line-height:1.25;margin-top:5px;color:var(--ink)}
+.d-id{font-family:var(--mono);font-size:.68rem;color:var(--ink-faint);margin-top:4px;word-break:break-all}
+.d-id b{color:var(--teal);font-weight:500}
+.dl{display:grid;grid-template-columns:64px 1fr;gap:5px 10px;margin-top:13px;padding-top:11px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.68rem}
+.dl dt{color:var(--ink-faint)}
+.dl dd{color:var(--ink-dim);word-break:break-word}
+.dl dd.formula{color:var(--ink);font-size:.66rem;line-height:1.45}
+.d-hint{margin-top:12px;font-size:.66rem;color:var(--ink-faint);font-family:var(--mono)}
+.hud-bl{left:30px;bottom:26px;font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;color:var(--ink-faint);line-height:1.7}
+.hud-bl b{color:var(--ink-dim);font-weight:500}
+.legend{display:flex;gap:12px;margin-top:4px}
+.legend span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:currentColor}
+@media(max-width:720px){
+  .hud-tl{top:16px;left:16px;max-width:calc(100vw - 32px)}
+  .sub{display:none}
+  .hud-tr{top:auto;bottom:196px;right:16px;left:16px;justify-content:flex-start}
+  .hud-br{right:12px;left:12px;bottom:12px;width:auto;padding:12px 14px}
+  .dl{grid-template-columns:56px 1fr}
+  .hud-bl{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="field" tabindex="0" role="application" aria-label="Animated field of SPEAR kernels. Each bubble is one ledger entry; arrow keys move the selection, Enter pins it, Escape releases it."></canvas>
+
+<header class="hud hud-tl">
+  <div class="brand"><b>SPEAR</b> · kernel field</div>
+  <h1>92 kernels, one field.</h1>
+  <p class="sub">Live from <b>docs/kernel-data.js</b>. Radius grows with formula cost, ring colour with level, the dot marks a fast slot. Hover to read, click to pin.</p>
+</header>
+
+<div class="hud hud-tr">
+  <button id="btnPause" aria-pressed="false">Pause</button>
+  <button id="btnShuffle">Shuffle</button>
+  <button id="btnFast" aria-pressed="false">Fast slots only</button>
+</div>
+
+<aside class="hud hud-br" id="detail" aria-live="polite"></aside>
+
+<div class="hud hud-bl">
+  <div id="stats">loading…</div>
+  <div class="legend" aria-hidden="true">
+    <span style="color:#f4c170">L5</span>
+    <span style="color:#5fb7b2">L4</span>
+    <span style="color:#98a1ab">L3</span>
+    <span style="color:#5c6670">L≤2</span>
+  </div>
+</div>
+
+<script src="./kernel-data.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("field");
+  const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+  const detail = document.getElementById("detail");
+  const statsEl = document.getElementById("stats");
+  const btnPause = document.getElementById("btnPause");
+  const btnShuffle = document.getElementById("btnShuffle");
+  const btnFast = document.getElementById("btnFast");
+
+  const TAU = Math.PI * 2;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const MONO = "500 %spx 'IBM Plex Mono', ui-monospace, Menlo, monospace";
+
+  // ---- data -> bubbles ----------------------------------------------------
+  const source = Array.isArray(window.SPEAR_KERNELS) ? window.SPEAR_KERNELS : [];
+  const bubbles = source.map((k) => {
+    const title = String(k.t || k.i || "");
+    const dot = title.lastIndexOf("·");
+    return {
+      id: String(k.i),
+      domain: dot > 0 ? title.slice(0, dot).trim() : "",
+      name: dot > 0 ? title.slice(dot + 1).trim() : title,
+      level: Number(k.l) || 0,
+      metric: Number(k.m),
+      cost: Number(k.fc) || 1,
+      speedup: typeof k.sp === "number" ? k.sp : null,
+      formula: k.f || "",
+      fast: !!k.ff,
+      fastFormula: k.ff || "",
+      fastMetric: typeof k.fm === "number" ? k.fm : null,
+      fastCost: typeof k.fs === "number" ? k.fs : null,
+      x: 0, y: 0, vx: 0, vy: 0, r: 20,
+      alpha: 1, target: 1, sprite: null,
+    };
+  });
+  const fastCount = bubbles.filter((b) => b.fast).length;
+  const exactCount = bubbles.filter((b) => b.metric === 0).length;
+  statsEl.innerHTML = `<b>${bubbles.length}</b> kernels · <b>${exactCount}</b> exact · <b>${fastCount}</b> fast slots`;
+
+  // ---- size ----------------------------------------------------------------
+  let W = 0, H = 0, dpr = 1, scale = 1;
+  const bg = document.createElement("canvas");
+  const bgCtx = bg.getContext("2d");
+
+  function layout() {
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(1, rect.width);
+    H = Math.max(1, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scale = clamp(Math.min(W, H) / 900, 0.55, 1.15);
+    buildBackground();
+    for (const b of bubbles) {
+      b.r = radiusFor(b);
+      if (!b.x) { b.x = Math.random() * W; b.y = Math.random() * H; }
+      b.x = clamp(b.x, b.r, Math.max(b.r, W - b.r));
+      b.y = clamp(b.y, b.r, Math.max(b.r, H - b.r));
+      b.sprite = makeSprite(b);
+    }
+    draw();
+  }
+
+  function radiusFor(b) {
+    return clamp(16 + Math.log2(b.cost + 1) * 3.4 + b.level * 1.2, 12, 46) * scale;
+  }
+
+  // ---- cached background ---------------------------------------------------
+  function buildBackground() {
+    bg.width = Math.round(W * dpr);
+    bg.height = Math.round(H * dpr);
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = bgCtx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0b0d0f");
+    g.addColorStop(0.55, "#0e1114");
+    g.addColorStop(1, "#0a0c0e");
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(0, 0, W, H);
+
+    bgCtx.strokeStyle = "rgba(255,255,255,0.02)";
+    bgCtx.lineWidth = 1;
+    const cell = 56;
+    bgCtx.beginPath();
+    for (let x = 0.5; x < W; x += cell) { bgCtx.moveTo(x, 0); bgCtx.lineTo(x, H); }
+    for (let y = 0.5; y < H; y += cell) { bgCtx.moveTo(0, y); bgCtx.lineTo(W, y); }
+    bgCtx.stroke();
+
+    const v = bgCtx.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.78);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(0,0,0,0.62)");
+    bgCtx.fillStyle = v;
+    bgCtx.fillRect(0, 0, W, H);
+  }
+
+  // ---- sprites: text and glow rasterised once, never per frame --------------
+  function hexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function levelColor(l) {
+    if (l >= 5) return "#f4c170";
+    if (l >= 4) return "#5fb7b2";
+    if (l >= 3) return "#98a1ab";
+    return "#5c6670";
+  }
+  function splitId(id) {
+    if (id.length <= 12) return [id];
+    const parts = id.split("_");
+    if (parts.length < 2) return [id];
+    let best = 1, diff = Infinity;
+    for (let i = 1; i < parts.length; i++) {
+      const a = parts.slice(0, i).join("_"), b = parts.slice(i).join("_");
+      const d = Math.abs(a.length - b.length);
+      if (d < diff) { diff = d; best = i; }
+    }
+    return [parts.slice(0, best).join("_"), parts.slice(best).join("_")];
+  }
+
+  function makeSprite(b) {
+    const r = b.r, pad = 4;
+    const size = Math.ceil((r + pad) * 2);
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(size * dpr);
+    c.height = Math.ceil(size * dpr);
+    const g = c.getContext("2d");
+    g.scale(dpr, dpr);
+    const cx = size / 2, cy = size / 2;
+    const color = levelColor(b.level);
+
+    g.beginPath();
+    g.arc(cx, cy, r - 1, 0, TAU);
+    const fill = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.08, cx, cy, r);
+    fill.addColorStop(0, hexA(color, b.level >= 5 ? 0.18 : 0.13));
+    fill.addColorStop(0.65, hexA(color, 0.05));
+    fill.addColorStop(1, "rgba(11,13,15,0.3)");
+    g.shadowColor = hexA(color, b.level >= 5 ? 0.45 : 0.28);
+    g.shadowBlur = 9;
+    g.fillStyle = fill;
+    g.fill();
+    g.shadowBlur = 0;
+
+    g.lineWidth = 1;
+    g.strokeStyle = hexA(color, b.level >= 5 ? 0.75 : 0.42);
+    g.stroke();
+
+    g.beginPath();
+    g.arc(cx, cy, r - 2, -2.45, -1.25);
+    g.strokeStyle = "rgba(255,255,255,0.09)";
+    g.lineWidth = 1.4;
+    g.stroke();
+
+    if (b.fast && r >= 15) {
+      g.beginPath();
+      g.arc(cx + r * 0.66, cy + r * 0.62, Math.max(1.4, r * 0.055), 0, TAU);
+      g.fillStyle = hexA("#e9a23b", 0.9);
+      g.fill();
+    }
+
+    const lines = splitId(b.id);
+    let fs = Math.min(11, r * 0.34);
+    const maxW = r * (lines.length > 1 ? 1.5 : 1.65);
+    const setFont = () => { g.font = MONO.replace("%s", fs.toFixed(1)); };
+    setFont();
+    while (fs > 5.5 && lines.some((l) => g.measureText(l).width > maxW)) { fs -= 0.5; setFont(); }
+    if (fs >= 6) {
+      const lh = fs * 1.18;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = b.level >= 5 ? "rgba(230,233,236,0.9)" : "rgba(230,233,236,0.62)";
+      lines.forEach((line, i) => g.fillText(line, cx, cy + (i - (lines.length - 1) / 2) * lh));
+    }
+    return c;
+  }
+
+  // ---- physics -------------------------------------------------------------
+  const pointer = { x: 0, y: 0, active: false };
+  let hover = null, pinned = null, fastOnly = false, paused = false;
+
+  function step(dt) {
+    const time = performance.now() / 1000;
+    for (const b of bubbles) {
+      b.target = fastOnly && !b.fast ? 0.1 : 1;
+      b.alpha += (b.target - b.alpha) * Math.min(1, dt * 7);
+
+      if (!reduceMotion) {
+        const ph = b.x * 0.011 + b.y * 0.013 + b.level;
+        b.vx += Math.sin(time * 0.33 + ph) * 2.2 * dt;
+        b.vy += Math.cos(time * 0.27 + ph * 1.7) * 2.2 * dt;
+        b.vx += (W / 2 - b.x) * 0.02 * dt;
+        b.vy += (H / 2 - b.y) * 0.02 * dt;
+        if (pointer.active) {
+          const dx = pointer.x - b.x, dy = pointer.y - b.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 240 * 240) {
+            const d = Math.sqrt(d2) || 1;
+            const f = (1 - d / 240) * 26 * dt;
+            b.vx += (dx / d) * f;
+            b.vy += (dy / d) * f;
+          }
+        }
+      }
+      const damp = Math.exp(-1.6 * dt);
+      b.vx *= damp; b.vy *= damp;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.5; }
+      else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.5; }
+      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.5; }
+      else if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy) * 0.5; }
+    }
+
+    // pairwise separation via a uniform grid: O(n) on a sparse field
+    let maxR = 0;
+    for (const b of bubbles) if (b.r > maxR) maxR = b.r;
+    const cell = Math.max(48, maxR * 2);
+    const grid = new Map();
+    for (const b of bubbles) {
+      const key = ((b.x / cell) | 0) + ":" + ((b.y / cell) | 0);
+      const list = grid.get(key);
+      if (list) list.push(b); else grid.set(key, [b]);
+    }
+    for (const b of bubbles) {
+      const gx = (b.x / cell) | 0, gy = (b.y / cell) | 0;
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          const list = grid.get((gx + ox) + ":" + (gy + oy));
+          if (!list) continue;
+          for (const o of list) {
+            if (o === b) continue;
+            const dx = o.x - b.x, dy = o.y - b.y;
+            const min = b.r + o.r + 3;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= min * min || d2 === 0) continue;
+            const d = Math.sqrt(d2);
+            const push = (min - d) * 0.5;
+            const nx = dx / d, ny = dy / d;
+            b.x -= nx * push * 0.5; b.y -= ny * push * 0.5;
+            o.x += nx * push * 0.5; o.y += ny * push * 0.5;
+            b.vx -= nx * push * 2.2; b.vy -= ny * push * 2.2;
+            o.vx += nx * push * 2.2; o.vy += ny * push * 2.2;
+          }
+        }
+      }
+    }
+  }
+
+  // ---- render --------------------------------------------------------------
+  function draw() {
+    if (!W || !H) return;
+    ctx.drawImage(bg, 0, 0, W, H);
+    for (const b of bubbles) {
+      if (b.alpha <= 0.02) continue;
+      ctx.globalAlpha = b.alpha;
+      const s = (b.r + 4) * 2;
+      ctx.drawImage(b.sprite, b.x - b.r - 4, b.y - b.r - 4, s, s);
+    }
+    ctx.globalAlpha = 1;
+    const marked = pinned || hover;
+    if (marked) {
+      ctx.beginPath();
+      ctx.arc(marked.x, marked.y, marked.r + 4, 0, TAU);
+      ctx.strokeStyle = pinned ? "rgba(244,193,112,0.9)" : "rgba(244,193,112,0.5)";
+      ctx.lineWidth = pinned ? 1.4 : 1;
+      if (pinned) ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // ---- selection + detail panel --------------------------------------------
+  let detailFor = null;
+  function fmtMetric(m) {
+    if (m === 0) return "0 (exact)";
+    if (m === null || m === undefined || !Number.isFinite(m)) return "n/a";
+    return m.toExponential(2);
+  }
+  function showDetail(b) {
+    if (!b || b === detailFor) return;
+    detailFor = b;
+    detail.textContent = "";
+    const dom = document.createElement("div");
+    dom.className = "d-domain";
+    dom.textContent = b.domain || "kernel";
+    const title = document.createElement("div");
+    title.className = "d-title";
+    title.textContent = b.name;
+    const id = document.createElement("div");
+    id.className = "d-id";
+    id.textContent = b.id;
+
+    const rows = [["level", "L" + b.level], ["metric", fmtMetric(b.metric)], ["cost", String(b.cost)]];
+    if (b.speedup !== null) rows.push(["speed", "×" + b.speedup.toFixed(1) + " vs exact"]);
+    rows.push(["fast", b.fast ? `${fmtMetric(b.fastMetric)} · cost ${b.fastCost ?? "?"}` : "none"]);
+    const dl = document.createElement("dl");
+    dl.className = "dl";
+    for (const [k, v] of rows) {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      dl.append(dt, dd);
+    }
+    if (b.formula) {
+      const dt = document.createElement("dt"); dt.textContent = "law";
+      const dd = document.createElement("dd"); dd.className = "formula"; dd.textContent = b.formula;
+      dl.append(dt, dd);
+    }
+    if (b.fastFormula) {
+      const dt = document.createElement("dt"); dt.textContent = "fast law";
+      const dd = document.createElement("dd"); dd.className = "formula"; dd.textContent = b.fastFormula;
+      dl.append(dt, dd);
+    }
+    const hint = document.createElement("div");
+    hint.className = "d-hint";
+    hint.textContent = pinned ? "pinned · click empty space or Esc to release" : "click to pin · arrows to move";
+    detail.append(dom, title, id, dl, hint);
+  }
+
+  function nearest(x, y) {
+    let best = null, bestD = Infinity;
+    for (const b of bubbles) {
+      const dx = b.x - x, dy = b.y - y;
+      const d = dx * dx + dy * dy;
+      if (d < b.r * b.r && d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  }
+
+  function shuffle() {
+    for (const b of bubbles) {
+      b.x = Math.random() * W; b.y = Math.random() * H;
+      b.vx = (Math.random() - 0.5) * 140;
+      b.vy = (Math.random() - 0.5) * 140;
+    }
+  }
+
+  // ---- input ---------------------------------------------------------------
+  canvas.addEventListener("pointermove", (e) => {
+    const r = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - r.left;
+    pointer.y = e.clientY - r.top;
+    pointer.active = true;
+    const hit = nearest(pointer.x, pointer.y);
+    if (hit) { hover = hit; if (!pinned) showDetail(hit); }
+    else if (!pinned) hover = null;
+  });
+  canvas.addEventListener("pointerleave", () => { pointer.active = false; if (!pinned) hover = null; });
+  canvas.addEventListener("pointerdown", (e) => {
+    const r = canvas.getBoundingClientRect();
+    const hit = nearest(e.clientX - r.left, e.clientY - r.top);
+    pinned = hit ? hit : null;
+    hover = hit;
+    showDetail(pinned || hover);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target instanceof HTMLButtonElement && (e.key === "Enter" || e.key === " ")) return;
+    if (e.key === "Escape") { pinned = null; return; }
+    if (e.key === " ") { e.preventDefault(); togglePause(); return; }
+    if (e.key === "s" || e.key === "S") { shuffle(); return; }
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter"].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === "Enter") { const sel = hover || pinned; if (sel) { pinned = sel; hover = sel; showDetail(sel); } return; }
+    const cur = pinned || hover;
+    if (!cur) { pinned = bubbles[0]; showDetail(pinned); return; }
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const [dx, dy] = dirs[e.key];
+    let best = null, bestScore = Infinity;
+    for (const b of bubbles) {
+      if (b === cur) continue;
+      const vx = b.x - cur.x, vy = b.y - cur.y;
+      const along = vx * dx + vy * dy;
+      if (along <= 0) continue;
+      const across = Math.abs(vx * dy - vy * dx);
+      const score = along + across * 2;
+      if (score < bestScore) { bestScore = score; best = b; }
+    }
+    if (best) { hover = best; pinned = best; showDetail(best); }
+  });
+
+  function togglePause() {
+    paused = !paused;
+    btnPause.setAttribute("aria-pressed", String(paused));
+    btnPause.textContent = paused ? "Resume" : "Pause";
+  }
+  btnPause.addEventListener("click", togglePause);
+  btnShuffle.addEventListener("click", shuffle);
+  btnFast.addEventListener("click", () => {
+    fastOnly = !fastOnly;
+    btnFast.setAttribute("aria-pressed", String(fastOnly));
+  });
+
+  // ---- loop: fixed-step physics, render every frame ------------------------
+  let last = performance.now(), acc = 0, visible = !document.hidden;
+  const STEP = 1 / 60;
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!visible) return;
+    if (!paused && !reduceMotion) {
+      acc += dt;
+      let guard = 0;
+      while (acc >= STEP && guard++ < 5) { step(STEP); acc -= STEP; }
+    } else if (!paused) {
+      // reduced motion: still settle once so the field is not frozen mid-shuffle
+      if (acc < 60) { step(STEP); acc += 1; }
+    }
+    draw();
+  }
+
+  document.addEventListener("visibilitychange", () => { visible = !document.hidden; last = performance.now(); });
+  window.addEventListener("resize", layout);
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(canvas);
+
+  // test hook: the animation loop itself is private, this exposes one frame of work
+  window.__field = { step, draw, bubbles };
+
+  layout();
+  showDetail(bubbles[0]);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

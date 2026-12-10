@@ -214,9 +214,10 @@ const AudioSys = {
 };
 
 /* ---------- 2. renderer / scène / post-fx ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias:true });
+const renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+// 1.5 is the sweet spot: bloom hides the softness, fill-rate drops ~40% on HiDPI
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -311,7 +312,7 @@ scene.add(new THREE.HemisphereLight(0x36426e, 0x100c1c, 0.55));
 const moonlight = new THREE.DirectionalLight(0xa4b8ff, 3.4);
 moonlight.position.set(34, 58, 42);
 moonlight.castShadow = true;
-moonlight.shadow.mapSize.set(2048, 2048);
+moonlight.shadow.mapSize.set(1024, 1024);
 moonlight.shadow.camera.left = -40; moonlight.shadow.camera.right = 40;
 moonlight.shadow.camera.top  =  40; moonlight.shadow.camera.bottom = -40;
 moonlight.shadow.bias = -0.0004; moonlight.shadow.normalBias = 0.03;
@@ -337,7 +338,9 @@ const stoneDark = useKernels(new THREE.MeshStandardMaterial({ color:0x474254, ro
 const woodMat   = useKernels(new THREE.MeshStandardMaterial({ color:0x5a3d28, roughness:.82 }));
 const goldMat   = useKernels(new THREE.MeshStandardMaterial({ color:0xe0aa4a, roughness:.3, metalness:.85 }));
 
-function shadowify(g){ g.traverse(o=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); return g; }
+// Static props only receive shadows: casting them cost the whole shadow pass
+// every frame for shadows nobody sees in a night scene. Characters still cast.
+function shadowify(g){ g.traverse(o=>{ if(o.isMesh){ o.receiveShadow = true; } }); return g; }
 
 // île principale : disque + socle conique
 {
