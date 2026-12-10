@@ -154,6 +154,23 @@ h1 .amp{font-style:italic;color:var(--amber-hi);font-weight:400}
 .spark i{display:block;width:3px;background:var(--amber-dim);border-radius:1px}
 .spark i.on{background:var(--amber)}
 
+/* narrow screens */
+@media(max-width:600px){
+  .wrap{padding:0 16px}
+  .dash-head{padding:40px 0 24px}
+  .feed-tools{padding:8px}
+  .feed-search{min-width:100%}
+  .push{padding:13px 14px}
+  .push-head{row-gap:4px}
+  .push-head .when{margin-left:0;width:100%}
+  .commit{flex-wrap:wrap}
+  .stat{padding:20px 16px}
+  .stat .n{font-size:1.7rem}
+  .stats-extra{padding:16px}
+  .nav-links{gap:14px}
+  .nav-links a:last-child{display:none}
+}
+
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--ink-faint);font-family:var(--mono);font-size:.72rem}
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
 </style>
@@ -230,8 +247,12 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
 "use strict";
 const USER = "bahira";
 const API = "https://api.github.com";
-const REFRESH_MS = 60_000;
+// 60 unauthenticated requests per hour is the real budget: the feed every 90 s
+// (~40/h worst case), the repo list every 10 min (1/h), 8 repo-event calls per
+// 30-min rotation (16/h). ETag 304s are free, so the typical cost is far lower.
+const REFRESH_MS = 90_000;
 const REPOS_MS = 600_000; // repos change far slower than the feed
+const ROTATE_MS = 1_800_000; // the repo-event window moves over the full list every 30 min
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -553,9 +574,15 @@ async function refreshRepos() {
 }
 
 // Everything that happens ON the repos themselves: issues, PRs, stars, forks,
-// collaborator pushes. One request per repo, ETag-cached, top repos only.
+// collaborator pushes. One request per repo, ETag-cached. The 4 most recently
+// active repos are always polled; 4 more rotate through the rest every 30 min,
+// so coverage of the whole account grows without blowing the rate limit.
 async function refreshRepoEvents() {
-  const top = reposAll.slice(0, REPO_EVENTS_N);
+  const fixed = reposAll.slice(0, 4);
+  const rest = reposAll.slice(4);
+  const offset = rest.length ? (Math.floor(Date.now() / ROTATE_MS) * 4) % rest.length : 0;
+  const rotating = rest.length ? rest.slice(offset, offset + 4).concat(rest.slice(0, Math.max(0, offset + 4 - rest.length))) : [];
+  const top = fixed.concat(rotating).slice(0, REPO_EVENTS_N);
   const results = await Promise.allSettled(top.map((r) => {
     const name = r.full_name;
     if (!repoEvCaches.has(name)) repoEvCaches.set(name, { etag: null, data: null });

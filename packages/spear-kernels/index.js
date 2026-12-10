@@ -2006,8 +2006,51 @@ export const kernels = {
       vsIterative: null,
     },
   },
+  "kv_bytes_token": {
+    id: "kv_bytes_token",
+    precise:     {
+      js: "((d, L, H, b) => (0.001953125 * ((d * (L * H)) * b)))",
+      eval: ((d, L, H, b) => (0.001953125 * ((d * (L * H)) * b))),
+      c: "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return (0.001953f * ((d * (L * H)) * b));\n}",
+      py: "import torch\n\ndef spear_fn(d, L, H, b):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return (0.001953 * ((d * (L * H)) * b))",
+      wasmBase64: "AGFzbQEAAAABDgJgBHx8fHwBfGABfAF8AwIBAAcJAQVzcGVhcgAAChkBFwBEAAAAAAAAYD8gACABIAKioiADoqIL",
+    },
+    meta: {
+      metric: 0,
+      level: 5,
+      formulaCost: 4,
+      exactCost: null,
+      speedupVsExact: null,
+      vsIterative: null,
+    },
+  },
+  "arrhenius_lnk": {
+    id: "arrhenius_lnk",
+    precise:     {
+      js: "((Ea, T) => ((-0.03006976184748617 * Math.min(1e4, Math.max(-1e4, (((Ea * 4) + T)) / ((T) < 1e-4 && (T) > -1e-4 ? ((T) >= 0 ? 1e-4 : -1e-4) : (T))))) + 29.963675970747484))",
+      eval: ((Ea, T) => ((-0.03006976184748617 * Math.min(1e4, Math.max(-1e4, (((Ea * 4) + T)) / ((T) < 1e-4 && (T) > -1e-4 ? ((T) >= 0 ? 1e-4 : -1e-4) : (T))))) + 29.963675970747484)),
+      c: "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.03007f * fminf(fmaxf((((Ea * 4f) + T) / copysignf(fmaxf(fabsf(T), 1.0e-4f), T)), -1.0e4f), 1.0e4f)) + 29.963676f);\n}",
+      py: "import torch\n\ndef spear_fn(Ea, T):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.03007 * min(1e4, max(-1e4, (((Ea * 4) + T)) / ((T) if abs((T)) >= 1e-4 else (1e-4 if (T) >= 0 else -1e-4))))) + 29.963676)",
+      wasmBase64: "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAApMAUoARJEQ746byp6/IABEAAAAAAAAEECiIAGgIAGZRC1DHOviNho/pSABpqNEAAAAAACIw8ClRAAAAAAAiMNApKJEL03qd7P2PUCgCw==",
+    },
+    fast:     {
+      js: "((Ea, T) => ((-0.120279 * Math.min(1e4, Math.max(-1e4, (Ea) / ((T) < 1e-4 && (T) > -1e-4 ? ((T) >= 0 ? 1e-4 : -1e-4) : (T))))) + 29.933606))",
+      eval: ((Ea, T) => ((-0.120279 * Math.min(1e4, Math.max(-1e4, (Ea) / ((T) < 1e-4 && (T) > -1e-4 ? ((T) >= 0 ? 1e-4 : -1e-4) : (T))))) + 29.933606)),
+      c: "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.120279f * fminf(fmaxf((Ea / copysignf(fmaxf(fabsf(T), 1.0e-4f), T)), -1.0e4f), 1.0e4f)) + 29.933606f);\n}",
+      py: "import torch\n\ndef spear_fn(Ea, T):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.120279 * min(1e4, max(-1e4, (Ea) / ((T) if abs((T)) >= 1e-4 else (1e-4 if (T) >= 0 else -1e-4))))) + 29.933606)",
+      wasmBase64: "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAAo/AT0ARP5EZcOayr6/IAAgAZlELUMc6+I2Gj+lIAGmo0QAAAAAAIjDwKVEAAAAAACIw0CkokRxWYXNAO89QKAL",
+    },
+    meta: {
+      metric: 4.733165431326071e-30,
+      level: 5,
+      formulaCost: 8,
+      exactCost: null,
+      speedupVsExact: null,
+      vsIterative: null,
+    },
+  },
 };
 
-export const kernelIds = ["silu","gelu","sigmoid","kv_cache","free_fall","kepler","gaussian_cdf","damped_pendulum","rl_distillation","lambert_w","rc_circuit","gaussian_kernel","diffusion_beta","bilinear_interp","european_call","temporal_grad","lorentz","hill","kerr","lennard_jones","damped_oscillation","logistic_growth","softplus","kdv_soliton","kerr_spin","pendulum_hybrid","eigen3_sym","ik_reach","idm_following","gemv4","rope_rot","gauss_shader","ema_smooth","smoothstep","srgb_gamma","tanh_sat","atan_unit","srgb_decode","erf_prob","huber_loss","cosh_curve","bessel_j0","bessel_j1","blackbody_r","aces_fit","logsumexp2","probit_quantile","pmt_finance","blackbody_g","blackbody_b","bessel_j2","logit_ml","kelly_criterion","rsi_momentum","implied_vol","michaelis_menten","temperature_softmax","doppler_effect","stefan_boltzmann","mm1_queue_wait","grover_amplitude","concurrence_pure","chsh_correlation","legendre_p2","laguerre_l2","asin_hard","qfi_dephasing","amp_damp_fid","loschmidt_rate","bessel_i0e","elliptic_k","kepler_solver","fast_exp_alu","fresnel_schlick","rayleigh_phase","smootherstep","fog_exp2","back_ease_out","light_falloff_punctual","bias_slope","uncharted2_tonemap","mish","rope_freq","bilateral_weight","bs_d1_sigma","mel_scale","bs_d2_sigma","a_weighting","layernorm_scale","swiglu_fused"];
+export const kernelIds = ["silu","gelu","sigmoid","kv_cache","free_fall","kepler","gaussian_cdf","damped_pendulum","rl_distillation","lambert_w","rc_circuit","gaussian_kernel","diffusion_beta","bilinear_interp","european_call","temporal_grad","lorentz","hill","kerr","lennard_jones","damped_oscillation","logistic_growth","softplus","kdv_soliton","kerr_spin","pendulum_hybrid","eigen3_sym","ik_reach","idm_following","gemv4","rope_rot","gauss_shader","ema_smooth","smoothstep","srgb_gamma","tanh_sat","atan_unit","srgb_decode","erf_prob","huber_loss","cosh_curve","bessel_j0","bessel_j1","blackbody_r","aces_fit","logsumexp2","probit_quantile","pmt_finance","blackbody_g","blackbody_b","bessel_j2","logit_ml","kelly_criterion","rsi_momentum","implied_vol","michaelis_menten","temperature_softmax","doppler_effect","stefan_boltzmann","mm1_queue_wait","grover_amplitude","concurrence_pure","chsh_correlation","legendre_p2","laguerre_l2","asin_hard","qfi_dephasing","amp_damp_fid","loschmidt_rate","bessel_i0e","elliptic_k","kepler_solver","fast_exp_alu","fresnel_schlick","rayleigh_phase","smootherstep","fog_exp2","back_ease_out","light_falloff_punctual","bias_slope","uncharted2_tonemap","mish","rope_freq","bilateral_weight","bs_d1_sigma","mel_scale","bs_d2_sigma","a_weighting","layernorm_scale","swiglu_fused","kv_bytes_token","arrhenius_lnk"];
 
 export default kernels;

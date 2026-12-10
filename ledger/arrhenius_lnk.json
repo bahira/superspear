@@ -1,0 +1,100 @@
+{
+  "taskId": "arrhenius_lnk",
+  "title": "Chimie · Arrhenius ln k",
+  "direction": "min",
+  "metric": 4.733165431326071e-30,
+  "level": 5,
+  "formula": "((-0.03007 * (((Ea * 4) + T) / T)) + 29.963676)",
+  "seed": 4,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 8
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -0.03006976184748617
+          },
+          {
+            "o": "pdiv",
+            "c": [
+              {
+                "o": "add",
+                "c": [
+                  {
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "Ea"
+                      },
+                      {
+                        "o": "const",
+                        "v": 4
+                      }
+                    ]
+                  },
+                  {
+                    "o": "var",
+                    "n": "T"
+                  }
+                ]
+              },
+              {
+                "o": "var",
+                "n": "T"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 29.963675970747484
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-gems.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((-0.120279 * (Ea / T)) + 29.933606)",
+    "metric": 7.515593813220016e-11,
+    "level": 2,
+    "formulaCost": 6
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -0.120279
+          },
+          {
+            "o": "pdiv",
+            "c": [
+              {
+                "o": "var",
+                "n": "Ea"
+              },
+              {
+                "o": "var",
+                "n": "T"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 29.933606
+      }
+    ]
+  }
+}

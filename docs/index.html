@@ -220,6 +220,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <nav class="nav-links">
       <a href="#live">Live demo</a>
       <a href="#registry">Registry</a>
+      <a href="#finds">Finds</a>
       <a href="./fantasy.html" style="color:var(--amber-hi)">Fantasy ⚔</a>
       <a href="./dashboard.html">Pulse ⚡</a>
       <a href="#mcp">MCP</a>
@@ -324,6 +325,40 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
         <tbody id="regBody"></tbody>
       </table>
     </div>
+  </div>
+</section>
+
+<!-- FRESH FINDS -->
+<section id="finds" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Fresh finds · new domains</div>
+      <h2>Twenty new domains. Four laws worth keeping.</h2>
+      <p>The registry grew from 90 to 111 tasks across 20 new fields this week. Each task was farmed with four seeds and deadline-capped runs; these are the champions that came back exact or near-exact. They are <b>exploratory records, not ledger entries</b>: the printed formula rounds constants to six decimals, so the exact AST is the real find.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket">
+        <div class="top"><h3>KV-cache sizing</h3><div class="mult">MSE 0<small>&nbsp;exact law</small></div></div>
+        <p><b>Use case:</b> planning GPU memory for LLM serving. From data alone the search recovered the exact cache-size product and the unit constant: 0.001953 = 1/512, i.e. bytes → MiB over 2·L·H·d·b.</p>
+        <div class="f"><span class="o">0.001953 · ((d·(L·H))·b)</span> · <span class="amber">EXACT</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Arrhenius rate law</h3><div class="mult">4.7e-30<small>&nbsp;MSE</small></div></div>
+        <p><b>Use case:</b> temperature dependence of reaction rates and ML schedules. It found the Ea/T structure; its two constants multiply to 0.12028 ≈ 1/8.314, the gas constant. The fast slot says it directly at 7.5e-11 for cost 6 instead of 8.</p>
+        <div class="f"><span class="o">−0.03007·((4·Ea + T)/T) + 29.96</span> · <span class="amber">L5</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Astronomical distance</h3><div class="mult">1.5e-30<small>&nbsp;MSE</small></div></div>
+        <p><b>Use case:</b> apparent ↔ absolute magnitude. It rebuilt a logarithmic structure with a constant normalisation rather than a polynomial. Honest caveat: it measures ×0.88, i.e. slower than the exact law, so it is a precision gain, not a speed win.</p>
+        <div class="f"><span class="o">−0.154·((log(d)·−0.951 + 3.304)·14.84) + 2.55</span> · <span class="amber">×0.88</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Wind-turbine power</h3><div class="mult">1.6e-30<small>&nbsp;MSE</small></div></div>
+        <p><b>Use case:</b> turbine output estimates. It rebuilt the physical shape r²v³·Cp. Caveat: its fast slot scores 4.1, so it is unusable and was not kept.</p>
+        <div class="f"><span class="o">−8.2e-5 · v·(−0.0233·Cp)·(r·v)²</span> · <span class="amber">L5</span></div>
+      </div>
+    </div>
+    <p style="margin-top:22px;font-size:.8rem;color:var(--ink-faint);max-width:76ch">Also notable: the mixture-of-experts gate recognised that top-2 routing depends only on x−y (σ(x−y) via an erf), but it is unstable across passes (2.1e-6, then 6.9e-4), so it is not shown as a win. A multi-seed bench is what separates a lucky seed from a law: on five seeds, KV-cache and Arrhenius each hit ≤1e-8 in 4 of 5 runs, with medians of 4.7e-29 and 1.0e-29.</p>
   </div>
 </section>
 
