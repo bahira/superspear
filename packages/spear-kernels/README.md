@@ -1,7 +1,7 @@
 # spear-kernels
 
-Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear)
-symbolic regression engine, published as a zero-dependency, fully self-contained package.
+Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
+regression engine, published as a zero-dependency, fully self-contained package.
 Each kernel ships four interchangeable backends plus metadata:
 
 | Field | What it is |
