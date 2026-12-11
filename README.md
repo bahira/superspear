@@ -2,7 +2,7 @@
 
 **Symbolic Pareto Evolutionary Algorithm for Research**
 
-[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Research-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/bahira)
 
 SPEAR is an open-source symbolic regression engine that searches for interpretable mathematical expressions and exports numerical kernels to WebAssembly, C99 and Python/PyTorch. Its research workflow emphasizes reproducible seeds, numerical accuracy and explicit performance trade-offs.
 
@@ -27,10 +27,10 @@ npm install spear-kernels
 ```js
 import { kernels, kernelIds } from "spear-kernels";
 
-kernelIds.length;                                 // 92 published kernels
-kernels.silu.precise.eval(2);                      // 1.7615941559557646
-kernels.sigmoid.fast?.eval(3);                     // 0.9249918871181166 (fast slot, if any)
-kernels.gaussian_cdf.meta.speedupVsExact;          // 1.4782608695652173
+kernelIds.length; // 92 published kernels
+kernels.silu.precise.eval(2); // 1.7615941559557646
+kernels.sigmoid.fast?.eval(3); // 0.9249918871181166 (fast slot, if any)
+kernels.gaussian_cdf.meta.speedupVsExact; // 1.4782608695652173
 ```
 
 Every kernel has `precise.{js,eval,c,py,wasmBase64}` (plus an optional `fast`
@@ -42,12 +42,12 @@ Want SPEAR inside your agent (Claude, Cursor, Windsurf)? Add this MCP server:
 
 ```json
 {
-  "mcpServers": {
-    "spear-kernels": {
-      "command": "npx",
-      "args": ["tsx", "C:/path/to/superspear/src/mcp/server.ts"]
-    }
-  }
+ "mcpServers": {
+ "spear-kernels": {
+ "command": "npx",
+ "args": ["tsx", "C:/path/to/superspear/src/mcp/server.ts"]
+ }
+ }
 }
 ```
 
@@ -67,13 +67,13 @@ Every push and pull request runs `.github/workflows/ci.yml` on ubuntu-latest, in
 
 ```mermaid
 flowchart LR
-    A[Target data or formula] --> B[Seeded symbolic search]
-    B --> C[Pareto selection]
-    C --> D[Versioned kernel ledger]
-    D --> E[WASM / C / Python exports]
-    D --> F[Rust runtime]
-    E --> G[Numerical and performance audits]
-    F --> G
+ A[Target data or formula] --> B[Seeded symbolic search]
+ B --> C[Pareto selection]
+ C --> D[Versioned kernel ledger]
+ D --> E[WASM / C / Python exports]
+ D --> F[Rust runtime]
+ E --> G[Numerical and performance audits]
+ F --> G
 ```
 
 ## Research evidence
@@ -107,6 +107,16 @@ See the [complete methodology and limitations](RESEARCH-REFERENCE.md#honesty-not
 | `scripts/` | Research, export and validation scripts |
 | `spear-rs/` | Rust runtime, emitter and benchmarks |
 | `docs/` | Project website |
+
+## Enterprise Support & Custom Kernel Engineering
+
+Need custom symbolic approximations, MISRA-C compliant exports, or high-throughput SIMD/WASM/Rust kernel engineering tailored to your latency and precision budget?
+
+- **Custom Kernel Discovery & Tuning:** Domain-specific polynomial/rational approximations calibrated for ARM Cortex-M/A, x86-64 (AVX2/AVX-512), RISC-V, or WebAssembly.
+- **Cross-Runtime Parity & Audit Suites:** Deterministic, zero-heap-allocation C99 / MISRA-C exports backed by bounded-ULP verification suites.
+- **Inference & Compression Consulting:** End-to-end latency optimization and lossless BF16 weight compression integration ([XENO](https://github.com/bahira/xeno-2765)).
+
+**Inquiries & Consulting:** Reach out via [GitHub Issues](https://github.com/bahira/superspear/issues) or support ongoing open-source research on [Ko-fi](https://ko-fi.com/bahira).
 
 ## License
 
