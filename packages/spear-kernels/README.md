@@ -82,11 +82,22 @@ From `index.d.ts`:
 (all `number | null`; `metric` is the fitness, lower is better; `level ≥ 2`
 marks a validated fast slot).
 
+## Statistics helpers
+
+The optional `spear-kernels/stats` subpath exposes statistical, telecom, risk,
+and scoring helpers without adding runtime dependencies:
+
+```js
+import { cdf, probit, berBpsk, portfolioVar } from "spear-kernels/stats";
+
+cdf(0);                         // approximately 0.5
+probit(0.975);                  // standard-normal quantile
+berBpsk(10);                    // BPSK BER at 10 dB SNR
+portfolioVar([{ mu: 0.01, sigma: 0.1, size: 1 }]);
+```
+
 ## Support
 
-If SPEAR kernels save you compute time, consider tipping the lab:
-
-₿ **bc1q6zmudp0ju8rg29jycgzmc8ev2zarejaejnntnd**
-
-`npm fund` also surfaces this address (declared in the `funding` field).
-Every satoshi goes back into GPU time for the evolution farm.
+If SPEAR kernels save you compute time, you can support continued research at
+[Ko-fi](https://ko-fi.com/bahira). The package funding metadata points to the
+same page.
