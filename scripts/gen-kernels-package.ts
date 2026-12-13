@@ -212,7 +212,7 @@ export default _default;
 // depuis le déposé si dispo, sinon on garde la dernière connue.
 writeFileSync(join(pkgDir, "package.json"), JSON.stringify({
   name: "spear-kernels",
-  version: "1.11.0",
+  version: "1.11.3",
   description: "Closed-form kernels discovered by the SPEAR symbolic regression engine, shipped as JS, CUDA C, PyTorch and WebAssembly.",
   license: "MIT",
   type: "module",
@@ -225,12 +225,15 @@ writeFileSync(join(pkgDir, "package.json"), JSON.stringify({
       import: "./index.js",
       require: "./index.cjs",
     },
+    "./stats": { types: "./stats.d.ts", import: "./stats.js" },
     "./package.json": "./package.json",
   },
-  files: ["index.js", "index.cjs", "index.d.ts", "README.md"],
+  files: ["index.js", "index.cjs", "index.d.ts", "stats.js", "stats.d.ts", "README.md"],
   sideEffects: false,
-  funding: "bitcoin:bc1q6zmudp0ju8rg29jycgzmc8ev2zarejaejnntnd",
+  funding: "https://ko-fi.com/bahira",
 }, null, 2) + "\n");
+
+writeFileSync(join(pkgDir, "stats.d.ts"), "/** Statistical and risk helpers built on the SPEAR kernels. */\nexport interface PortfolioPosition {\n  mu: number;\n  sigma: number;\n  size: number;\n}\nexport interface PortfolioRisk {\n  alpha: number;\n  var: number;\n  cvar: number;\n}\nexport declare const pdf: (x: number) => number;\nexport declare const cdf: (x: number) => number;\nexport declare const probit: (p: number) => number;\nexport declare const qfunc: (x: number) => number;\nexport declare const berBpsk: (snrDb: number) => number;\nexport declare const berQam: (m: number, snrDb: number) => number;\nexport declare const varNormal: (mu: number, sigma: number, alpha?: number) => number;\nexport declare function portfolioVar(positions: PortfolioPosition[], scenarios?: number[]): PortfolioRisk[];\nexport declare const pValue: (z: number) => number;\nexport declare function bonferroni(zScores: number[], familyAlpha?: number): Array<{ z: number; p: number; significant: boolean }>;\nexport declare const conversionProb: (score: number) => number;\ndeclare const stats: {\n  pdf: typeof pdf; cdf: typeof cdf; probit: typeof probit; qfunc: typeof qfunc;\n  berBpsk: typeof berBpsk; berQam: typeof berQam; varNormal: typeof varNormal;\n  portfolioVar: typeof portfolioVar; pValue: typeof pValue; bonferroni: typeof bonferroni;\n  conversionProb: typeof conversionProb;\n};\nexport default stats;\n");
 
 writeFileSync(join(pkgDir, "README.md"), `# spear-kernels
 
