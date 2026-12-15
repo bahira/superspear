@@ -6,7 +6,7 @@ Each kernel ships four interchangeable backends plus metadata:
 
 | Field | What it is |
 |---|---|
-| `precise.js` / `precise.eval` | standalone JS arrow-function (source string / compiled) |
+| `precise.js` / `precise.eval` | standalone JS arrow-function (source derived from `eval` at load) |
 | `precise.c` | CUDA C `__device__` source |
 | `precise.py` | PyTorch source |
 | `precise.wasmBase64` | compiled f64 WebAssembly module |
@@ -63,6 +63,103 @@ Node ≥ 16, Bun, Deno). It imports only the `env.*` functions listed above
 (`exp`, `sin`, `cos`, `atan`, `asin`, `log`, `tanh`, `acos`, `erf`); a compiled
 kernel imports just the ones its formula uses. The C source targets CUDA
 (`__device__`) and the Python source targets PyTorch.
+
+## Kernels (92 audited)
+
+| Kernel | fast variant | speedup vs exact law |
+|---|---|---|
+| `silu` | yes | ×1.31 |
+| `gelu` | yes | ×1.92 |
+| `sigmoid` | yes | ×1.31 |
+| `kv_cache` | — | — |
+| `free_fall` | — | ×0.67 |
+| `kepler` | yes | ×0.60 |
+| `gaussian_cdf` | yes | ×1.48 |
+| `damped_pendulum` | yes | — |
+| `rl_distillation` | yes | ×1.62 |
+| `lambert_w` | — | ×0.73 |
+| `rc_circuit` | — | ×0.96 |
+| `gaussian_kernel` | — | ×0.96 |
+| `diffusion_beta` | yes | ×1.12 |
+| `bilinear_interp` | yes | ×0.50 |
+| `european_call` | — | ×0.03 |
+| `temporal_grad` | — | ×1.00 |
+| `lorentz` | yes | ×0.89 |
+| `hill` | — | ×1.03 |
+| `kerr` | yes | ×1.00 |
+| `lennard_jones` | — | ×1.00 |
+| `damped_oscillation` | yes | ×1.00 |
+| `logistic_growth` | yes | ×1.02 |
+| `softplus` | yes | ×1.00 |
+| `kdv_soliton` | yes | ×1.00 |
+| `kerr_spin` | yes | ×1.00 |
+| `pendulum_hybrid` | yes | — |
+| `eigen3_sym` | yes | ×1.73 |
+| `ik_reach` | yes | ×1.00 |
+| `idm_following` | — | ×1.55 |
+| `gemv4` | — | ×1.00 |
+| `rope_rot` | yes | ×0.98 |
+| `gauss_shader` | — | ×1.57 |
+| `ema_smooth` | yes | ×1.00 |
+| `smoothstep` | yes | ×1.25 |
+| `srgb_gamma` | yes | ×1.38 |
+| `tanh_sat` | yes | ×1.00 |
+| `atan_unit` | yes | ×1.00 |
+| `srgb_decode` | yes | ×1.03 |
+| `erf_prob` | yes | ×1.30 |
+| `huber_loss` | yes | ×0.56 |
+| `cosh_curve` | yes | ×1.02 |
+| `bessel_j0` | — | ×0.37 |
+| `bessel_j1` | — | ×0.59 |
+| `blackbody_r` | yes | ×1.49 |
+| `aces_fit` | yes | ×0.62 |
+| `logsumexp2` | yes | ×1.01 |
+| `probit_quantile` | yes | ×0.03 |
+| `pmt_finance` | yes | ×0.52 |
+| `blackbody_g` | — | ×0.35 |
+| `blackbody_b` | yes | ×0.81 |
+| `bessel_j2` | yes | ×0.26 |
+| `logit_ml` | — | ×1.08 |
+| `kelly_criterion` | — | ×1.03 |
+| `rsi_momentum` | — | ×1.04 |
+| `implied_vol` | yes | — |
+| `michaelis_menten` | — | ×1.04 |
+| `temperature_softmax` | yes | ×1.01 |
+| `doppler_effect` | yes | ×1.04 |
+| `stefan_boltzmann` | — | ×0.75 |
+| `mm1_queue_wait` | — | ×1.04 |
+| `grover_amplitude` | — | ×0.96 |
+| `concurrence_pure` | — | ×1.40 |
+| `chsh_correlation` | — | ×0.95 |
+| `legendre_p2` | — | ×1.67 |
+| `laguerre_l2` | yes | ×2.00 |
+| `asin_hard` | — | ×0.96 |
+| `qfi_dephasing` | — | ×0.79 |
+| `amp_damp_fid` | yes | ×1.02 |
+| `loschmidt_rate` | yes | ×0.26 |
+| `bessel_i0e` | yes | ×0.37 |
+| `elliptic_k` | yes | ×0.13 |
+| `kepler_solver` | — | ×0.01 |
+| `fast_exp_alu` | — | ×0.92 |
+| `fresnel_schlick` | yes | ×1.33 |
+| `rayleigh_phase` | yes | ×0.21 |
+| `smootherstep` | yes | ×0.75 |
+| `fog_exp2` | — | ×0.96 |
+| `back_ease_out` | — | ×1.22 |
+| `light_falloff_punctual` | yes | ×1.67 |
+| `bias_slope` | yes | ×1.00 |
+| `uncharted2_tonemap` | yes | ×1.06 |
+| `mish` | yes | ×1.00 |
+| `rope_freq` | — | ×1.00 |
+| `bilateral_weight` | yes | ×1.50 |
+| `bs_d1_sigma` | yes | ×0.82 |
+| `mel_scale` | — | ×1.62 |
+| `bs_d2_sigma` | yes | ×1.57 |
+| `a_weighting` | — | ×0.97 |
+| `layernorm_scale` | — | ×0.50 |
+| `swiglu_fused` | yes | ×1.00 |
+| `kv_bytes_token` | — | — |
+| `arrhenius_lnk` | yes | — |
 
 ## API
 

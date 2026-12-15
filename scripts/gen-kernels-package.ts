@@ -100,16 +100,14 @@ function buildVariant(node: SpearNode): Variant {
   };
 }
 
-function emitVariant(v: Variant, ind: string): string {
-  return [
-    `${ind}{`,
-    `${ind}  js: ${JSON.stringify(v.js)},`,
-    `${ind}  eval: ${v.js},`,
-    `${ind}  c: ${JSON.stringify(v.c)},`,
-    `${ind}  py: ${JSON.stringify(v.py)},`,
-    `${ind}  wasmBase64: ${JSON.stringify(v.wasmBase64)},`,
-    `${ind}},`,
-  ].join("\n");
+// Variant factory: `js` is the arrow's own source, so the payload stores the
+// function once instead of shipping the same expression as string + code
+// (~290 KB of the old bundle was that duplicate).
+const VARIANT_HELPER =
+  "const V = (evalFn, c, py, wasmBase64) => ({ eval: evalFn, js: evalFn.toString(), c, py, wasmBase64 });\n";
+
+function emitVariant(v: Variant): string {
+  return `V(${v.js}, ${JSON.stringify(v.c)}, ${JSON.stringify(v.py)}, ${JSON.stringify(v.wasmBase64)})`;
 }
 
 // ---------------------------------------------------------------- generate
@@ -129,13 +127,13 @@ for (const [id, entry] of Object.entries(ledger)) {
   let fastBlock = "";
   if (fastSrc) {
     fastCount++;
-    fastBlock = `    fast: ${emitVariant(buildVariant(parseNode(fastSrc)), "    ")}\n`;
+    fastBlock = `    fast: ${emitVariant(buildVariant(parseNode(fastSrc)))},\n`;
   }
   const s = entry.speed ?? {};
   blocks.push([
     `  "${id}": {`,
     `    id: "${id}",`,
-    `    precise: ${emitVariant(precise, "    ")}`,
+    `    precise: ${emitVariant(precise)},`,
     fastBlock +
     `    meta: {`,
     `      metric: ${JSON.stringify(entry.metric ?? null)},`,
@@ -157,6 +155,7 @@ writeFileSync(
   join(pkgDir, "index.js"),
   header +
   "// Self-contained runtime: the arrow functions below ARE the kernels.\n" +
+  VARIANT_HELPER +
   "export const kernels = {\n" + blocks.join("\n") + "\n};\n\n" +
   `export const kernelIds = ${JSON.stringify(ids)};\n\n` +
   "export default kernels;\n",
@@ -166,10 +165,15 @@ writeFileSync(
   join(pkgDir, "index.cjs"),
   header +
   "'use strict';\n" +
+  VARIANT_HELPER +
   "const kernels = {\n" + blocks.join("\n") + "\n};\n\n" +
   `const kernelIds = ${JSON.stringify(ids)};\n\n` +
   "module.exports = { kernels, kernelIds, default: kernels };\n",
 );
+
+// npm only auto-includes a LICENSE that sits in the package directory, and the
+// repo keeps its single copy at the root.
+writeFileSync(join(pkgDir, "LICENSE"), readFileSync(join(root, "LICENSE"), "utf8"));
 
 writeFileSync(join(pkgDir, "index.d.ts"), `/** One executable bundle for a discovered formula. */
 export interface KernelVariant {
@@ -215,6 +219,16 @@ writeFileSync(join(pkgDir, "package.json"), JSON.stringify({
   version: "1.11.3",
   description: "Closed-form kernels discovered by the SPEAR symbolic regression engine, shipped as JS, CUDA C, PyTorch and WebAssembly.",
   license: "MIT",
+  author: "bahira",
+  keywords: ["symbolic-regression", "kernels", "wasm", "webassembly", "cuda", "pytorch", "gpu", "math"],
+  repository: {
+    type: "git",
+    url: "git+https://github.com/bahira/superspear.git",
+    directory: "packages/spear-kernels",
+  },
+  homepage: "https://bahira.github.io/superspear/",
+  bugs: { url: "https://github.com/bahira/superspear/issues" },
+  engines: { node: ">=16" },
   type: "module",
   main: "./index.cjs",
   module: "./index.js",
@@ -228,10 +242,18 @@ writeFileSync(join(pkgDir, "package.json"), JSON.stringify({
     "./stats": { types: "./stats.d.ts", import: "./stats.js" },
     "./package.json": "./package.json",
   },
-  files: ["index.js", "index.cjs", "index.d.ts", "stats.js", "stats.d.ts", "README.md"],
+  files: ["index.js", "index.cjs", "index.d.ts", "stats.js", "stats.d.ts", "README.md", "CHANGELOG.md"],
   sideEffects: false,
-  funding: "https://ko-fi.com/bahira",
+  funding: { type: "individual", url: "https://ko-fi.com/bahira" },
+  publishConfig: { access: "public" },
 }, null, 2) + "\n");
+
+const kernelRows = ids.map((id) => {
+  const entry = ledger[id];
+  const fast = !!(entry.fastTree ?? entry.fast?.tree);
+  const sp = entry.speed?.speedup;
+  return `| \`${id}\` | ${fast ? "yes" : "—"} | ${sp == null ? "—" : `×${sp.toFixed(2)}`} |`;
+}).join("\n");
 
 writeFileSync(join(pkgDir, "stats.d.ts"), "/** Statistical and risk helpers built on the SPEAR kernels. */\nexport interface PortfolioPosition {\n  mu: number;\n  sigma: number;\n  size: number;\n}\nexport interface PortfolioRisk {\n  alpha: number;\n  var: number;\n  cvar: number;\n}\nexport declare const pdf: (x: number) => number;\nexport declare const cdf: (x: number) => number;\nexport declare const probit: (p: number) => number;\nexport declare const qfunc: (x: number) => number;\nexport declare const berBpsk: (snrDb: number) => number;\nexport declare const berQam: (m: number, snrDb: number) => number;\nexport declare const varNormal: (mu: number, sigma: number, alpha?: number) => number;\nexport declare function portfolioVar(positions: PortfolioPosition[], scenarios?: number[]): PortfolioRisk[];\nexport declare const pValue: (z: number) => number;\nexport declare function bonferroni(zScores: number[], familyAlpha?: number): Array<{ z: number; p: number; significant: boolean }>;\nexport declare const conversionProb: (score: number) => number;\ndeclare const stats: {\n  pdf: typeof pdf; cdf: typeof cdf; probit: typeof probit; qfunc: typeof qfunc;\n  berBpsk: typeof berBpsk; berQam: typeof berQam; varNormal: typeof varNormal;\n  portfolioVar: typeof portfolioVar; pValue: typeof pValue; bonferroni: typeof bonferroni;\n  conversionProb: typeof conversionProb;\n};\nexport default stats;\n");
 
@@ -243,7 +265,7 @@ Each kernel ships four interchangeable backends plus metadata:
 
 | Field | What it is |
 |---|---|
-| \`precise.js\` / \`precise.eval\` | standalone JS arrow-function (source string / compiled) |
+| \`precise.js\` / \`precise.eval\` | standalone JS arrow-function (source derived from \`eval\` at load) |
 | \`precise.c\` | CUDA C \`\_\_device\_\_\` source |
 | \`precise.py\` | PyTorch source |
 | \`precise.wasmBase64\` | compiled f64 WebAssembly module |
@@ -300,6 +322,12 @@ Node ≥ 16, Bun, Deno). It imports only the \`env.*\` functions listed above
 (\`exp\`, \`sin\`, \`cos\`, \`atan\`, \`asin\`, \`log\`, \`tanh\`, \`acos\`, \`erf\`); a compiled
 kernel imports just the ones its formula uses. The C source targets CUDA
 (\`__device__\`) and the Python source targets PyTorch.
+
+## Kernels (${ids.length} audited)
+
+| Kernel | fast variant | speedup vs exact law |
+|---|---|---|
+${kernelRows}
 
 ## API
 

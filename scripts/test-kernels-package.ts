@@ -3,9 +3,11 @@
 // with the shipped JS eval on deterministic probe points.
 // Run: npx tsx scripts/test-kernels-package.ts
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { kernels, kernelIds } from "../packages/spear-kernels/index.js";
+import stats from "../packages/spear-kernels/stats.js";
 import { erf } from "../src/lib/spear/math-utils";
 import { parseNode, type SerializedNode } from "../src/lib/spear/engine";
 import { collectWasmVars, toWasmBytes, WASM_IMPORTS } from "../src/lib/spear/wasm";
@@ -91,6 +93,17 @@ async function main() {
   let checks = 0;
   let badProbes = 0;
   let variants = 0;
+  const require = createRequire(import.meta.url);
+  const cjs = require("../packages/spear-kernels/index.cjs") as {
+    kernels: typeof kernels;
+    kernelIds: string[];
+  };
+
+  // The CJS entry is generated separately from the ESM one: verify parity.
+  if (cjs.kernelIds.slice().sort().join() !== kernelIds.slice().sort().join()) {
+    fail("index.cjs kernelIds differ from index.js");
+  }
+
   for (const id of ledgerIds) {
     const entry = ledger[id];
     const node = parseNode(entry.tree!);
@@ -108,6 +121,13 @@ async function main() {
 
     for (const [slot, ast, variant] of slots) {
       variants++;
+      if (variant.js !== variant.eval.toString()) {
+        fail(`[${id}.${slot}] js is not the eval source`);
+      }
+      const cjsVariant = slot === "precise" ? cjs.kernels[id]?.precise : cjs.kernels[id]?.fast;
+      if (!cjsVariant) {
+        fail(`[${id}.${slot}] absent from index.cjs`);
+      }
       const vars = collectWasmVars(parseNode(ast));
       const expected = Buffer.from(toWasmBytes(parseNode(ast))).toString("base64");
       if (variant.wasmBase64 !== expected) {
@@ -130,8 +150,25 @@ async function main() {
           badProbes++;
           fail(`[${id}.${slot}] args=[${point.map((v) => v.toFixed(3))}] rel=${rel.toExponential(2)} js=${js} wasm=${wasm}`);
         }
+        if (cjsVariant && cjsVariant.eval(...point) !== js) {
+          fail(`[${id}.${slot}] index.cjs eval differs from index.js at args=[${point.map((v) => v.toFixed(3))}]`);
+        }
       }
     }
+  }
+
+  const near = (got: number, want: number, tol: number) => Math.abs(got - want) <= tol;
+  const erfc1 = 0.15729920705028513; // erfc(1), so Q(sqrt(2)) = erfc(1)/2
+  const statChecks: [string, boolean][] = [
+    ["cdf(0) = 1/2", near(stats.cdf(0), 0.5, 1e-8)],
+    ["probit(1/2) = 0", near(stats.probit(0.5), 0, 1e-8)],
+    ["pValue(1.959963984540054) = 0.05", near(stats.pValue(1.959963984540054), 0.05, 1e-6)],
+    ["berBpsk(0) = Q(sqrt(2))", near(stats.berBpsk(0), erfc1 / 2, 1e-7)],
+    ["varNormal(0,1,0.95) = 1.6448536269514722", near(stats.varNormal(0, 1, 0.95), 1.6448536269514722, 1e-6)],
+  ];
+  for (const [label, ok] of statChecks) {
+    checks++;
+    if (!ok) { badProbes++; fail(`stats: ${label} failed`); }
   }
 
   console.log(`package smoke: ${checks - badProbes}/${checks} probe checks OK across ${variants} variants`);

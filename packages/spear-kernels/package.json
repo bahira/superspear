@@ -3,6 +3,29 @@
   "version": "1.11.3",
   "description": "Closed-form kernels discovered by the SPEAR symbolic regression engine, shipped as JS, CUDA C, PyTorch and WebAssembly.",
   "license": "MIT",
+  "author": "bahira",
+  "keywords": [
+    "symbolic-regression",
+    "kernels",
+    "wasm",
+    "webassembly",
+    "cuda",
+    "pytorch",
+    "gpu",
+    "math"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bahira/superspear.git",
+    "directory": "packages/spear-kernels"
+  },
+  "homepage": "https://bahira.github.io/superspear/",
+  "bugs": {
+    "url": "https://github.com/bahira/superspear/issues"
+  },
+  "engines": {
+    "node": ">=16"
+  },
   "type": "module",
   "main": "./index.cjs",
   "module": "./index.js",
@@ -25,8 +48,15 @@
     "index.d.ts",
     "stats.js",
     "stats.d.ts",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
-  "funding": "https://ko-fi.com/bahira"
+  "funding": {
+    "type": "individual",
+    "url": "https://ko-fi.com/bahira"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

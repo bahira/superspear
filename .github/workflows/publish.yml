@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   publish:
@@ -45,8 +46,14 @@ jobs:
         run: |
           node -e "const v = require('./package.json').version; const tag = process.env.GITHUB_REF_NAME.replace(/^spear-kernels-v/, ''); if (v !== tag) { console.error('package.json ' + v + ' != tag ' + tag); process.exit(1); } console.log('version ' + v + ' matches tag ' + tag);"
 
+      - name: Publish dry run
+        working-directory: packages/spear-kernels
+        run: npm publish --dry-run
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
       - name: Publish
         working-directory: packages/spear-kernels
-        run: npm publish --access public
+        run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
