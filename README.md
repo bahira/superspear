@@ -52,6 +52,28 @@ Accuracy on the audited ledger: 61 tasks solved to MSE < 1e-30 (44 at exactly ze
   algorithms are separate measurements and should be read separately.
 - Results are benchmark-specific, not a claim of general symbolic discovery.
 
+## Browser bot
+
+[`packages/browser-bot`](packages/browser-bot) is a second, independent MCP server in
+this repo: an agent-facing bot that performs real tasks on real websites through
+[Pomerado](https://github.com/Pomerado/pomerado), the MIT-licensed integration minter.
+
+Give it a URL and a task in plain language. The first call explores the site in Chromium
+and saves a deterministic integration (asking for a login, a one-time code or a choice
+when it needs one); later calls replay it, with no model and no key. Writes need an
+explicit `approved_by_user` flag, results are typed JSON, and a failed action is never
+retried behind your back.
+
+```sh
+cd packages/browser-bot && npm install && node bin/browser-bot.mjs doctor
+```
+
+Tools: `browser_do`, `browser_mint`, `browser_run`, `browser_list`, `browser_describe`,
+`browser_forget`, `browser_doctor`, `get_job`, `provide_input`, `cancel_job`. Setup for
+Claude Code, Codex, Cursor, VS Code and the command line, plus the limits (bot protection,
+20-minute mints, per-site integrations), are in the
+[package README](packages/browser-bot/README.md).
+
 ## Links
 
 - [Project site](https://bahira.github.io/superspear/)
