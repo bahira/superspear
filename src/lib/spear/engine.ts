@@ -642,10 +642,15 @@ export function toPython(node: SpearNode, fnName = "spear_fn"): string {
   return `import torch\n\ndef ${fnName}(${args}):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ${walk(node)}`;
 }
 
+/** C/CUDA float literal: "1" -> "1.0f" ("1f" is not valid C); "1e-7" and "0.5" just get the suffix. */
+function cFloatLiteral(lit: string): string {
+  return /^-?\d+$/.test(lit) ? `${lit}.0f` : `${lit}f`;
+}
+
 export function toC(node: SpearNode, fnName = "spear_fn", varDecl = "const float x"): string {
   const walk = (nd: SpearNode): string => {
     if (nd.op === "var") return nd.name;
-    if (nd.op === "const") return `${fmt(nd.value)}f`;
+    if (nd.op === "const") return cFloatLiteral(fmt(nd.value));
     switch (nd.op) {
       case "relu": return `fmaxf(0.0f, ${walk(nd.children[0])})`;
       case "abs": return `fabsf(${walk(nd.children[0])})`;
