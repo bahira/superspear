@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-label="SPEAR: symbolic regression that exports parity-audited kernels to WebAssembly, C99, CUDA and PyTorch">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1017"/>
+      <stop offset="1" stop-color="#111a24"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ddbd9"/>
+      <stop offset="1" stop-color="#f5b642"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="500" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="6" fill="url(#accent)"/>
+
+  <text x="60" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="52" font-weight="700" fill="#e8eef4">SPEAR</text>
+  <text x="248" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#8fa3b3">symbolic regression · verified kernels</text>
+  <text x="60" y="126" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#62727f">evolve a closed form · audit it on every backend · ship it from one ledger</text>
+
+  <!-- panel 1 -->
+  <rect x="60" y="164" width="352" height="252" rx="10" fill="#0f1620" stroke="#22303d"/>
+  <rect x="60" y="164" width="352" height="4" rx="2" fill="#3ddbd9"/>
+  <text x="84" y="206" font-family="ui-monospace, Consolas, monospace" font-size="19" font-weight="700" fill="#3ddbd9">THE LEDGER</text>
+  <text x="84" y="244" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">benchmark registry</text>
+  <text x="84" y="274" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#e8eef4">111 tasks · 92 kernels</text>
+  <text x="84" y="298" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">one JSON per kernel: AST, metric, cost, speed</text>
+  <text x="84" y="334" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">exact solves (MSE = 0)</text>
+  <text x="84" y="362" font-family="ui-monospace, Consolas, monospace" font-size="20" font-weight="700" fill="#e8eef4">44 · 56 fast slots</text>
+  <text x="84" y="386" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">seeded replay: same seed, same formula</text>
+
+  <!-- panel 2 -->
+  <rect x="424" y="164" width="352" height="252" rx="10" fill="#0f1620" stroke="#22303d"/>
+  <rect x="424" y="164" width="352" height="4" rx="2" fill="#f5b642"/>
+  <text x="448" y="206" font-family="ui-monospace, Consolas, monospace" font-size="19" font-weight="700" fill="#f5b642">FOUR BACKENDS</text>
+  <text x="448" y="244" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">one discovered formula, four exports</text>
+  <text x="448" y="274" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700" fill="#e8eef4">JS · WASM</text>
+  <text x="448" y="302" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700" fill="#e8eef4">C · PyTorch</text>
+  <text x="448" y="338" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">parity, not eyeballing</text>
+  <text x="448" y="366" font-family="ui-monospace, Consolas, monospace" font-size="20" font-weight="700" fill="#e8eef4">C ↔ WASM ↔ JS</text>
+  <text x="448" y="390" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">C is portable C99 and CUDA __device__</text>
+
+  <!-- panel 3 -->
+  <rect x="788" y="164" width="352" height="252" rx="10" fill="#0f1620" stroke="#22303d"/>
+  <rect x="788" y="164" width="352" height="4" rx="2" fill="#57d977"/>
+  <text x="812" y="206" font-family="ui-monospace, Consolas, monospace" font-size="19" font-weight="700" fill="#57d977">THE PACKAGE</text>
+  <text x="812" y="244" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">npm</text>
+  <text x="812" y="274" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#e8eef4">spear-kernels</text>
+  <text x="812" y="298" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">ESM + CJS + TypeScript definitions</text>
+  <text x="812" y="334" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">runtime dependencies</text>
+  <text x="812" y="362" font-family="ui-monospace, Consolas, monospace" font-size="20" font-weight="700" fill="#e8eef4">zero</text>
+  <text x="812" y="386" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">every kernel self-contained, WASM included</text>
+
+  <text x="60" y="456" font-family="ui-monospace, Consolas, monospace" font-size="15" fill="#8fa3b3">Accuracy on benchmark domains is measured; extrapolation is not promised.</text>
+  <text x="60" y="480" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#62727f">MIT · github.com/bahira/superspear · numbers from the ledger and CI, not from this image</text>
+</svg>

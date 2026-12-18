@@ -1,5 +1,11 @@
 # spear-kernels
 
+[![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![kernels](https://img.shields.io/badge/kernels-92-brightgreen.svg)](#kernels-92-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-56-brightgreen.svg)](#kernels-92-audited)
+[![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
+
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
 regression engine, published as a zero-dependency, fully self-contained package.
 Each kernel ships four interchangeable backends plus metadata:
@@ -13,7 +19,10 @@ Each kernel ships four interchangeable backends plus metadata:
 | `fast` | algebraic-only variant when one was discovered |
 | `meta` | `metric`, `level`, `formulaCost`, `exactCost`, `speedupVsExact`, `vsIterative` |
 
-## Usage
+`precise` is the lowest-error champion. `fast` is the cheapest form that passed
+level-2 validation, when one was discovered: an explicit accuracy/latency choice.
+
+## Quick start
 
 ```js
 import { kernels, kernelIds } from "spear-kernels";
@@ -198,3 +207,7 @@ portfolioVar([{ mu: 0.01, sigma: 0.1, size: 1 }]);
 If SPEAR kernels save you compute time, you can support continued research at
 [Ko-fi](https://ko-fi.com/bahira). The package funding metadata points to the
 same page.
+
+## License
+
+MIT.
