@@ -83,3 +83,7 @@ Claude Code, Codex, Cursor, VS Code and the command line, plus the limits (bot p
 ## License
 
 MIT.
+
+## Ecosystem
+
+Part of a four-repo pipeline (superspear -> SpearVM -> brainlab -> experiments). See [SYNERGIES.md](SYNERGIES.md); siblings: [SpearVM](https://github.com/bahira/SpearVM), [brainlab](https://github.com/bahira/brainlab), [experiments](https://github.com/bahira/experiments), [superspear](https://github.com/bahira/superspear).
