@@ -2,6 +2,7 @@
 
 ## 1.11.3
 
+- Fixed `precise.c` / `fast.c` float literals: integer constants were emitted as `1f` (invalid C/CUDA), now `1.0f`.
 - Synced npm package with `1.11.3` release line (`package.json`, root, lockfile).
 - Derived `js` from `eval.toString()` via `V()` helper (~30% smaller bundle).
 - Added `LICENSE`, npm metadata (`repository`, `homepage`, `bugs`, `keywords`, `author`, `engines.node`, `publishConfig`), kernel catalog table in `README.md`, CJS + `stats` smoke tests, and `--provenance` publish verification.
