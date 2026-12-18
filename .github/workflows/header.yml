@@ -1,0 +1,17 @@
+name: champions-header
+on:
+  push:
+    paths: ["spear-hall-of-fame.json", "scripts/gen-spearvm-header.mjs", "include/spear_champions.h"]
+  workflow_dispatch:
+jobs:
+  header:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generated C99 header compiles and matches JS
+        run: node scripts/gen-spearvm-header.mjs --check
+      - name: Header is committed and fresh
+        run: git diff --exit-code include/spear_champions.h
