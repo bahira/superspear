@@ -1,14 +1,14 @@
-// Export audit: pour chaque découverte du grounded loop —
+// Export audit: pour chaque champion du LEDGER (AST exact) -
 //   1. lint MISRA-C:2012 du code émis (branchless, zéro heap, types fixes)
 //   2. compilation gcc réelle + exécution + parité numérique C ↔ WASM
 //   3. benchmark wall-clock formule vs loi exacte (les deux en WASM)
-// Usage: npx tsx scripts/export-audit.ts [seed] [budget]
+// Deterministic: the probe grid is seeded, and the audited ASTs are the shipped
+// ones. Usage: npx tsx scripts/export-audit.ts [seed]
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { runGroundedLoop, type LoopTaskSnapshot } from "../src/lib/spear/loop";
 import { lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
 import { instantiateSpearWasm, toWasmBytes, collectWasmVars } from "../src/lib/spear/wasm";
 import { buildTasks } from "../src/lib/spear/benchmarks";
@@ -44,52 +44,38 @@ async function benchWasm(b64: string, nVars: number, n = 200_000): Promise<numbe
 }
 
 async function main() {
-  const seed = Number(process.argv[2] ?? 9999);
-  const budget = Number(process.argv[3] ?? 1000);
-  console.log(`▶ grounded loop seed=${seed} budget=${budget} (audit d'export)...`);
-  const progress = await runGroundedLoop({ seed, budget, deadlineMs: 45_000 });
+  const seed = Number(process.argv[2] ?? 9999); // probe grid only
   const defs = new Map(buildTasks().map((t) => [t.id, t]));
 
-  // Audit the SHIPPED champions: ledger ASTs override the throwaway loop
-  // discoveries (the audit's purpose is verifying what we actually deploy).
+  // Audit exactly what SHIPS: every ledger champion, straight from its AST.
+  // The previous version ran a 45 s grounded loop first and then overrode its
+  // snapshots with the ledger. The loop added nothing but nondeterminism (its
+  // champions change with machine speed), and any ledger champion the loop had
+  // not found was silently skipped.
   const ledgerPath = join(import.meta.dirname ?? ".", "..", "spear-hall-of-fame.json");
-  const ledger = JSON.parse(readFileSync(ledgerPath, "utf8")) as Record<string, { tree?: unknown; formula?: string }>;
-  for (const snap of progress.tasks as LoopTaskSnapshot[]) {
-    const entry = ledger[snap.taskId];
-    if (!entry?.tree || !snap.best) continue;
-    try {
-      const node = parseNode(entry.tree as never);
-      const vars = collectWasmVars(node);
-      snap.best.formula = entry.formula ?? snap.best.formula;
-      snap.c99 = toMisraC(node, `spear_${snap.taskId.replace(/[^a-z0-9_]/gi, "_")}`, `const float32_t ${vars.join(", const float32_t ")}`);
-      snap.wasm = Buffer.from(toWasmBytes(node)).toString("base64");
-      // Keep the tree in sync with the WASM we just built: probe arguments are
-      // matched to the wasm parameter order below, which is the tree's order.
-      snap.tree = entry.tree as LoopTaskSnapshot["tree"];
-    } catch { /* keep the loop's own snapshot */ }
-  }
+  const ledger = JSON.parse(readFileSync(ledgerPath, "utf8")) as Record<string, { tree?: unknown; formula?: string; speed?: { speedup?: number } }>;
 
   const dir = mkdtempSync(join(tmpdir(), "spear-misra-"));
   const rows: Row[] = [];
 
-  for (const snap of progress.tasks as LoopTaskSnapshot[]) {
-    if (!snap.best || !snap.c99) continue;
-    // Verify what we DEPLOY. A task with no ledger champion has nothing
-    // shipped, and its throwaway loop champion is arbitrary (it changes with
-    // machine speed), so an f32 gap on it says nothing about the export. New
-    // domains are registered before they are farmed; they enter this audit
-    // once they have a ledger entry.
-    if (!ledger[snap.taskId]?.tree) continue;
-    const row: Row = { id: snap.taskId, misraOk: true, violations: [], cCompiles: false, parityMaxDiff: NaN };
+  for (const [taskId, entry] of Object.entries(ledger).sort(([a], [b]) => a.localeCompare(b))) {
+    if (!entry.tree) continue;
+    const def = defs.get(taskId);
+    if (!def) continue;
+    const node = parseNode(entry.tree as never);
+    const wasmVars = collectWasmVars(node);
+    const c99 = toMisraC(node, `spear_${taskId.replace(/[^a-z0-9_]/gi, "_")}`, `const float32_t ${wasmVars.join(", const float32_t ")}`);
+    const wasm = Buffer.from(toWasmBytes(node)).toString("base64");
+    const row: Row = { id: taskId, misraOk: true, violations: [], cCompiles: false, parityMaxDiff: NaN };
 
     // ---- 1. lint statique MISRA
-    const lint = lintMisraC(snap.c99);
+    const lint = lintMisraC(c99);
     row.misraOk = lint.ok;
     row.violations = lint.violations;
 
     // ---- 2. compilation gcc + parité C ↔ WASM
     try {
-      const params = extractParams(snap.c99);
+      const params = extractParams(c99);
       const P = 12;
       // Sample the domain the kernel was FITTED on, each variable
       // independently. When a task declares no domain, probe a normalised
@@ -97,14 +83,14 @@ async function main() {
       // drives ill-conditioned kernels far outside their physical inputs
       // (kepler_solver's eccentricity left [0, 1)), where the f32 gap measures
       // conditioning, not export fidelity.
-      const dom = (defs.get(snap.taskId) as { domain?: { lo: number; hi: number } } | undefined)?.domain;
+      const dom = (defs.get(taskId) as { domain?: { lo: number; hi: number } } | undefined)?.domain;
       const lo = dom ? dom.lo : -1;
       const hi = dom ? dom.hi : 1;
       const points = sampleGrid(params.length, lo, hi, P, seed);
-      const calls = points.map((p) => `    printf("%.17g\\n", (double)spear_${snap.taskId.replace(/[^a-z0-9_]/gi, "_")}(${params.map((_, k) => p[k].toFixed(17)).join(", ")}));`).join("\n");
-      const cSource = `${snap.c99}\n\n#include <stdio.h>\n\nint main(void)\n{\n${calls}\n    return 0;\n}\n`;
-      const cPath = join(dir, `${snap.taskId}.c`);
-      const exePath = join(dir, `${snap.taskId}.exe`);
+      const calls = points.map((p) => `    printf("%.17g\\n", (double)spear_${taskId.replace(/[^a-z0-9_]/gi, "_")}(${params.map((_, k) => p[k].toFixed(17)).join(", ")}));`).join("\n");
+      const cSource = `${c99}\n\n#include <stdio.h>\n\nint main(void)\n{\n${calls}\n    return 0;\n}\n`;
+      const cPath = join(dir, `${taskId}.c`);
+      const exePath = join(dir, `${taskId}.exe`);
       writeFileSync(cPath, cSource);
       // -lm MUST come after the source file: the linker resolves symbols left
       // to right, so placing it earlier leaves fmaxf/cosf/sinf undefined. Its
@@ -114,10 +100,7 @@ async function main() {
       execFileSync("gcc", ["-std=c99", "-Wall", "-Wextra", "-pedantic", "-O2", cPath, "-o", exePath, "-lm"], { stdio: "pipe" });
       row.cCompiles = true;
       const out = execFileSync(exePath, { stdio: "pipe" }).toString().trim().split(/\r?\n/).map(Number);
-      const wasmFn = await instantiateSpearWasm(snap.wasm!);
-      // The wasm signature order is the tree's variable order, which may differ
-      // from the C parameter order for loop snapshots: map by name, not index.
-      const wasmVars = snap.tree ? collectWasmVars(parseNode(snap.tree as never)) : params;
+      const wasmFn = await instantiateSpearWasm(wasm);
       // float32 (C) vs float64 (wasm): tolerance must be RELATIVE to magnitude
       let maxRel = 0;
       let mismatched = false;
@@ -138,17 +121,16 @@ async function main() {
     }
 
     // ---- 3. bench wall-clock formule vs loi exacte (toutes deux en WASM)
-    const def = defs.get(snap.taskId);
-    const nVars = extractParams(snap.c99).length;
-    if (def?.exactRefNode && snap.wasm && nVars > 0) {
+    const nVars = extractParams(c99).length;
+    if (def.exactRefNode && nVars > 0) {
       try {
-        row.benchNsFormula = await benchWasm(snap.wasm, nVars);
+        row.benchNsFormula = await benchWasm(wasm, nVars);
         const exactB64 = Buffer.from(toWasmBytes(def.exactRefNode)).toString("base64");
         row.benchNsExact = await benchWasm(exactB64, def.variables.length);
         row.measuredSpeedup = row.benchNsExact / row.benchNsFormula;
-        row.costModelSpeedup = snap.speed?.estimatedSpeedup;
+        row.costModelSpeedup = entry.speed?.speedup;
       } catch (e) {
-        console.log(`  [bench:${snap.taskId}] ${(e as Error).message.slice(0, 140)}`);
+        console.log(`  [bench:${taskId}] ${(e as Error).message.slice(0, 140)}`);
       }
     }
     rows.push(row);

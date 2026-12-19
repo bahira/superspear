@@ -53,6 +53,12 @@ mandat ; le package npm n'est jamais publié.
 | M4 TOP100 | ✅ | 5 quick wins, chacun avec son test | #2 ne remonte les slacks qu'à la prochaine promotion des tâches certifiées |
 | M5 Clôture | ✅ | audit export complet local 143/143 (exit 0), parité 143/143, package smoke 701/701, toPython OK, CI verte sur `a93afb2` | le lottery de l'audit export reste (voir recommandation) |
 
+## Post-clôture
+
+- 05:10 - Recommandation appliquée : `export-audit.ts` n'exécute plus de grounded loop ;
+  il audite directement les ASTs du ledger. Deux runs consécutifs donnent 143 lignes
+  identiques (0 divergence) et exit 0. L'audit est déterministe et vérifie ce qui ship.
+
 ## Recommandation (hors GOAL)
 
 `export-audit.ts` audite un snapshot de recherche frais (seed 9999) et non le champion

@@ -340,7 +340,7 @@ npx tsx scripts/hall-of-fame.ts <seed> <budget> [deadlineMs]
 npx tsx scripts/hall-of-fame.ts
 
 # MISRA lint + gcc compile + C↔WASM parity + wall-clock benchmarks
-npx tsx scripts/export-audit.ts [seed] [budget]
+npx tsx scripts/export-audit.ts [seed]
 
 # Parallel farm: N worker processes on disjoint task slices (uses all cores)
 npx tsx scripts/run-farm.ts [seed] [budget] [workers]
