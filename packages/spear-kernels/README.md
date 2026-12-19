@@ -2,8 +2,8 @@
 
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![kernels](https://img.shields.io/badge/kernels-114-brightgreen.svg)](#kernels-114-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-64-brightgreen.svg)](#kernels-114-audited)
+[![kernels](https://img.shields.io/badge/kernels-122-brightgreen.svg)](#kernels-122-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-72-brightgreen.svg)](#kernels-122-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -73,7 +73,7 @@ Node ≥ 16, Bun, Deno). It imports only the `env.*` functions listed above
 kernel imports just the ones its formula uses. The C source targets CUDA
 (`__device__`) and the Python source targets PyTorch.
 
-## Kernels (114 audited)
+## Kernels (122 audited)
 
 | Kernel | fast variant | speedup vs exact law |
 |---|---|---|
@@ -191,6 +191,14 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `sir_incidence` | — | — |
 | `midi_to_hz` | yes | — |
 | `exp_win_hi` | — | — |
+| `dpo_logit` | yes | ×4.78 |
+| `solar_elevation` | yes | ×1.14 |
+| `repetition_penalty` | yes | ×0.83 |
+| `hh_gate_m` | yes | ×7.43 |
+| `pursuit_curvature` | yes | ×1.19 |
+| `airmass` | yes | ×7.44 |
+| `web_mercator` | yes | ×8.63 |
+| `bs_delta` | yes | ×4.80 |
 
 ## API
 

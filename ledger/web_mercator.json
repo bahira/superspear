@@ -1,0 +1,81 @@
+{
+  "taskId": "web_mercator",
+  "title": "Géo · Mercator",
+  "direction": "min",
+  "metric": 0.000013326261858110197,
+  "holdout": 0.000013032259807199434,
+  "level": 3,
+  "formula": "(1.404877 * (x / (1.422326 + (-0.281607 * (x)²))))",
+  "seed": 4242,
+  "iteration": 362,
+  "speed": {
+    "formulaCost": 8,
+    "exactCost": 69,
+    "speedup": 8.625
+  },
+  "tree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "const",
+        "v": 1.404877
+      },
+      {
+        "o": "pdiv",
+        "c": [
+          {
+            "o": "var",
+            "n": "x"
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "const",
+                "v": 1.422326
+              },
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "const",
+                    "v": -0.281607
+                  },
+                  {
+                    "o": "sq",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "fast": {
+    "formula": "(1.202244 * x)",
+    "metric": 0.005576511186512272,
+    "level": 2,
+    "formulaCost": 1,
+    "deploy": true
+  },
+  "fastTree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "const",
+        "v": 1.2022435261590605
+      },
+      {
+        "o": "var",
+        "n": "x"
+      }
+    ]
+  }
+}

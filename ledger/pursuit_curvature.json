@@ -1,0 +1,53 @@
+{
+  "taskId": "pursuit_curvature",
+  "title": "Robotique · courbure pure-pursuit",
+  "direction": "min",
+  "metric": 1.7398444866746645e-33,
+  "holdout": 2.0005973455514676e-33,
+  "level": 5,
+  "formula": "(0.6666666666666666 * sin(x))",
+  "seed": 4242,
+  "iteration": 400,
+  "speed": {
+    "formulaCost": 21,
+    "exactCost": 25,
+    "speedup": 1.1904761904761905
+  },
+  "tree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "const",
+        "v": 0.6666666666666666
+      },
+      {
+        "o": "sin",
+        "c": [
+          {
+            "o": "var",
+            "n": "x"
+          }
+        ]
+      }
+    ]
+  },
+  "fast": {
+    "formula": "(0.575041 * x)",
+    "metric": 0.0007276297610322818,
+    "level": 2,
+    "formulaCost": 1
+  },
+  "fastTree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "const",
+        "v": 0.5750414383279051
+      },
+      {
+        "o": "var",
+        "n": "x"
+      }
+    ]
+  }
+}

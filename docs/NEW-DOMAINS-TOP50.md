@@ -26,7 +26,13 @@ Farming one task means: TaskDef + dataset + exact law + domain + an audit pass
 `sir_incidence` (biology), `arrhenius_lnk` (chemistry), `distance_modulus` (astronomy),
 `dew_point` (weather), `wind_power_mw` (energy), `midi_to_hz` (music),
 `spring_settle` (UI), `cobb_douglas` (economics), `elo_expectation` (games).
-They are registered and deterministic; none has a ledger champion yet (farming pending).
+They are registered and deterministic; as of the 2026-12-19 farm pass every one has a
+ledger champion (seed 4242, weakest re-farmed on 4 seeds).
+
+**Shipped (batch 2, registry 111 → 122):** `dpo_logit` (RL), `repetition_penalty`
+(sampling), `pursuit_curvature` (robotics), `web_mercator` (geo), `solar_elevation` +
+`airmass` (astronomy), `hh_gate_m` (biology), `bs_delta` (finance) in
+`domains/expanded.ts`, farmed with seed 4242 (2 L5 solves, fast slots everywhere).
 
 | # | Domain | Task idea | Exact law (sketch) | Why | Effort |
 |---|--------|-----------|--------------------|-----|--------|
