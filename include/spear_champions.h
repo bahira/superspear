@@ -383,8 +383,8 @@ static inline double spear_ggx_distribution(double a, double c) { return ((0.008
 static inline double spear_fp8_e4m3_decode(double e, double m) { return ((0.050538 * ((((e)*(e)) + (((e)*(e)) * m)) * ((spear__relu(e))*(spear__relu(e))))) + 1.668944); }
 
 /* Robotique · poids slerp (quaternions)
- * ((0.404083 * (((exp(th) - asin(t)) + -3.241934) + ((-(th)²) - th))) + 1.734901) */
-static inline double spear_slerp_weight(double t, double th) { return ((0.404083 * (((exp(th) - asin(t)) + -3.241934) + ((-((th)*(th))) - th))) + 1.734901); }
+ * ((-0.856304 * (t - (1.61832 / ((-3.184828 + th) * -1.682066)))) + 0.574226) */
+static inline double spear_slerp_weight(double t, double th) { return ((-0.856304 * (t - (1.61832 / ((-3.184828 + th) * -1.682066)))) + 0.574226); }
 
 /* Astronomie · module de distance
  * ((2.171472 * log(max(x, 1e-30))) + -5) */
@@ -515,12 +515,12 @@ static inline double spear_polyblep_saw(double t) { return ((0.791318 * ((((t)*(
 static inline double spear_chacha_qr(double a, double b) { return ((0.164137 * (a * b)) + 1935648402.901149); }
 
 /* Économie · coefficient de Gini
- * ((0.041276 * (min(min(x1, x2), x3) + min((1.5707963267948966 * min(x2, x1)), min(min(x2, x3), 2.135435)))) + -0.40995) */
-static inline double spear_gini(double x1, double x2, double x3) { return ((0.041276 * (fmin(fmin(x1, x2), x3) + fmin((1.5707963267948966 * fmin(x2, x1)), fmin(fmin(x2, x3), 2.135435)))) + -0.40995); }
+ * ((0.028429 * (min(x1, min(x3, x2)) + min(4.178669, min(x1, min(x3, x2))))) + -0.367623) */
+static inline double spear_gini(double x1, double x2, double x3) { return ((0.028429 * (fmin(x1, fmin(x3, x2)) + fmin(4.178669, fmin(x1, fmin(x3, x2))))) + -0.367623); }
 
 /* RL · avantage GAE
- * ((7.02698 * ((delta * gi) * gi)) + -0.018167) */
-static inline double spear_gae_advantage(double delta, double gi) { return ((7.02698 * ((delta * gi) * gi)) + -0.018167); }
+ * ((3.791743 * ((gi * (gi * (delta * gi))) + ((delta * gi) * gi))) + -0.005046) */
+static inline double spear_gae_advantage(double delta, double gi) { return ((3.791743 * ((gi * (gi * (delta * gi))) + ((delta * gi) * gi))) + -0.005046); }
 
 /* Serving · score d'éviction H2O
  * ((1.00197 * ((0.73501 * ((6.110684 * S) + (1.353456 * R))) + A)) + 0.000539) */
@@ -535,8 +535,8 @@ static inline double spear_roc_auc(double f1, double t1) { return ((0.5 * (t1 - 
 static inline double spear_oklab_L(double g, double r) { return ((0.27813 * (sin((r + erf(g))) + sin(g))) + 0.433894); }
 
 /* Crypto · réduction Montgomery
- * ((-0.54903 * (1.306321 - N)) + -1.584191) */
-static inline double spear_montgomery_red(double N) { return ((-0.54903 * (1.306321 - N)) + -1.584191); }
+ * ((-1.518401 * (max((N + -6.181231), -0.187207) * -0.361734)) + 1.053782) */
+static inline double spear_montgomery_red(double N) { return ((-1.518401 * (fmax((N + -6.181231), -0.187207) * -0.361734)) + 1.053782); }
 
 /* MoE · perte d'équilibrage
  * ((1.99319 * ((f1 * P1) + (0.252536 * E))) + -0.534513) */
@@ -559,8 +559,8 @@ static inline double spear_rounded_box_sdf(double b, double x) { return ((0.3563
 static inline double spear_colebrook_f(double rr) { return ((0.257067 * asin(sqrt(fabs((rr + ((rr)*(rr))))))) + 0.011896); }
 
 /* Sampling · min-p renormalisé
- * ((0.695304 * ((((q)² - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652) */
-static inline double spear_minp_renorm(double p, double pmin, double q) { return ((0.695304 * (((((q)*(q)) - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652); }
+ * ((-0.392771 * (relu(((3.410681 * q) - |p|)) / (q + p))) + 0.970012) */
+static inline double spear_minp_renorm(double p, double q) { return ((-0.392771 * (spear__relu(((3.410681 * q) - fabs(p))) / (q + p))) + 0.970012); }
 
 /* Texte · Jaro-Winkler
  * ((0.227818 * (sqrt(|(m + ell)|) + sqrt(|sqrt(|(2.25764 * m)|)|))) + -0.375388) */

@@ -32,5 +32,56 @@
     "speedupModelled": 1.7,
     "speedupSource": "measured"
   },
-  "holdout": 0
+  "holdout": 0,
+  "fast": {
+    "formula": "((0.408748 * max(min(x, |x|), -2.040087)) + 0.843409)",
+    "metric": 0.0009623670257764541,
+    "level": 2,
+    "formulaCost": 5
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.40874776650510986
+          },
+          {
+            "o": "max",
+            "c": [
+              {
+                "o": "min",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "x"
+                  },
+                  {
+                    "o": "abs",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "const",
+                "v": -2.040087
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.8434092288595822
+      }
+    ]
+  }
 }

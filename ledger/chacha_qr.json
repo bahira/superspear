@@ -41,5 +41,6 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
+  "holdout": 1328135519498315500
 }

@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-79-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-90-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -86,12 +86,12 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `gaussian_cdf` | yes | ×1.48 |
 | `damped_pendulum` | yes | — |
 | `rl_distillation` | yes | ×1.62 |
-| `lambert_w` | — | ×0.73 |
-| `rc_circuit` | — | ×0.96 |
-| `gaussian_kernel` | — | ×0.96 |
+| `lambert_w` | yes | ×0.73 |
+| `rc_circuit` | yes | ×0.96 |
+| `gaussian_kernel` | yes | ×0.96 |
 | `diffusion_beta` | yes | ×1.12 |
 | `bilinear_interp` | yes | ×0.50 |
-| `european_call` | — | ×0.03 |
+| `european_call` | yes | ×0.03 |
 | `temporal_grad` | — | ×1.00 |
 | `lorentz` | yes | ×0.89 |
 | `hill` | — | ×1.03 |
@@ -108,7 +108,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `idm_following` | — | ×1.55 |
 | `gemv4` | — | ×1.00 |
 | `rope_rot` | yes | ×0.98 |
-| `gauss_shader` | — | ×1.57 |
+| `gauss_shader` | yes | ×1.57 |
 | `ema_smooth` | yes | ×1.00 |
 | `smoothstep` | yes | ×1.25 |
 | `srgb_gamma` | yes | ×1.38 |
@@ -142,19 +142,19 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `chsh_correlation` | — | ×0.95 |
 | `legendre_p2` | — | ×1.67 |
 | `laguerre_l2` | yes | ×2.00 |
-| `asin_hard` | — | ×0.96 |
+| `asin_hard` | yes | ×0.96 |
 | `qfi_dephasing` | — | ×0.79 |
 | `amp_damp_fid` | yes | ×1.02 |
 | `loschmidt_rate` | — | — |
 | `bessel_i0e` | yes | — |
 | `elliptic_k` | yes | ×0.13 |
 | `kepler_solver` | — | — |
-| `fast_exp_alu` | — | ×0.92 |
+| `fast_exp_alu` | yes | ×0.92 |
 | `fresnel_schlick` | yes | ×1.33 |
 | `rayleigh_phase` | yes | ×0.21 |
 | `smootherstep` | yes | ×0.75 |
-| `fog_exp2` | — | ×0.96 |
-| `back_ease_out` | — | ×1.22 |
+| `fog_exp2` | yes | ×0.96 |
+| `back_ease_out` | yes | ×1.22 |
 | `light_falloff_punctual` | yes | ×1.67 |
 | `bias_slope` | yes | ×1.00 |
 | `uncharted2_tonemap` | yes | ×1.06 |
@@ -204,18 +204,18 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `edit_distance` | — | — |
 | `polyblep_saw` | — | — |
 | `chacha_qr` | — | — |
-| `gini` | — | — |
-| `gae_advantage` | — | — |
+| `gini` | — | ×1.88 |
+| `gae_advantage` | yes | ×5.75 |
 | `h2o_score` | yes | ×0.57 |
 | `roc_auc` | — | ×2.67 |
 | `oklab_L` | yes | ×2.19 |
-| `montgomery_red` | — | — |
+| `montgomery_red` | — | ×4.00 |
 | `moe_aux_loss` | — | — |
 | `radix_hit` | — | ×1.00 |
 | `ece` | — | — |
 | `rounded_box_sdf` | yes | — |
 | `colebrook_f` | yes | — |
-| `minp_renorm` | — | ×1.22 |
+| `minp_renorm` | yes | ×1.00 |
 | `jaro_winkler` | — | — |
 | `goertzel_mag` | — | — |
 | `simplex_noise` | — | ×2.13 |

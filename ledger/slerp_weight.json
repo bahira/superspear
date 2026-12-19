@@ -2,14 +2,12 @@
   "taskId": "slerp_weight",
   "title": "Robotique · poids slerp (quaternions)",
   "direction": "min",
-  "metric": 0.13103210855851932,
+  "metric": 0.09764982836753454,
+  "holdout": 0.14906063091039568,
   "level": 0,
-  "formula": "((0.404083 * (((exp(th) - asin(t)) + -3.241934) + ((-(th)²) - th))) + 1.734901)",
-  "seed": 4,
-  "iteration": 0,
-  "speed": {
-    "formulaCost": 48
-  },
+  "formula": "((-0.856304 * (t - (1.61832 / ((-3.184828 + th) * -1.682066)))) + 0.574226)",
+  "seed": 4242,
+  "iteration": 43,
   "tree": {
     "o": "add",
     "c": [
@@ -18,20 +16,32 @@
         "c": [
           {
             "o": "const",
-            "v": 0.4040828422778154
+            "v": -0.8563036836646524
           },
           {
-            "o": "add",
+            "o": "sub",
             "c": [
               {
-                "o": "add",
+                "o": "var",
+                "n": "t"
+              },
+              {
+                "o": "pdiv",
                 "c": [
                   {
-                    "o": "sub",
+                    "o": "const",
+                    "v": 1.61832
+                  },
+                  {
+                    "o": "mul",
                     "c": [
                       {
-                        "o": "exp",
+                        "o": "add",
                         "c": [
+                          {
+                            "o": "const",
+                            "v": -3.184828
+                          },
                           {
                             "o": "var",
                             "n": "th"
@@ -39,42 +49,10 @@
                         ]
                       },
                       {
-                        "o": "asin",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "t"
-                          }
-                        ]
+                        "o": "const",
+                        "v": -1.682066
                       }
                     ]
-                  },
-                  {
-                    "o": "const",
-                    "v": -3.241934
-                  }
-                ]
-              },
-              {
-                "o": "sub",
-                "c": [
-                  {
-                    "o": "neg",
-                    "c": [
-                      {
-                        "o": "sq",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "th"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "o": "var",
-                    "n": "th"
                   }
                 ]
               }
@@ -84,9 +62,8 @@
       },
       {
         "o": "const",
-        "v": 1.7349012809748094
+        "v": 0.5742256037379309
       }
     ]
-  },
-  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+  }
 }

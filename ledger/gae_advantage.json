@@ -2,15 +2,100 @@
   "taskId": "gae_advantage",
   "title": "RL · avantage GAE",
   "direction": "min",
-  "metric": 0.1426973216211892,
+  "metric": 0.08031058135719006,
+  "holdout": 0.09211642505101092,
   "level": 2,
-  "formula": "((7.02698 * ((delta * gi) * gi)) + -0.018167)",
-  "seed": 7,
-  "iteration": 0,
+  "formula": "((3.791743 * ((gi * (gi * (delta * gi))) + ((delta * gi) * gi))) + -0.005046)",
+  "seed": 4242,
+  "iteration": 52,
   "speed": {
-    "formulaCost": 4
+    "formulaCost": 8,
+    "exactCost": 46,
+    "speedup": 5.75
   },
   "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 3.7917429832207556
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "gi"
+                  },
+                  {
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "gi"
+                      },
+                      {
+                        "o": "mul",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "delta"
+                          },
+                          {
+                            "o": "var",
+                            "n": "gi"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "delta"
+                      },
+                      {
+                        "o": "var",
+                        "n": "gi"
+                      }
+                    ]
+                  },
+                  {
+                    "o": "var",
+                    "n": "gi"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.0050459671886429365
+      }
+    ]
+  },
+  "fast": {
+    "formula": "((7.02698 * (gi * (delta * gi))) + -0.018167)",
+    "metric": 0.1426973216211892,
+    "level": 2,
+    "formulaCost": 4
+  },
+  "fastTree": {
     "o": "add",
     "c": [
       {
@@ -24,6 +109,10 @@
             "o": "mul",
             "c": [
               {
+                "o": "var",
+                "n": "gi"
+              },
+              {
                 "o": "mul",
                 "c": [
                   {
@@ -35,10 +124,6 @@
                     "n": "gi"
                   }
                 ]
-              },
-              {
-                "o": "var",
-                "n": "gi"
               }
             ]
           }
@@ -49,6 +134,5 @@
         "v": -0.018167319463827648
       }
     ]
-  },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  }
 }

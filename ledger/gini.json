@@ -2,13 +2,16 @@
   "taskId": "gini",
   "title": "Économie · coefficient de Gini",
   "direction": "min",
-  "metric": 0.0024634459497762536,
+  "metric": 0.002413421793693167,
+  "holdout": 0.0023766958536634315,
   "level": 0,
-  "formula": "((0.041276 * (min(min(x1, x2), x3) + min((1.5707963267948966 * min(x2, x1)), min(min(x2, x3), 2.135435)))) + -0.40995)",
-  "seed": 18,
-  "iteration": 0,
+  "formula": "((0.028429 * (min(x1, min(x3, x2)) + min(4.178669, min(x1, min(x3, x2))))) + -0.367623)",
+  "seed": 4242,
+  "iteration": 61,
   "speed": {
-    "formulaCost": 10
+    "formulaCost": 8,
+    "exactCost": 15,
+    "speedup": 1.875
   },
   "tree": {
     "o": "add",
@@ -18,7 +21,7 @@
         "c": [
           {
             "o": "const",
-            "v": 0.04127627588717404
+            "v": 0.028429087008389125
           },
           {
             "o": "add",
@@ -27,21 +30,21 @@
                 "o": "min",
                 "c": [
                   {
+                    "o": "var",
+                    "n": "x1"
+                  },
+                  {
                     "o": "min",
                     "c": [
                       {
                         "o": "var",
-                        "n": "x1"
+                        "n": "x3"
                       },
                       {
                         "o": "var",
                         "n": "x2"
                       }
                     ]
-                  },
-                  {
-                    "o": "var",
-                    "n": "x3"
                   }
                 ]
               },
@@ -49,46 +52,28 @@
                 "o": "min",
                 "c": [
                   {
-                    "o": "mul",
-                    "c": [
-                      {
-                        "o": "const",
-                        "v": 1.5707963267948966
-                      },
-                      {
-                        "o": "min",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "x2"
-                          },
-                          {
-                            "o": "var",
-                            "n": "x1"
-                          }
-                        ]
-                      }
-                    ]
+                    "o": "const",
+                    "v": 4.178669
                   },
                   {
                     "o": "min",
                     "c": [
                       {
+                        "o": "var",
+                        "n": "x1"
+                      },
+                      {
                         "o": "min",
                         "c": [
                           {
                             "o": "var",
-                            "n": "x2"
+                            "n": "x3"
                           },
                           {
                             "o": "var",
-                            "n": "x3"
+                            "n": "x2"
                           }
                         ]
-                      },
-                      {
-                        "o": "const",
-                        "v": 2.135435
                       }
                     ]
                   }
@@ -100,9 +85,8 @@
       },
       {
         "o": "const",
-        "v": -0.4099498035710026
+        "v": -0.3676232305376636
       }
     ]
-  },
-  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
+  }
 }

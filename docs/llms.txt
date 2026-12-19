@@ -4,7 +4,7 @@
 
 - Project site: https://bahira.github.io/superspear/
 - Source: https://github.com/bahira/superspear
-- npm package (143 kernels, 79 fast slots): https://www.npmjs.com/package/spear-kernels
+- npm package (143 kernels, 90 fast slots): https://www.npmjs.com/package/spear-kernels
 - MCP server for agents: `src/mcp/` (stdio JSON-RPC)
 
 ## Docs
@@ -20,7 +20,7 @@
 ## Key numbers (benchmark-specific, not guarantees of generalization)
 
 - 143 registered tasks; 143 audited kernels in the ledger: 67 solved to MSE < 1e-30, 46 at exactly zero, 83 ≤ 1e-12, 87 ≤ 1e-8.
-- 79 fast slots; 46 kernels faster than their exact reference law.
+- 90 fast slots; 48 kernels faster than their exact reference law.
 - WASM↔C parity within documented per-kernel budgets (1e-4 relative by default, 1e-3 for 9 documented kernels).
 - Gains are always bands, never single-point guarantees (the same 1M XPv4 benchmark gave 78.4x in one session and 37.5x in another).
 

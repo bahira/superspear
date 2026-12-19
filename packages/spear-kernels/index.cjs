@@ -120,6 +120,7 @@ const kernels = {
   "lambert_w": {
     id: "lambert_w",
     precise: V(((x) => (x * Math.max(0, Math.exp(Math.max(-50, Math.min(50, x)))))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return (x * fmaxf(0.0f, expf(fmaxf(-50.0f, fminf(50.0f, x)))));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return (x * torch.relu(torch.exp(torch.clamp(x, -50.0, 50.0))))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgsBA2VudgNleHAAAQMCAQAHCQEFc3BlYXIAAQopAScAIAAgAEQAAAAAAABJwKVEAAAAAAAASUCkEABEAAAAAAAAAAClogs="),
+    fast: V(((x) => ((2.800323692605901 * (x) * (x)) + 0.06082470818924624)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((2.800324f * powf(x, 2.0f)) + 0.060825f);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((2.800324 * (x * x)) + 0.060825)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACh0BGwBEgqavGxBnBkAgACAAoqJEEVHsiGokrz+gCw=="),
     meta: {
       metric: 0,
       level: 5,
@@ -132,6 +133,7 @@ const kernels = {
   "rc_circuit": {
     id: "rc_circuit",
     precise: V(((t) => ((-0.999653 * Math.exp(Math.max(-50, Math.min(50, (-t))))) + 1.002685)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.999653f * expf(fmaxf(-50.0f, fminf(50.0f, (-t))))) + 1.002685f);\n}", "import torch\n\ndef spear_fn(t):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.999653 * torch.exp(torch.clamp((-t), -50.0, 50.0))) + 1.002685)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgsBA2VudgNleHAAAQMCAQAHCQEFc3BlYXIAAQoxAS8ARC0ly0ko/e+/IACaRAAAAAAAAEnApUQAAAAAAABJQKQQAKJEQgkzbf8K8D+gCw=="),
+    fast: V(((t) => ((-0.022344405101896017 * ((2.042011 - (-1.411178 + t))) * ((2.042011 - (-1.411178 + t))) * ((2.042011 - (-1.411178 + t)))) + 0.9557404094113493)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.022344f * powf((2.042011f - (-1.411178f + t)), 3.0f)) + 0.95574f);\n}", "import torch\n\ndef spear_fn(t):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.022344 * ((2.042011 - (-1.411178 + t)) ** 3)) + 0.95574)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAAClwBWgBElBalpHPhlr9E+5P43AlWAEBE4lrtYS+U9r8gAKChRPuT+NwJVgBAROJa7WEvlPa/IACgoUT7k/jcCVYAQETiWu1hL5T2vyAAoKGioqJEjGU86WyV7j+gCw=="),
     meta: {
       metric: 0.00010966177677556906,
       level: 5,
@@ -144,6 +146,7 @@ const kernels = {
   "gaussian_kernel": {
     id: "gaussian_kernel",
     precise: V(((x) => Math.exp(Math.max(-50, Math.min(50, (-(0.5 * (x) * (x))))))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return expf(fmaxf(-50.0f, fminf(50.0f, (-(0.5f * powf(x, 2.0f))))));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return torch.exp(torch.clamp((-(0.5 * (x * x))), -50.0, 50.0))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgsBA2VudgNleHAAAQMCAQAHCQEFc3BlYXIAAQoqASgARAAAAAAAAOA/IAAgAKKimkQAAAAAAABJwKVEAAAAAAAASUCkEAAL"),
+    fast: V(((x) => ((-0.39194197324444907 * Math.abs(x)) + 1.0054822682182918)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.391942f * fabsf(x)) + 1.005482f);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.391942 * torch.abs(x)) + 1.005482)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAAChsBGQBEd+9AyZMV2b8gAJmiRJRJK5N0FvA/oAs="),
     meta: {
       metric: 0,
       level: 5,
@@ -182,6 +185,7 @@ const kernels = {
   "european_call": {
     id: "european_call",
     precise: V(((sigma) => ((38.63113321347928 * Math.exp(Math.max(-50, Math.min(50, Math.asin(Math.max(-1, Math.min(1, Math.tanh(sigma)))))))) + -38.50237204488785)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((38.631133f * expf(fmaxf(-50.0f, fminf(50.0f, asinf(fmaxf(-1.0f, fminf(1.0f, tanhf(sigma)))))))) + -38.502372f);\n}", "import torch\n\ndef spear_fn(sigma):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((38.631133 * torch.exp(torch.clamp(torch.asin(torch.clamp(torch.tanh(sigma), -1.0, 1.0)), -50.0, 50.0))) + -38.502372)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AiEDA2VudgNleHAAAQNlbnYEYXNpbgABA2VudgR0YW5oAAEDAgEABwkBBXNwZWFyAAMKSAFGAEQNqB/5yFBDQCAAEAJEAAAAAAAA8L+lRAAAAAAAAPA/pBABRAAAAAAAAEnApUQAAAAAAABJQKQQAKJE5psnuk1AQ8CgCw=="),
+    fast: V(((sigma) => ((47.94989936783262 * sigma) + -0.667061351071402)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((47.949899f * sigma) + -0.667061f);\n}", "import torch\n\ndef spear_fn(sigma):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((47.949899 * sigma) + -0.667061)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAAChoBGABEhapvTZb5R0AgAKJEM9/oC5FY5b+gCw=="),
     meta: {
       metric: 0.23308346247997982,
       level: 5,
@@ -397,6 +401,7 @@ const kernels = {
   "gauss_shader": {
     id: "gauss_shader",
     precise: V(((x) => Math.exp(Math.max(-50, Math.min(50, ((-(x) * (x)) * 0.5))))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return expf(fmaxf(-50.0f, fminf(50.0f, ((-powf(x, 2.0f)) * 0.5f))));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return torch.exp(torch.clamp(((-(x * x)) * 0.5), -50.0, 50.0))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgsBA2VudgNleHAAAQMCAQAHCQEFc3BlYXIAAQoqASgAIAAgAKKaRAAAAAAAAOA/okQAAAAAAABJwKVEAAAAAAAASUCkEAAL"),
+    fast: V(((x) => ((-0.5650875378652879 * Math.min(Math.abs(x), 1.924346)) + 1.1390316433065977)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.565088f * fminf(fabsf(x), 1.924346f)) + 1.139032f);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.565088 * torch.minimum(torch.abs(x), 1.924346)) + 1.139032)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACiUBIwBEO0bQdTIV4r8gAJlEwAMDCB/K/j+kokSNxpE+eTnyP6AL"),
     meta: {
       metric: 0,
       level: 5,
@@ -825,6 +830,7 @@ const kernels = {
   "asin_hard": {
     id: "asin_hard",
     precise: V(((x) => Math.asin(Math.max(-1, Math.min(1, x)))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return asinf(fmaxf(-1.0f, fminf(1.0f, x)));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return torch.asin(torch.clamp(x, -1.0, 1.0))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgwBA2VudgRhc2luAAEDAgEABwkBBXNwZWFyAAEKHAEaACAARAAAAAAAAPC/pUQAAAAAAADwP6QQAAs="),
+    fast: V(((x) => (1.14333278826324 * x)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return (1.143333f * x);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return (1.143333 * x)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAAChABDgBEzo9gUhdL8j8gAKIL"),
     meta: {
       metric: 0,
       level: 5,
@@ -912,6 +918,7 @@ const kernels = {
   "fast_exp_alu": {
     id: "fast_exp_alu",
     precise: V(((x) => Math.exp(Math.max(-50, Math.min(50, x)))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return expf(fmaxf(-50.0f, fminf(50.0f, x)));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return torch.exp(torch.clamp(x, -50.0, 50.0))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgsBA2VudgNleHAAAQMCAQAHCQEFc3BlYXIAAQocARoAIABEAAAAAAAAScClRAAAAAAAAElApBAACw=="),
+    fast: V(((x) => ((0.40874776650510986 * Math.max(Math.min(x, Math.abs(x)), -2.040087)) + 0.8434092288595822)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.408748f * fmaxf(fminf(x, fabsf(x)), -2.040087f)) + 0.843409f);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.408748 * torch.maximum(torch.minimum(x, torch.abs(x)), -2.040087)) + 0.843409)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACigBJgBEnfVcZOwo2j8gACAAmaREQfUPIhlSAMClokRoFuNZNf3qP6AL"),
     meta: {
       metric: 0,
       level: 5,
@@ -963,6 +970,7 @@ const kernels = {
   "fog_exp2": {
     id: "fog_exp2",
     precise: V(((x) => (1 - Math.exp(Math.max(-50, Math.min(50, (-((1.2 * x)) * ((1.2 * x)))))))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return (1.0f - expf(fmaxf(-50.0f, fminf(50.0f, (-powf((1.2f * x), 2.0f))))));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return (1 - torch.exp(torch.clamp((-((1.2 * x) * (1.2 * x))), -50.0, 50.0)))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AgsBA2VudgNleHAAAQMCAQAHCQEFc3BlYXIAAQo+ATwARAAAAAAAAPA/RDMzMzMzM/M/IACiRDMzMzMzM/M/IACioppEAAAAAAAAScClRAAAAAAAAElApBAAoQs="),
+    fast: V(((x) => ((-0.00011357876227029001 * Math.min(1e4, Math.max(-1e4, (14670.524298) / (((x * 3.863792)) < 1e-4 && ((x * 3.863792)) > -1e-4 ? (((x * 3.863792)) >= 0 ? 1e-4 : -1e-4) : ((x * 3.863792)))))) + 1.194773737257737)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.000114f * fminf(fmaxf((14670.524298f / copysignf(fmaxf(fabsf((x * 3.863792f)), 1.0e-4f), (x * 3.863792f))), -1.0e4f), 1.0e4f)) + 1.194774f);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.000114 * min(1e4, max(-1e4, (14670.524298) / (((x * 3.863792)) if abs(((x * 3.863792))) >= 1e-4 else (1e-4 if ((x * 3.863792)) >= 0 else -1e-4))))) + 1.194774)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACloBWABEiWsjRyTGHb9ErmUyHEOnzEAgAEQYX7THC+kOQKKZRC1DHOviNho/pSAARBhftMcL6Q5AoqajRAAAAAAAiMPApUQAAAAAAIjDQKSiRE9E+hDLHfM/oAs="),
     meta: {
       metric: 0,
       level: 5,
@@ -975,6 +983,7 @@ const kernels = {
   "back_ease_out": {
     id: "back_ease_out",
     precise: V(((x) => ((1 + (2.70158 * ((x - 1)) * ((x - 1)) * ((x - 1)))) + (1.70158 * ((x - 1)) * ((x - 1))))), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((1.0f + (2.70158f * powf((x - 1.0f), 3.0f))) + (1.70158f * powf((x - 1.0f), 2.0f)));\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((1 + (2.70158 * ((x - 1) ** 3))) + (1.70158 * ((x - 1) * (x - 1))))", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACmIBYABEAAAAAAAA8D9EsDic+dWcBUAgAEQAAAAAAADwP6EgAEQAAAAAAADwP6EgAEQAAAAAAADwP6GioqKgRGFxOPOrOfs/IABEAAAAAAAA8D+hIABEAAAAAAAA8D+hoqKgCw=="),
+    fast: V(((x) => ((-0.23530004949471284 * ((1.70158 * ((x - 1)) * ((x - 1)))) * ((1.70158 * ((x - 1)) * ((x - 1)))) * ((1.70158 * ((x - 1)) * ((x - 1))))) + 1.0574629811526335)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.2353f * powf((1.70158f * powf((x - 1.0f), 2.0f)), 3.0f)) + 1.057463f);\n}", "import torch\n\ndef spear_fn(x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.2353 * ((1.70158 * ((x - 1) * (x - 1))) ** 3)) + 1.057463)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACoQBAYEBAERA2qngTx7Ov0RhcTjzqzn7PyAARAAAAAAAAPA/oSAARAAAAAAAAPA/oaKiRGFxOPOrOfs/IABEAAAAAAAA8D+hIABEAAAAAAAA8D+hoqJEYXE486s5+z8gAEQAAAAAAADwP6EgAEQAAAAAAADwP6GioqKiokTmf4xNXuvwP6AL"),
     meta: {
       metric: 2.166286001446763e-32,
       level: 5,
@@ -1188,11 +1197,11 @@ const kernels = {
   },
   "slerp_weight": {
     id: "slerp_weight",
-    precise: V(((th, t) => ((0.4040828422778154 * (((Math.exp(Math.max(-50, Math.min(50, th))) - Math.asin(Math.max(-1, Math.min(1, t)))) + -3.241934) + ((-(th) * (th)) - th))) + 1.7349012809748094)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.404083f * (((expf(fmaxf(-50.0f, fminf(50.0f, th))) - asinf(fmaxf(-1.0f, fminf(1.0f, t)))) + -3.241934f) + ((-powf(th, 2.0f)) - th))) + 1.734901f);\n}", "import torch\n\ndef spear_fn(th, t):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.404083 * (((torch.exp(torch.clamp(th, -50.0, 50.0)) - torch.asin(torch.clamp(t, -1.0, 1.0))) + -3.241934) + ((-(th * th)) - th))) + 1.734901)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAIWAgNlbnYDZXhwAAEDZW52BGFzaW4AAQMCAQAHCQEFc3BlYXIAAgpdAVsARPFOHUh+3Nk/IABEAAAAAAAAScClRAAAAAAAAElApBAAIAFEAAAAAAAA8L+lRAAAAAAAAPA/pBABoUTfUs4Xe+8JwKAgACAAopogAKGgokR8NHnYJ8L7P6AL"),
+    precise: V(((t, th) => ((-0.8563036836646524 * (t - Math.min(1e4, Math.max(-1e4, (1.61832) / ((((-3.184828 + th) * -1.682066)) < 1e-4 && (((-3.184828 + th) * -1.682066)) > -1e-4 ? ((((-3.184828 + th) * -1.682066)) >= 0 ? 1e-4 : -1e-4) : (((-3.184828 + th) * -1.682066))))))) + 0.5742256037379309)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.856304f * (t - fminf(fmaxf((1.61832f / copysignf(fmaxf(fabsf(((-3.184828f + th) * -1.682066f)), 1.0e-4f), ((-3.184828f + th) * -1.682066f))), -1.0e4f), 1.0e4f))) + 0.574226f);\n}", "import torch\n\ndef spear_fn(t, th):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.856304 * (t - min(1e4, max(-1e4, (1.61832) / ((((-3.184828 + th) * -1.682066)) if abs((((-3.184828 + th) * -1.682066))) >= 1e-4 else (1e-4 if (((-3.184828 + th) * -1.682066)) >= 0 else -1e-4)))))) + 0.574226)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAApxAW8ARJ8WmfvWZuu/IABETWcng6Pk+T9EqRQ7God6CcAgAaBEpWq7Cb7p+r+imUQtQxzr4jYaP6VEqRQ7God6CcAgAaBEpWq7Cb7p+r+ipqNEAAAAAACIw8ClRAAAAAAAiMNApKGiRI+Rkl8OYOI/oAs="),
     meta: {
-      metric: 0.13103210855851932,
+      metric: 0.09764982836753454,
       level: 0,
-      formulaCost: 48,
+      formulaCost: null,
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
@@ -1602,25 +1611,26 @@ const kernels = {
   },
   "gini": {
     id: "gini",
-    precise: V(((x1, x2, x3) => ((0.04127627588717404 * (Math.min(Math.min(x1, x2), x3) + Math.min((1.5707963267948966 * Math.min(x2, x1)), Math.min(Math.min(x2, x3), 2.135435)))) + -0.4099498035710026)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.041276f * (fminf(fminf(x1, x2), x3) + fminf((1.5707963267948966f * fminf(x2, x1)), fminf(fminf(x2, x3), 2.135435f)))) + -0.40995f);\n}", "import torch\n\ndef spear_fn(x1, x2, x3):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.041276 * (torch.minimum(torch.minimum(x1, x2), x3) + torch.minimum((1.5707963267948966 * torch.minimum(x2, x1)), torch.minimum(torch.minimum(x2, x3), 2.135435)))) + -0.40995)", "AGFzbQEAAAABDQJgA3x8fAF8YAF8AXwDAgEABwkBBXNwZWFyAAAKQAE+AETZeRL+KSKlPyAAIAGkIAKkRBgtRFT7Ifk/IAEgAKSiIAEgAqREvt798V4VAUCkpKCiRH2z1RmePNq/oAs="),
+    precise: V(((x1, x3, x2) => ((0.028429087008389125 * (Math.min(x1, Math.min(x3, x2)) + Math.min(4.178669, Math.min(x1, Math.min(x3, x2))))) + -0.3676232305376636)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.028429f * (fminf(x1, fminf(x3, x2)) + fminf(4.178669f, fminf(x1, fminf(x3, x2))))) + -0.367623f);\n}", "import torch\n\ndef spear_fn(x1, x3, x2):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.028429 * (torch.minimum(x1, torch.minimum(x3, x2)) + torch.minimum(4.178669, torch.minimum(x1, torch.minimum(x3, x2))))) + -0.367623)", "AGFzbQEAAAABDQJgA3x8fAF8YAF8AXwDAgEABwkBBXNwZWFyAAAKMwExAEQrHtO7gxydPyAAIAEgAqSkRHE8nwH1thBAIAAgASACpKSkoKJEPy8aliOH17+gCw=="),
     meta: {
-      metric: 0.0024634459497762536,
+      metric: 0.002413421793693167,
       level: 0,
-      formulaCost: 10,
-      exactCost: null,
-      speedupVsExact: null,
+      formulaCost: 8,
+      exactCost: 15,
+      speedupVsExact: 1.875,
       vsIterative: null,
     },
   },
   "gae_advantage": {
     id: "gae_advantage",
-    precise: V(((delta, gi) => ((7.02698020414244 * ((delta * gi) * gi)) + -0.018167319463827648)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((7.02698f * ((delta * gi) * gi)) + -0.018167f);\n}", "import torch\n\ndef spear_fn(delta, gi):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((7.02698 * ((delta * gi) * gi)) + -0.018167)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAAogAR4ARIi52bKgGxxAIAAgAaIgAaKiRL3/zyt0mpK/oAs="),
+    precise: V(((gi, delta) => ((3.7917429832207556 * ((gi * (gi * (delta * gi))) + ((delta * gi) * gi))) + -0.0050459671886429365)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((3.791743f * ((gi * (gi * (delta * gi))) + ((delta * gi) * gi))) + -0.005046f);\n}", "import torch\n\ndef spear_fn(gi, delta):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((3.791743 * ((gi * (gi * (delta * gi))) + ((delta * gi) * gi))) + -0.005046)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAAosASoARDwqXlh9VQ5AIAAgACABIACioqIgASAAoiAAoqCiRBSg1IAUq3S/oAs="),
+    fast: V(((gi, delta) => ((7.02698020414244 * (gi * (delta * gi))) + -0.018167319463827648)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((7.02698f * (gi * (delta * gi))) + -0.018167f);\n}", "import torch\n\ndef spear_fn(gi, delta):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((7.02698 * (gi * (delta * gi))) + -0.018167)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAAogAR4ARIi52bKgGxxAIAAgASAAoqKiRL3/zyt0mpK/oAs="),
     meta: {
-      metric: 0.1426973216211892,
+      metric: 0.08031058135719006,
       level: 2,
-      formulaCost: 4,
-      exactCost: null,
-      speedupVsExact: null,
+      formulaCost: 8,
+      exactCost: 46,
+      speedupVsExact: 5.75,
       vsIterative: null,
     },
   },
@@ -1664,13 +1674,13 @@ const kernels = {
   },
   "montgomery_red": {
     id: "montgomery_red",
-    precise: V(((N) => ((-0.5490298467676068 * (1.306321 - N)) + -1.5841908036862333)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.54903f * (1.306321f - N)) + -1.584191f);\n}", "import torch\n\ndef spear_fn(N):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.54903 * (1.306321 - N)) + -1.584191)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACiQBIgBE5aGMCqeR4b9Ejj9R2bDm9D8gAKGiRB9Nx3TYWPm/oAs="),
+    precise: V(((N) => ((-1.5184006174742317 * (Math.max((N + -6.181231), -0.187207) * -0.3617341680710996)) + 1.0537823876449146)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-1.518401f * (fmaxf((N + -6.181231f), -0.187207f) * -0.361734f)) + 1.053782f);\n}", "import torch\n\ndef spear_fn(N):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-1.518401 * (torch.maximum((N + -6.181231), -0.187207) * -0.361734)) + 1.053782)", "AGFzbQEAAAABCwJgAXwBfGABfAF8AwIBAAcJAQVzcGVhcgAACjgBNgBE0XIkcl5L+L8gAETkFYielLkYwKBE5IdKI2b2x7+lRFKDbRGnJte/oqJEPZLA60rc8D+gCw=="),
     meta: {
-      metric: 1999.887913582961,
+      metric: 1999.8412134457963,
       level: 0,
-      formulaCost: 3,
-      exactCost: null,
-      speedupVsExact: null,
+      formulaCost: 5,
+      exactCost: 20,
+      speedupVsExact: 4,
       vsIterative: null,
     },
   },
@@ -1713,7 +1723,7 @@ const kernels = {
   "rounded_box_sdf": {
     id: "rounded_box_sdf",
     precise: V(((b, x) => ((0.3563321902863548 * (Math.cos(b) + ((Math.cos(b) + 0.356577) * (x) * (x)))) + -0.3595135986200981)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.356332f * (cosf(b) + ((cosf(b) + 0.356577f) * powf(x, 2.0f)))) + -0.359514f);\n}", "import torch\n\ndef spear_fn(b, x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.356332 * (torch.cos(b) + ((torch.cos(b) + 0.356577) * (x * x)))) + -0.359514)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAILAQNlbnYDY29zAAEDAgEABwkBBXNwZWFyAAEKMQEvAEQxr/KHJc7WPyAAEAAgABAAROVeYFYo0tY/oCABIAGioqCiRA+ZIlNFAte/oAs="),
-    fast: V(((b, x) => ((0.540272 * (Math.cos(b) * (x) * (x))) + -0.120305)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.540272f * (cosf(b) * powf(x, 2.0f))) + -0.120305f);\n}", "import torch\n\ndef spear_fn(b, x):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.540272 * (torch.cos(b) * (x * x))) + -0.120305)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAILAQNlbnYDY29zAAEDAgEABwkBBXNwZWFyAAEKIgEgAERxOV6B6EnhPyAAEAAgASABoqKiRHiXi/hOzL6/oAs="),
+    fast: V(((x, b) => ((2.335406391478352 * (Math.min(1e4, Math.max(-1e4, (x) / (((b + 1.804779)) < 1e-4 && ((b + 1.804779)) > -1e-4 ? (((b + 1.804779)) >= 0 ? 1e-4 : -1e-4) : ((b + 1.804779)))))) * (Math.min(1e4, Math.max(-1e4, (x) / (((b + 1.804779)) < 1e-4 && ((b + 1.804779)) > -1e-4 ? (((b + 1.804779)) >= 0 ? 1e-4 : -1e-4) : ((b + 1.804779))))))) + -0.1486696292285465)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((2.335406f * powf(fminf(fmaxf((x / copysignf(fmaxf(fabsf((b + 1.804779f)), 1.0e-4f), (b + 1.804779f))), -1.0e4f), 1.0e4f), 2.0f)) + -0.14867f);\n}", "import torch\n\ndef spear_fn(x, b):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((2.335406 * (min(1e4, max(-1e4, (x) / (((b + 1.804779)) if abs(((b + 1.804779))) >= 1e-4 else (1e-4 if ((b + 1.804779)) >= 0 else -1e-4)))) * min(1e4, max(-1e4, (x) / (((b + 1.804779)) if abs(((b + 1.804779))) >= 1e-4 else (1e-4 if ((b + 1.804779)) >= 0 else -1e-4)))))) + -0.14867)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAAqQAQGNAQBEsibSi+muAkAgACABRBAf2PFf4Pw/oJlELUMc6+I2Gj+lIAFEEB/Y8V/g/D+gpqNEAAAAAACIw8ClRAAAAAAAiMNApCAAIAFEEB/Y8V/g/D+gmUQtQxzr4jYaP6UgAUQQH9jxX+D8P6Cmo0QAAAAAAIjDwKVEAAAAAACIw0CkoqJEf/e4PZsHw7+gCw=="),
     meta: {
       metric: 0.012735772125816893,
       level: 2,
@@ -1738,13 +1748,14 @@ const kernels = {
   },
   "minp_renorm": {
     id: "minp_renorm",
-    precise: V(((q, p, pmin) => ((0.6953043042552167 * ((((q) * (q) - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.7016520792404438)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.695304f * (((powf(q, 2.0f) - (q - p)) - q) * ((pmin + 1.362994f) - p))) + 0.701652f);\n}", "import torch\n\ndef spear_fn(q, p, pmin):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.695304 * ((((q * q) - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652)", "AGFzbQEAAAABDQJgA3x8fAF8YAF8AXwDAgEABwkBBXNwZWFyAAAKNgE0AEQAavHP7j/mPyAAIACiIAAgAaGhIAChIAJEvk7qy9LO9T+gIAGhoqJEaUKwD+9z5j+gCw=="),
+    precise: V(((q, p) => ((-0.39277073400348855 * Math.min(1e4, Math.max(-1e4, (Math.max(0, ((3.410681 * q) - Math.abs(p)))) / (((q + p)) < 1e-4 && ((q + p)) > -1e-4 ? (((q + p)) >= 0 ? 1e-4 : -1e-4) : ((q + p)))))) + 0.9700121227244987)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((-0.392771f * fminf(fmaxf((fmaxf(0.0f, ((3.410681f * q) - fabsf(p))) / copysignf(fmaxf(fabsf((q + p)), 1.0e-4f), (q + p))), -1.0e4f), 1.0e4f)) + 0.970012f);\n}", "import torch\n\ndef spear_fn(q, p):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((-0.392771 * min(1e4, max(-1e4, (torch.relu(((3.410681 * q) - torch.abs(p)))) / (((q + p)) if abs(((q + p))) >= 1e-4 else (1e-4 if ((q + p)) >= 0 else -1e-4))))) + 0.970012)", "AGFzbQEAAAABDAJgAnx8AXxgAXwBfAMCAQAHCQEFc3BlYXIAAApdAVsARM28V9wnI9m/RGe1wB4TSQtAIACiIAGZoUQAAAAAAAAAAKUgACABoJlELUMc6+I2Gj+lIAAgAaCmo0QAAAAAAIjDwKVEAAAAAACIw0CkokSIaPrcVgrvP6AL"),
+    fast: V(((q, p, pmin) => ((0.6953043042552167 * ((((q) * (q) - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.7016520792404438)), "// Evolved by SPEAR — algebraic only, FP16 safe\n__device__ inline float spear_fn(const float x) {\n    return ((0.695304f * (((powf(q, 2.0f) - (q - p)) - q) * ((pmin + 1.362994f) - p))) + 0.701652f);\n}", "import torch\n\ndef spear_fn(q, p, pmin):\n    # Evolved by SPEAR — zero transcendental ops (exp/erf/tanh free)\n    return ((0.695304 * ((((q * q) - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652)", "AGFzbQEAAAABDQJgA3x8fAF8YAF8AXwDAgEABwkBBXNwZWFyAAAKNgE0AEQAavHP7j/mPyAAIACiIAAgAaGhIAChIAJEvk7qy9LO9T+gIAGhoqJEaUKwD+9z5j+gCw=="),
     meta: {
-      metric: 0.003288884856174334,
+      metric: 0.0031793308006470068,
       level: 2,
-      formulaCost: 9,
+      formulaCost: 11,
       exactCost: 11,
-      speedupVsExact: 1.2222222222222223,
+      speedupVsExact: 1,
       vsIterative: null,
     },
   },

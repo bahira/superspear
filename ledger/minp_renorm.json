@@ -2,18 +2,92 @@
   "taskId": "minp_renorm",
   "title": "Sampling · min-p renormalisé",
   "direction": "min",
-  "metric": 0.003288884856174334,
-  "holdout": 0.0035728214702054235,
+  "metric": 0.0031793308006470068,
+  "holdout": 0.0030647596758668883,
   "level": 2,
-  "formula": "((0.695304 * ((((q)² - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652)",
+  "formula": "((-0.392771 * (relu(((3.410681 * q) - |p|)) / (q + p))) + 0.970012)",
   "seed": 4242,
-  "iteration": 158,
+  "iteration": 47,
   "speed": {
-    "formulaCost": 9,
+    "formulaCost": 11,
     "exactCost": 11,
-    "speedup": 1.2222222222222223
+    "speedup": 1
   },
   "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -0.39277073400348855
+          },
+          {
+            "o": "pdiv",
+            "c": [
+              {
+                "o": "relu",
+                "c": [
+                  {
+                    "o": "sub",
+                    "c": [
+                      {
+                        "o": "mul",
+                        "c": [
+                          {
+                            "o": "const",
+                            "v": 3.410681
+                          },
+                          {
+                            "o": "var",
+                            "n": "q"
+                          }
+                        ]
+                      },
+                      {
+                        "o": "abs",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "p"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "add",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "q"
+                  },
+                  {
+                    "o": "var",
+                    "n": "p"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.9700121227244987
+      }
+    ]
+  },
+  "fast": {
+    "formula": "((0.695304 * ((((q)² - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652)",
+    "metric": 0.003288884856174334,
+    "level": 2,
+    "formulaCost": 9
+  },
+  "fastTree": {
     "o": "add",
     "c": [
       {

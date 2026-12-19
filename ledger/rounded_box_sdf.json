@@ -76,10 +76,10 @@
   },
   "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((0.540272 * (cos(b) * (x)²)) + -0.120305)",
-    "metric": 0.01692903700122604,
+    "formula": "((2.335406 * ((x / (b + 1.804779)))²) + -0.14867)",
+    "metric": 0.0215138087528166,
     "level": 2,
-    "formulaCost": 24
+    "formulaCost": 8
   },
   "fastTree": {
     "o": "add",
@@ -89,26 +89,30 @@
         "c": [
           {
             "o": "const",
-            "v": 0.540272
+            "v": 2.335406391478352
           },
           {
-            "o": "mul",
+            "o": "sq",
             "c": [
               {
-                "o": "cos",
-                "c": [
-                  {
-                    "o": "var",
-                    "n": "b"
-                  }
-                ]
-              },
-              {
-                "o": "sq",
+                "o": "pdiv",
                 "c": [
                   {
                     "o": "var",
                     "n": "x"
+                  },
+                  {
+                    "o": "add",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "b"
+                      },
+                      {
+                        "o": "const",
+                        "v": 1.804779
+                      }
+                    ]
                   }
                 ]
               }
@@ -118,7 +122,7 @@
       },
       {
         "o": "const",
-        "v": -0.120305
+        "v": -0.1486696292285465
       }
     ]
   }
