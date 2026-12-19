@@ -1,0 +1,54 @@
+{
+  "taskId": "gae_advantage",
+  "title": "RL · avantage GAE",
+  "direction": "min",
+  "metric": 0.1426973216211892,
+  "level": 2,
+  "formula": "((7.02698 * ((delta * gi) * gi)) + -0.018167)",
+  "seed": 7,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 4
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 7.02698020414244
+          },
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "delta"
+                  },
+                  {
+                    "o": "var",
+                    "n": "gi"
+                  }
+                ]
+              },
+              {
+                "o": "var",
+                "n": "gi"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.018167319463827648
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+}

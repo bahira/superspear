@@ -1,0 +1,141 @@
+{
+  "taskId": "cfg_rescale",
+  "title": "Diffusion · rescale CFG",
+  "direction": "min",
+  "metric": 3.8456969129524327e-32,
+  "holdout": 2.6500796034768364e-32,
+  "level": 5,
+  "formula": "(0.632471 * ((relu(xcfg) * (1.581099 / sqrt(|msf|))) * sqrt(|msc|)))",
+  "seed": 4242,
+  "iteration": 137,
+  "speed": {
+    "formulaCost": 12,
+    "exactCost": 7,
+    "speedup": 0.5833333333333334
+  },
+  "tree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "const",
+        "v": 0.6324714644687018
+      },
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "relu",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "xcfg"
+                  }
+                ]
+              },
+              {
+                "o": "pdiv",
+                "c": [
+                  {
+                    "o": "const",
+                    "v": 1.581099
+                  },
+                  {
+                    "o": "sqrt",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "msf"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "o": "sqrt",
+            "c": [
+              {
+                "o": "var",
+                "n": "msc"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "fast": {
+    "formula": "((0.638876 * ((relu(xcfg) * (2.587302 - sqrt(|msf|))) * sqrt(|msc|))) + 0.031476)",
+    "metric": 0.015611687087551347,
+    "level": 2,
+    "formulaCost": 10
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.638875870786762
+          },
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "relu",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "xcfg"
+                      }
+                    ]
+                  },
+                  {
+                    "o": "sub",
+                    "c": [
+                      {
+                        "o": "const",
+                        "v": 2.587302
+                      },
+                      {
+                        "o": "sqrt",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "msf"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "sqrt",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "msc"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.03147554242100654
+      }
+    ]
+  }
+}

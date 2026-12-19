@@ -28,6 +28,7 @@ import * as economics from "./domains/economics";
 import * as games from "./domains/games";
 import * as certified from "./domains/certified";
 import * as expanded from "./domains/expanded";
+import * as top50Rest from "./domains/top50-rest";
 export { taskOpProfile } from "./shared";
 
 /** Registre extensible: ajouter un domaine = un fichier + une ligne ici. */
@@ -35,7 +36,7 @@ const SOURCES = [
   llm, quantum, finance, graphics, physics, rendering, audio,
   diffusion, rl, moe, quantization, serving, nlpText, stats, dsp, robotics,
   geo, crypto, biology, chemistry, astronomy, weather, energy, music, ui,
-  economics, games, certified, expanded,
+  economics, games, certified, expanded, top50Rest,
 ];
 
 export function buildTasks(): TaskDef[] {

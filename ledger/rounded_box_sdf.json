@@ -1,0 +1,68 @@
+{
+  "taskId": "rounded_box_sdf",
+  "title": "Graphique · SDF boîte arrondie",
+  "direction": "min",
+  "metric": 0.025164849092381217,
+  "level": 0,
+  "formula": "((-0.657952 * (b - ((0.516275 * (x)²) + -0.125604))) + 0.505086)",
+  "seed": 4,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 6
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -0.6579520488889383
+          },
+          {
+            "o": "sub",
+            "c": [
+              {
+                "o": "var",
+                "n": "b"
+              },
+              {
+                "o": "add",
+                "c": [
+                  {
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "const",
+                        "v": 0.516275
+                      },
+                      {
+                        "o": "sq",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "o": "const",
+                    "v": -0.125604
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.5050862062737836
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+}

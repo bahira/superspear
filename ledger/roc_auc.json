@@ -1,0 +1,47 @@
+{
+  "taskId": "roc_auc",
+  "title": "Stats · ROC AUC (trapèzes)",
+  "direction": "min",
+  "metric": 0,
+  "holdout": 0,
+  "level": 5,
+  "formula": "((0.5 * (t1 - f1)) + 0.5)",
+  "seed": 4242,
+  "iteration": 163,
+  "speed": {
+    "formulaCost": 3,
+    "exactCost": 8,
+    "speedup": 2.6666666666666665
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.5
+          },
+          {
+            "o": "sub",
+            "c": [
+              {
+                "o": "var",
+                "n": "t1"
+              },
+              {
+                "o": "var",
+                "n": "f1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.5
+      }
+    ]
+  }
+}

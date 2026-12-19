@@ -1,0 +1,45 @@
+{
+  "taskId": "edit_distance",
+  "title": "Texte · distance de Levenshtein",
+  "direction": "min",
+  "metric": 0.5672428389373503,
+  "level": 0,
+  "formula": "((0.236451 * max(b1, a1)) + 1.450697)",
+  "seed": 8,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 3
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.23645148091915325
+          },
+          {
+            "o": "max",
+            "c": [
+              {
+                "o": "var",
+                "n": "b1"
+              },
+              {
+                "o": "var",
+                "n": "a1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.4506968050827538
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+}

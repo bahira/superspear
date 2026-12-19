@@ -2,102 +2,70 @@
   "taskId": "wind_power_mw",
   "title": "Énergie · puissance éolienne (MW)",
   "direction": "min",
-  "metric": 0.000006490554353181643,
-  "holdout": 0.000007727986645216132,
-  "level": 2,
-  "formula": "((0.000002 * (((v * r) * ((cp + -0.000063) * v)) * (-1.402437 + (r * v)))) + 0.003613)",
-  "seed": 4242,
-  "iteration": 256,
+  "metric": 8.81921273438791e-28,
+  "level": 5,
+  "formula": "(0.000002 * ((r)² * ((v)² * (v * cp))))",
+  "seed": 4,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 6
+  },
   "tree": {
-    "o": "add",
+    "o": "mul",
     "c": [
+      {
+        "o": "const",
+        "v": 0.0000019242255003237427
+      },
       {
         "o": "mul",
         "c": [
           {
-            "o": "const",
-            "v": 0.0000019267056898576614
+            "o": "sq",
+            "c": [
+              {
+                "o": "var",
+                "n": "r"
+              }
+            ]
           },
           {
             "o": "mul",
             "c": [
               {
-                "o": "mul",
+                "o": "sq",
                 "c": [
                   {
-                    "o": "mul",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "v"
-                      },
-                      {
-                        "o": "var",
-                        "n": "r"
-                      }
-                    ]
-                  },
-                  {
-                    "o": "mul",
-                    "c": [
-                      {
-                        "o": "add",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "cp"
-                          },
-                          {
-                            "o": "const",
-                            "v": -0.000063
-                          }
-                        ]
-                      },
-                      {
-                        "o": "var",
-                        "n": "v"
-                      }
-                    ]
+                    "o": "var",
+                    "n": "v"
                   }
                 ]
               },
               {
-                "o": "add",
+                "o": "mul",
                 "c": [
                   {
-                    "o": "const",
-                    "v": -1.402437
+                    "o": "var",
+                    "n": "v"
                   },
                   {
-                    "o": "mul",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "r"
-                      },
-                      {
-                        "o": "var",
-                        "n": "v"
-                      }
-                    ]
+                    "o": "var",
+                    "n": "cp"
                   }
                 ]
               }
             ]
           }
         ]
-      },
-      {
-        "o": "const",
-        "v": 0.003612500622932657
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((0.000013 * ((v * (v * r)) * (r + v))) + -1.015919)",
-    "metric": 4.509230308426691,
+    "formula": "((0.000043 * (cp * ((r * v))²)) + -0.94429)",
+    "metric": 1.8853865363890363,
     "level": 2,
-    "formulaCost": 6
+    "formulaCost": 5
   },
   "fastTree": {
     "o": "add",
@@ -107,43 +75,30 @@
         "c": [
           {
             "o": "const",
-            "v": 0.000012879678691878236
+            "v": 0.000043
           },
           {
             "o": "mul",
             "c": [
               {
-                "o": "mul",
+                "o": "var",
+                "n": "cp"
+              },
+              {
+                "o": "sq",
                 "c": [
-                  {
-                    "o": "var",
-                    "n": "v"
-                  },
                   {
                     "o": "mul",
                     "c": [
                       {
                         "o": "var",
-                        "n": "v"
+                        "n": "r"
                       },
                       {
                         "o": "var",
-                        "n": "r"
+                        "n": "v"
                       }
                     ]
-                  }
-                ]
-              },
-              {
-                "o": "add",
-                "c": [
-                  {
-                    "o": "var",
-                    "n": "r"
-                  },
-                  {
-                    "o": "var",
-                    "n": "v"
                   }
                 ]
               }
@@ -153,7 +108,7 @@
       },
       {
         "o": "const",
-        "v": -1.0159193191024656
+        "v": -0.94429
       }
     ]
   }

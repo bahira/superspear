@@ -1,0 +1,83 @@
+{
+  "taskId": "gini",
+  "title": "Économie · coefficient de Gini",
+  "direction": "min",
+  "metric": 0.002524406610166202,
+  "holdout": 0.0024267608790192598,
+  "level": 0,
+  "formula": "((0.050393 * min(min(min(min(x1, x3), x2), x1), min(5.940216, x2))) + -0.353539)",
+  "seed": 4242,
+  "iteration": 132,
+  "speed": {
+    "formulaCost": 7,
+    "exactCost": 15,
+    "speedup": 2.142857142857143
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.050392574640093925
+          },
+          {
+            "o": "min",
+            "c": [
+              {
+                "o": "min",
+                "c": [
+                  {
+                    "o": "min",
+                    "c": [
+                      {
+                        "o": "min",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "x1"
+                          },
+                          {
+                            "o": "var",
+                            "n": "x3"
+                          }
+                        ]
+                      },
+                      {
+                        "o": "var",
+                        "n": "x2"
+                      }
+                    ]
+                  },
+                  {
+                    "o": "var",
+                    "n": "x1"
+                  }
+                ]
+              },
+              {
+                "o": "min",
+                "c": [
+                  {
+                    "o": "const",
+                    "v": 5.940216
+                  },
+                  {
+                    "o": "var",
+                    "n": "x2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.35353933355744543
+      }
+    ]
+  }
+}

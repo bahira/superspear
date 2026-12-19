@@ -2,16 +2,13 @@
   "taskId": "elo_expectation",
   "title": "Jeux · espérance Elo",
   "direction": "min",
-  "metric": 0.0002915827882040004,
-  "holdout": 0.00028778160300891854,
+  "metric": 0.00022895708496826204,
   "level": 2,
-  "formula": "((-0.001055 * (((15.284419 * asin(x)) + (x + asin(x))) + (1.797156 * asin(x)))) + 0.5)",
-  "seed": 4242,
-  "iteration": 135,
+  "formula": "((-0.000038 * ((x + (0.2 * (x)³)) / (1.677549 + (0.006074 * (x)²)))) + 0.5)",
+  "seed": 2,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 67,
-    "exactCost": 23,
-    "speedup": 0.34328358208955223
+    "formulaCost": 13
   },
   "tree": {
     "o": "add",
@@ -21,41 +18,27 @@
         "c": [
           {
             "o": "const",
-            "v": -0.001055
+            "v": -0.00003838100217203272
           },
           {
-            "o": "add",
+            "o": "pdiv",
             "c": [
               {
                 "o": "add",
                 "c": [
                   {
+                    "o": "var",
+                    "n": "x"
+                  },
+                  {
                     "o": "mul",
                     "c": [
                       {
                         "o": "const",
-                        "v": 15.284419
+                        "v": 0.2
                       },
                       {
-                        "o": "asin",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "x"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "o": "add",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "x"
-                      },
-                      {
-                        "o": "asin",
+                        "o": "cube",
                         "c": [
                           {
                             "o": "var",
@@ -68,18 +51,27 @@
                 ]
               },
               {
-                "o": "mul",
+                "o": "add",
                 "c": [
                   {
                     "o": "const",
-                    "v": 1.797156
+                    "v": 1.677549
                   },
                   {
-                    "o": "asin",
+                    "o": "mul",
                     "c": [
                       {
-                        "o": "var",
-                        "n": "x"
+                        "o": "const",
+                        "v": 0.006074
+                      },
+                      {
+                        "o": "sq",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
                       }
                     ]
                   }
@@ -91,13 +83,14 @@
       },
       {
         "o": "const",
-        "v": 0.5
+        "v": 0.5000000000000001
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
     "formula": "((-0.001159 * x) + 0.5)",
-    "metric": 0.0005669055906883332,
+    "metric": 0.0005669056545606332,
     "level": 2,
     "formulaCost": 2
   },
@@ -109,7 +102,7 @@
         "c": [
           {
             "o": "const",
-            "v": -0.0011590345200308283
+            "v": -0.001159
           },
           {
             "o": "var",

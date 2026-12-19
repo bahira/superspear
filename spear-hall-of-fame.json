@@ -1528,24 +1528,12 @@
     "title": "Déflexion de Kerr · lentille gravitationnelle",
     "direction": "min",
     "metric": 1.7036779187577078e-23,
-    "holdout": 1.5743727298205226e-23,
     "level": 2,
     "formula": "((4 / b) + ((11.780972450961723 / (b)²) + (42.666666666666664 / (b)³)))",
-    "seed": 424242,
-    "iteration": 7,
+    "seed": 3,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 17,
-      "exactCost": 17,
-      "speedup": 1,
-      "costProfile": "cpu-transcendental-20",
-      "measured": {
-        "measuredSpeedup": 1.0148,
-        "nsFormula": 24.3858,
-        "nsExact": 24.7473,
-        "agreement": 1.0148,
-        "resolvable": false,
-        "harness": "gcc -O2 · scalar x86-64 · median of 9×40 passes"
-      }
+      "formulaCost": 17
     },
     "tree": {
       "o": "add",
@@ -1606,9 +1594,10 @@
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((27.235821 * ((1.170704 / b))²) + 0.119199)",
-      "metric": 0.0014679448665524792,
+      "formula": "((22.760185 * ((1.280647 / b))²) + 0.119199)",
+      "metric": 0.0014679448667461036,
       "level": 2,
       "formulaCost": 7
     },
@@ -1620,7 +1609,7 @@
           "c": [
             {
               "o": "const",
-              "v": 27.235820512914692
+              "v": 22.760185
             },
             {
               "o": "sq",
@@ -1630,7 +1619,7 @@
                   "c": [
                     {
                       "o": "const",
-                      "v": 1.170704
+                      "v": 1.280647
                     },
                     {
                       "o": "var",
@@ -1644,7 +1633,7 @@
         },
         {
           "o": "const",
-          "v": 0.1191985558293386
+          "v": 0.119199
         }
       ]
     }
@@ -2317,24 +2306,12 @@
     "title": "Déflexion Kerr avec spin (Lense-Thirring)",
     "direction": "min",
     "metric": 3.354125112578511e-15,
-    "holdout": 3.32420451971408e-15,
     "level": 2,
     "formula": "(((4 / b) + (((4 * s) - 2.70566) / (b)²)) / (1 - (3.62166 / b)))",
-    "seed": 260906,
-    "iteration": 7,
+    "seed": 1,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 21,
-      "exactCost": 21,
-      "speedup": 1,
-      "measured": {
-        "measuredSpeedup": 1.0107,
-        "nsFormula": 28.894,
-        "nsExact": 29.2043,
-        "agreement": 1.0107,
-        "resolvable": false,
-        "harness": "gcc -O2 · scalar x86-64 · median of 9×40 passes"
-      },
-      "costProfile": "cpu-transcendental-20"
+      "formulaCost": 21
     },
     "tree": {
       "o": "pdiv",
@@ -2417,12 +2394,12 @@
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((-3.966349 * (b / ((b - s) * (3.108967 - b)))) + 0.000662)",
-      "metric": 2.596266384948514e-8,
+      "formula": "((7.317093 * (0.760474 / b)) + -0.035645)",
+      "metric": 0.00013238745493668758,
       "level": 2,
-      "formulaCost": 9,
-      "seed": 920404
+      "formulaCost": 6
     },
     "fastTree": {
       "o": "add",
@@ -2432,45 +2409,18 @@
           "c": [
             {
               "o": "const",
-              "v": -3.9663491630713974
+              "v": 7.317093
             },
             {
               "o": "pdiv",
               "c": [
                 {
-                  "o": "var",
-                  "n": "b"
+                  "o": "const",
+                  "v": 0.760474
                 },
                 {
-                  "o": "mul",
-                  "c": [
-                    {
-                      "o": "sub",
-                      "c": [
-                        {
-                          "o": "var",
-                          "n": "b"
-                        },
-                        {
-                          "o": "var",
-                          "n": "s"
-                        }
-                      ]
-                    },
-                    {
-                      "o": "sub",
-                      "c": [
-                        {
-                          "o": "const",
-                          "v": 3.108967
-                        },
-                        {
-                          "o": "var",
-                          "n": "b"
-                        }
-                      ]
-                    }
-                  ]
+                  "o": "var",
+                  "n": "b"
                 }
               ]
             }
@@ -2478,7 +2428,7 @@
         },
         {
           "o": "const",
-          "v": 0.0006619271210975579
+          "v": -0.035645
         }
       ]
     }
@@ -2488,11 +2438,13 @@
     "title": "Contrôle hybride pendule inversé",
     "direction": "min",
     "metric": 4.790337801365642e-7,
-    "holdout": 9.609859851677126e-7,
     "level": 2,
     "formula": "((1.000001 * ((0.999982 * max(-2, min(2, (((1 - (1 / (1 + exp((-(10.181818181818182 * (cos(th) - 0.7))))))) * (-4.33 * (d * (((0.5 * (d)²) + ((6 * (1 - cos(th))) - 12)) * cos(th))))) + ((1 / (1 + exp((-(10.181818181818182 * (cos(th) - 0.7)))))) * (-((1.72 * sin(th)) + (8.04 * d)))))))) + 0.000009)) + 0.000013)",
-    "seed": 424242,
-    "iteration": 7,
+    "seed": 1,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 179
+    },
     "tree": {
       "o": "add",
       "c": [
@@ -2813,18 +2765,12 @@
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((1.000629 * max(-1.997, min(2, (((1.004 - (1.009 / (0.999 + exp((-(9.998909 * (cos(th) - 0.7))))))) * (-4.305 * (d * (((0.5 * (d)²) + ((6.006 * (1 - cos(th))) - 12.01)) * cos(th))))) + ((0.999 / (1 + exp((-(10.142857142857142 * (cos(th) - 0.7)))))) * (-((1.73 * sin(th)) + (8.02 * d)))))))) + -0.001431)",
-      "metric": 0.000010254197461841898,
+      "formula": "((0.978713 * max(-2, min(2, (((1 - (1 / (1 + exp((-(10.18 * (cos(th) - 0.7))))))) * (-4.33 * (d * (((0.5 * (d)²) + ((6.250975 * (1 - cos(th))) - 12)) * cos(th))))) + ((1 / (1 + exp((-(10.18 * (cos(th) - 0.7)))))) * (-((1.72 * sin(th)) + (8.04 * d)))))))) + -0.008995)",
+      "metric": 0.128361511451788,
       "level": 2,
-      "formulaCost": 177,
-      "measured": {
-        "measuredSpeedup": 1.0066,
-        "nsChampion": 41.9489,
-        "nsFast": 41.6743,
-        "resolvable": true,
-        "harness": "gcc -O2 · scalar x86-64 · median of 9×40 passes"
-      }
+      "formulaCost": 177
     },
     "fastTree": {
       "o": "add",
@@ -2834,21 +2780,21 @@
           "c": [
             {
               "o": "const",
-              "v": 1.000629
+              "v": 0.978713
             },
             {
               "o": "max",
               "c": [
                 {
                   "o": "const",
-                  "v": -1.997
+                  "v": -2
                 },
                 {
                   "o": "min",
                   "c": [
                     {
                       "o": "const",
-                      "v": 2.0000000000000004
+                      "v": 2
                     },
                     {
                       "o": "add",
@@ -2861,21 +2807,21 @@
                               "c": [
                                 {
                                   "o": "const",
-                                  "v": 1.004
+                                  "v": 1
                                 },
                                 {
                                   "o": "pdiv",
                                   "c": [
                                     {
                                       "o": "const",
-                                      "v": 1.009
+                                      "v": 1
                                     },
                                     {
                                       "o": "add",
                                       "c": [
                                         {
                                           "o": "const",
-                                          "v": 0.999
+                                          "v": 1
                                         },
                                         {
                                           "o": "exp",
@@ -2888,7 +2834,7 @@
                                                   "c": [
                                                     {
                                                       "o": "const",
-                                                      "v": 9.998909
+                                                      "v": 10.18
                                                     },
                                                     {
                                                       "o": "sub",
@@ -2925,7 +2871,7 @@
                               "c": [
                                 {
                                   "o": "const",
-                                  "v": -4.305
+                                  "v": -4.33
                                 },
                                 {
                                   "o": "mul",
@@ -2966,7 +2912,7 @@
                                                   "c": [
                                                     {
                                                       "o": "const",
-                                                      "v": 6.006
+                                                      "v": 6.250975
                                                     },
                                                     {
                                                       "o": "sub",
@@ -2990,7 +2936,7 @@
                                                 },
                                                 {
                                                   "o": "const",
-                                                  "v": 12.01
+                                                  "v": 12
                                                 }
                                               ]
                                             }
@@ -3021,7 +2967,7 @@
                               "c": [
                                 {
                                   "o": "const",
-                                  "v": 0.999
+                                  "v": 1
                                 },
                                 {
                                   "o": "add",
@@ -3041,7 +2987,7 @@
                                               "c": [
                                                 {
                                                   "o": "const",
-                                                  "v": 10.142857142857142
+                                                  "v": 10.18
                                                 },
                                                 {
                                                   "o": "sub",
@@ -3082,7 +3028,7 @@
                                       "c": [
                                         {
                                           "o": "const",
-                                          "v": 1.73
+                                          "v": 1.72
                                         },
                                         {
                                           "o": "sin",
@@ -3100,7 +3046,7 @@
                                       "c": [
                                         {
                                           "o": "const",
-                                          "v": 8.02
+                                          "v": 8.04
                                         },
                                         {
                                           "o": "var",
@@ -3124,7 +3070,7 @@
         },
         {
           "o": "const",
-          "v": -0.001431
+          "v": -0.008995
         }
       ]
     }
@@ -18348,16 +18294,12 @@
     "title": "Loschmidt echo rate TFIM (DQPT)",
     "direction": "min",
     "metric": 2.35598126531155e-11,
-    "holdout": 1.7154903426993986e-11,
     "level": 2,
     "formula": "((0.999994 * (-log(max(((cos((1.551735 * t)))² + (0.007908 * (sin((1.551735 * t)))²)), 1e-30)))) + 0.000003)",
-    "seed": 918273,
-    "iteration": 25,
+    "seed": 1,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 69,
-      "exactCost": 18,
-      "speedup": 0.2608695652173913,
-      "costProfile": "cpu-transcendental-20"
+      "formulaCost": 69
     },
     "tree": {
       "o": "add",
@@ -18447,105 +18389,19 @@
         }
       ]
     },
-    "fast": {
-      "formula": "((3.270734 * (min(cos((t * 3.130638)), 3.047207) * min(-0.185459, cos((t * 3.047207))))) + 0.594297)",
-      "metric": 0.052925894381018135,
-      "level": 2,
-      "formulaCost": 47
-    },
-    "fastTree": {
-      "o": "add",
-      "c": [
-        {
-          "o": "mul",
-          "c": [
-            {
-              "o": "const",
-              "v": 3.2707335278466636
-            },
-            {
-              "o": "mul",
-              "c": [
-                {
-                  "o": "min",
-                  "c": [
-                    {
-                      "o": "cos",
-                      "c": [
-                        {
-                          "o": "mul",
-                          "c": [
-                            {
-                              "o": "var",
-                              "n": "t"
-                            },
-                            {
-                              "o": "const",
-                              "v": 3.130638
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "o": "const",
-                      "v": 3.047207
-                    }
-                  ]
-                },
-                {
-                  "o": "min",
-                  "c": [
-                    {
-                      "o": "const",
-                      "v": -0.185459
-                    },
-                    {
-                      "o": "cos",
-                      "c": [
-                        {
-                          "o": "mul",
-                          "c": [
-                            {
-                              "o": "var",
-                              "n": "t"
-                            },
-                            {
-                              "o": "const",
-                              "v": 3.047207
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "o": "const",
-          "v": 0.5942965371145621
-        }
-      ]
-    }
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "bessel_i0e": {
     "taskId": "bessel_i0e",
     "title": "Bessel I₀e modifiée (fenêtres KBD · diffusion)",
     "direction": "min",
     "metric": 0.0000021628512296161852,
-    "holdout": 7.104437524192948e-7,
     "level": 2,
     "formula": "((1.000909 * ((1.003195 * (((((0.999 + (0.25 * (x)²)) + (0.015625 * ((x)²)²)) * exp((-x))) * min(1, max(0, (100 * (3 - x))))) + (((0.398942 / sqrt(|x|)) * ((1 + (0.125 * (1 / x))) + (0.070313 * ((1 / x))²))) * (1 - min(1, max(0, (100 * (3 - x)))))))) + -0.000112)) + -0.000083)",
-    "seed": 20260926,
-    "iteration": 400,
+    "seed": 1,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 65,
-      "exactCost": 24,
-      "speedup": 0.36923076923076925,
-      "costProfile": "cpu-transcendental-20"
+      "formulaCost": 65
     },
     "tree": {
       "o": "add",
@@ -18847,11 +18703,12 @@
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((-0.958071 * (x / (0.798713 + |x|))) + 1.007076)",
-      "metric": 0.00003054886219191836,
+      "formula": "((1.015577 * ((-0.885048 * (x / (0.96 + |x|))) + 0.929047)) + -0.000575)",
+      "metric": 0.00006061675090649008,
       "level": 2,
-      "formulaCost": 8
+      "formulaCost": 10
     },
     "fastTree": {
       "o": "add",
@@ -18861,32 +18718,50 @@
           "c": [
             {
               "o": "const",
-              "v": -0.9580714891298087
+              "v": 1.015577
             },
             {
-              "o": "pdiv",
+              "o": "add",
               "c": [
                 {
-                  "o": "var",
-                  "n": "x"
-                },
-                {
-                  "o": "add",
+                  "o": "mul",
                   "c": [
                     {
                       "o": "const",
-                      "v": 0.798713
+                      "v": -0.885048
                     },
                     {
-                      "o": "abs",
+                      "o": "pdiv",
                       "c": [
                         {
                           "o": "var",
                           "n": "x"
+                        },
+                        {
+                          "o": "add",
+                          "c": [
+                            {
+                              "o": "const",
+                              "v": 0.96
+                            },
+                            {
+                              "o": "abs",
+                              "c": [
+                                {
+                                  "o": "var",
+                                  "n": "x"
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     }
                   ]
+                },
+                {
+                  "o": "const",
+                  "v": 0.929047
                 }
               ]
             }
@@ -18894,7 +18769,7 @@
         },
         {
           "o": "const",
-          "v": 1.00707591962074
+          "v": -0.000575
         }
       ]
     }
@@ -19621,17 +19496,13 @@
     "taskId": "kepler_solver",
     "title": "Solveur de Kepler O(1) (mécanique orbitale)",
     "direction": "min",
-    "metric": 6.02895734612664e-11,
-    "holdout": 7.654199283785913e-11,
+    "metric": 5.444954462787417e-12,
     "level": 2,
-    "formula": "(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))) - (((2 * ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))) - (e * sin(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))))))))) - M)) * (1 - (e * cos(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * M) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * M) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))))))) / (((2 * (1 - (e * cos(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * M) * (1 + (e * cos(M))))))))))))))) * (1 - (e * cos(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))))))) - (((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))) - (e * sin(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))))))))) - M) * (e * sin(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))))))))))))",
-    "seed": 20260917,
-    "iteration": 8,
+    "formula": "(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))) - (((2 * ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))) - (e * sin(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))))))))) - M)) * (1 - (e * cos(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))))))) / (((2 * (1 - (e * cos(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * M) * (1 + (e * cos(M))))))))))))))) * (1 - (e * cos(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))))))) - (((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M))))))))))) - (e * sin(((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))))))))) - M) * (e * sin(((M + ((e * M) * (1 + (e * cos(M))))) - (((2 * (((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))) - M)) * (1 - (e * cos((M + ((e * M) * (1 + (e * cos(M))))))))) / (((2 * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) * (1 - (e * cos((M + ((e * sin(M)) * (1 + (e * cos(M))))))))) - ((((M + ((e * sin(M)) * (1 + (e * cos(M))))) - (e * sin((M + ((e * sin(M)) * (1.169615 + (e * cos(M)))))))) - M) * (e * sin((M + ((e * sin(M)) * (1 + (e * cos(M)))))))))))))))))",
+    "seed": 2,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 5025,
-      "exactCost": 32,
-      "speedup": 0.006368159203980099,
-      "costProfile": "cpu-transcendental-20"
+      "formulaCost": 5025
     },
     "tree": {
       "o": "sub",
@@ -19954,7 +19825,7 @@
                           "c": [
                             {
                               "o": "const",
-                              "v": 2.0000000000000004
+                              "v": 2
                             },
                             {
                               "o": "sub",
@@ -20365,7 +20236,7 @@
                   "c": [
                     {
                       "o": "const",
-                      "v": 2.0000000000000004
+                      "v": 2
                     },
                     {
                       "o": "sub",
@@ -20446,7 +20317,7 @@
                                           "c": [
                                             {
                                               "o": "const",
-                                              "v": 2.0000000000000004
+                                              "v": 2
                                             },
                                             {
                                               "o": "sub",
@@ -21174,7 +21045,7 @@
                                                   "c": [
                                                     {
                                                       "o": "const",
-                                                      "v": 2.0000000000000004
+                                                      "v": 2
                                                     },
                                                     {
                                                       "o": "sub",
@@ -21923,7 +21794,7 @@
                                           "c": [
                                             {
                                               "o": "const",
-                                              "v": 2.0000000000000004
+                                              "v": 2
                                             },
                                             {
                                               "o": "sub",
@@ -22168,7 +22039,7 @@
                                               "c": [
                                                 {
                                                   "o": "const",
-                                                  "v": 2.0000000000000004
+                                                  "v": 2
                                                 },
                                                 {
                                                   "o": "sub",
@@ -22205,8 +22076,13 @@
                                                                           "n": "e"
                                                                         },
                                                                         {
-                                                                          "o": "var",
-                                                                          "n": "M"
+                                                                          "o": "sin",
+                                                                          "c": [
+                                                                            {
+                                                                              "o": "var",
+                                                                              "n": "M"
+                                                                            }
+                                                                          ]
                                                                         }
                                                                       ]
                                                                     },
@@ -22360,8 +22236,13 @@
                                                                   "n": "e"
                                                                 },
                                                                 {
-                                                                  "o": "var",
-                                                                  "n": "M"
+                                                                  "o": "sin",
+                                                                  "c": [
+                                                                    {
+                                                                      "o": "var",
+                                                                      "n": "M"
+                                                                    }
+                                                                  ]
                                                                 }
                                                               ]
                                                             },
@@ -22577,7 +22458,7 @@
                       "c": [
                         {
                           "o": "const",
-                          "v": 2.0000000000000004
+                          "v": 2
                         },
                         {
                           "o": "sub",
@@ -22669,7 +22550,7 @@
                                                   "c": [
                                                     {
                                                       "o": "const",
-                                                      "v": 2.0000000000000004
+                                                      "v": 2
                                                     },
                                                     {
                                                       "o": "sub",
@@ -22914,7 +22795,7 @@
                                                       "c": [
                                                         {
                                                           "o": "const",
-                                                          "v": 2.0000000000000004
+                                                          "v": 2
                                                         },
                                                         {
                                                           "o": "sub",
@@ -23407,7 +23288,7 @@
                                               "c": [
                                                 {
                                                   "o": "const",
-                                                  "v": 2.0000000000000004
+                                                  "v": 2
                                                 },
                                                 {
                                                   "o": "sub",
@@ -23652,7 +23533,7 @@
                                                   "c": [
                                                     {
                                                       "o": "const",
-                                                      "v": 2.0000000000000004
+                                                      "v": 2
                                                     },
                                                     {
                                                       "o": "sub",
@@ -24142,7 +24023,7 @@
                                           "c": [
                                             {
                                               "o": "const",
-                                              "v": 2.0000000000000004
+                                              "v": 2
                                             },
                                             {
                                               "o": "sub",
@@ -24387,7 +24268,7 @@
                                               "c": [
                                                 {
                                                   "o": "const",
-                                                  "v": 2.0000000000000004
+                                                  "v": 2
                                                 },
                                                 {
                                                   "o": "sub",
@@ -24870,7 +24751,7 @@
                                                   "c": [
                                                     {
                                                       "o": "const",
-                                                      "v": 2.0000000000000004
+                                                      "v": 2
                                                     },
                                                     {
                                                       "o": "sub",
@@ -25115,7 +24996,7 @@
                                                       "c": [
                                                         {
                                                           "o": "const",
-                                                          "v": 2.0000000000000004
+                                                          "v": 2
                                                         },
                                                         {
                                                           "o": "sub",
@@ -25558,13 +25439,8 @@
                                               "n": "e"
                                             },
                                             {
-                                              "o": "sin",
-                                              "c": [
-                                                {
-                                                  "o": "var",
-                                                  "n": "M"
-                                                }
-                                              ]
+                                              "o": "var",
+                                              "n": "M"
                                             }
                                           ]
                                         },
@@ -25610,7 +25486,7 @@
                                           "c": [
                                             {
                                               "o": "const",
-                                              "v": 2.0000000000000004
+                                              "v": 2
                                             },
                                             {
                                               "o": "sub",
@@ -25795,13 +25671,8 @@
                                                                   "n": "e"
                                                                 },
                                                                 {
-                                                                  "o": "sin",
-                                                                  "c": [
-                                                                    {
-                                                                      "o": "var",
-                                                                      "n": "M"
-                                                                    }
-                                                                  ]
+                                                                  "o": "var",
+                                                                  "n": "M"
                                                                 }
                                                               ]
                                                             },
@@ -25855,7 +25726,7 @@
                                               "c": [
                                                 {
                                                   "o": "const",
-                                                  "v": 2.0000000000000004
+                                                  "v": 2
                                                 },
                                                 {
                                                   "o": "sub",
@@ -26136,7 +26007,7 @@
                                                                       "c": [
                                                                         {
                                                                           "o": "const",
-                                                                          "v": 1
+                                                                          "v": 1.169615
                                                                         },
                                                                         {
                                                                           "o": "mul",
@@ -26266,7 +26137,8 @@
           ]
         }
       ]
-    }
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "fast_exp_alu": {
     "taskId": "fast_exp_alu",
@@ -28819,16 +28691,13 @@
     "taskId": "alpha_bar_cosine",
     "title": "Diffusion · schedule cosinus ᾱ(t)",
     "direction": "min",
-    "metric": 0.0002527284807357279,
-    "holdout": 0.0002512288426820535,
+    "metric": 0.0002492134722216157,
     "level": 2,
-    "formula": "((-1.370906 * max(0.145177, min(x, 0.846))) + 1.178792)",
-    "seed": 4242,
-    "iteration": 133,
+    "formula": "((-1.378234 * max(0.147489, min(x, 0.844125))) + 1.183238)",
+    "seed": 8,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 4,
-      "exactCost": 32,
-      "speedup": 8
+      "formulaCost": 4
     },
     "tree": {
       "o": "add",
@@ -28838,14 +28707,14 @@
           "c": [
             {
               "o": "const",
-              "v": -1.370906
+              "v": -1.378234
             },
             {
               "o": "max",
               "c": [
                 {
                   "o": "const",
-                  "v": 0.145177
+                  "v": 0.147489
                 },
                 {
                   "o": "min",
@@ -28856,7 +28725,7 @@
                     },
                     {
                       "o": "const",
-                      "v": 0.846
+                      "v": 0.844125
                     }
                   ]
                 }
@@ -28866,16 +28735,16 @@
         },
         {
           "o": "const",
-          "v": 1.178792
+          "v": 1.183238
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
       "formula": "((-1.20961 * x) + 1.100815)",
-      "metric": 0.0017584075480716025,
+      "metric": 0.0017584075481323971,
       "level": 2,
-      "formulaCost": 2,
-      "deploy": true
+      "formulaCost": 2
     },
     "fastTree": {
       "o": "add",
@@ -28885,7 +28754,7 @@
           "c": [
             {
               "o": "const",
-              "v": -1.2096102035361262
+              "v": -1.20961
             },
             {
               "o": "var",
@@ -28895,7 +28764,7 @@
         },
         {
           "o": "const",
-          "v": 1.1008153411885513
+          "v": 1.100815
         }
       ]
     }
@@ -29179,11 +29048,13 @@
     "title": "Économie · Cobb-Douglas",
     "direction": "min",
     "metric": 39.24586608944902,
-    "holdout": 38.94325549774556,
     "level": 1,
-    "formula": "((0.98448 * sqrt(|max((L * K), 1.556879)|)) + 1.502959)",
-    "seed": 4242,
-    "iteration": 136,
+    "formula": "((0.98448 * sqrt(|(K * L)|)) + 1.502959)",
+    "seed": 3,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 5
+    },
     "tree": {
       "o": "add",
       "c": [
@@ -29198,24 +29069,15 @@
               "o": "sqrt",
               "c": [
                 {
-                  "o": "max",
+                  "o": "mul",
                   "c": [
                     {
-                      "o": "mul",
-                      "c": [
-                        {
-                          "o": "var",
-                          "n": "L"
-                        },
-                        {
-                          "o": "var",
-                          "n": "K"
-                        }
-                      ]
+                      "o": "var",
+                      "n": "K"
                     },
                     {
-                      "o": "const",
-                      "v": 1.556879
+                      "o": "var",
+                      "n": "L"
                     }
                   ]
                 }
@@ -29228,7 +29090,8 @@
           "v": 1.5029588796351891
         }
       ]
-    }
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "log_win": {
     "taskId": "log_win",
@@ -29307,12 +29170,14 @@
     "taskId": "ppo_clip",
     "title": "RL · objectif PPO clippé",
     "direction": "min",
-    "metric": 0.008271349256694059,
-    "holdout": 0.005304647719479071,
+    "metric": 0.00563121796385955,
     "level": 2,
-    "formula": "((0.984039 * (r * A)) + -0.041377)",
-    "seed": 4242,
-    "iteration": 136,
+    "formula": "((0.976665 * (max(0.704238, r) * A)) + -0.040945)",
+    "seed": 5,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 4
+    },
     "tree": {
       "o": "add",
       "c": [
@@ -29321,14 +29186,23 @@
           "c": [
             {
               "o": "const",
-              "v": 0.984039
+              "v": 0.976665
             },
             {
               "o": "mul",
               "c": [
                 {
-                  "o": "var",
-                  "n": "r"
+                  "o": "max",
+                  "c": [
+                    {
+                      "o": "const",
+                      "v": 0.704238
+                    },
+                    {
+                      "o": "var",
+                      "n": "r"
+                    }
+                  ]
                 },
                 {
                   "o": "var",
@@ -29340,7 +29214,36 @@
         },
         {
           "o": "const",
-          "v": -0.041377
+          "v": -0.040945
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "fast": {
+      "formula": "((1.01768 * A) + -0.031824)",
+      "metric": 0.07134413942797636,
+      "level": 2,
+      "formulaCost": 2
+    },
+    "fastTree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 1.01768
+            },
+            {
+              "o": "var",
+              "n": "A"
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": -0.031824
         }
       ]
     }
@@ -29379,18 +29282,20 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "sha_ch": {
     "taskId": "sha_ch",
     "title": "Crypto · primitive Ch (SHA-256)",
     "direction": "min",
-    "metric": 0.011272033814848164,
-    "holdout": 0.012488460535812502,
+    "metric": 0.009707523243059851,
     "level": 0,
-    "formula": "((0.18224 * ((z + (z + (x * y))) + (y + (y + z)))) + -0.000126)",
-    "seed": 4242,
-    "iteration": 138,
+    "formula": "((0.497144 * (z + min(max((z + x), -0.063462), exp(log(max(y, 1e-30)))))) + 0.02344)",
+    "seed": 8,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 46
+    },
     "tree": {
       "o": "add",
       "c": [
@@ -29399,32 +29304,46 @@
           "c": [
             {
               "o": "const",
-              "v": 0.1822397005280474
+              "v": 0.49714391040240036
             },
             {
               "o": "add",
               "c": [
                 {
-                  "o": "add",
+                  "o": "var",
+                  "n": "z"
+                },
+                {
+                  "o": "min",
                   "c": [
                     {
-                      "o": "var",
-                      "n": "z"
-                    },
-                    {
-                      "o": "add",
+                      "o": "max",
                       "c": [
                         {
-                          "o": "var",
-                          "n": "z"
-                        },
-                        {
-                          "o": "mul",
+                          "o": "add",
                           "c": [
                             {
                               "o": "var",
-                              "n": "x"
+                              "n": "z"
                             },
+                            {
+                              "o": "var",
+                              "n": "x"
+                            }
+                          ]
+                        },
+                        {
+                          "o": "const",
+                          "v": -0.063462
+                        }
+                      ]
+                    },
+                    {
+                      "o": "exp",
+                      "c": [
+                        {
+                          "o": "log",
+                          "c": [
                             {
                               "o": "var",
                               "n": "y"
@@ -29434,28 +29353,6 @@
                       ]
                     }
                   ]
-                },
-                {
-                  "o": "add",
-                  "c": [
-                    {
-                      "o": "var",
-                      "n": "y"
-                    },
-                    {
-                      "o": "add",
-                      "c": [
-                        {
-                          "o": "var",
-                          "n": "y"
-                        },
-                        {
-                          "o": "var",
-                          "n": "z"
-                        }
-                      ]
-                    }
-                  ]
                 }
               ]
             }
@@ -29463,111 +29360,80 @@
         },
         {
           "o": "const",
-          "v": -0.00012631175301805797
+          "v": 0.023439594447705617
         }
       ]
-    }
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "wind_power_mw": {
     "taskId": "wind_power_mw",
     "title": "Énergie · puissance éolienne (MW)",
     "direction": "min",
-    "metric": 0.000006490554353181643,
-    "holdout": 0.000007727986645216132,
-    "level": 2,
-    "formula": "((0.000002 * (((v * r) * ((cp + -0.000063) * v)) * (-1.402437 + (r * v)))) + 0.003613)",
-    "seed": 4242,
-    "iteration": 256,
+    "metric": 8.81921273438791e-28,
+    "level": 5,
+    "formula": "(0.000002 * ((r)² * ((v)² * (v * cp))))",
+    "seed": 4,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 6
+    },
     "tree": {
-      "o": "add",
+      "o": "mul",
       "c": [
+        {
+          "o": "const",
+          "v": 0.0000019242255003237427
+        },
         {
           "o": "mul",
           "c": [
             {
-              "o": "const",
-              "v": 0.0000019267056898576614
+              "o": "sq",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "r"
+                }
+              ]
             },
             {
               "o": "mul",
               "c": [
                 {
-                  "o": "mul",
+                  "o": "sq",
                   "c": [
                     {
-                      "o": "mul",
-                      "c": [
-                        {
-                          "o": "var",
-                          "n": "v"
-                        },
-                        {
-                          "o": "var",
-                          "n": "r"
-                        }
-                      ]
-                    },
-                    {
-                      "o": "mul",
-                      "c": [
-                        {
-                          "o": "add",
-                          "c": [
-                            {
-                              "o": "var",
-                              "n": "cp"
-                            },
-                            {
-                              "o": "const",
-                              "v": -0.000063
-                            }
-                          ]
-                        },
-                        {
-                          "o": "var",
-                          "n": "v"
-                        }
-                      ]
+                      "o": "var",
+                      "n": "v"
                     }
                   ]
                 },
                 {
-                  "o": "add",
+                  "o": "mul",
                   "c": [
                     {
-                      "o": "const",
-                      "v": -1.402437
+                      "o": "var",
+                      "n": "v"
                     },
                     {
-                      "o": "mul",
-                      "c": [
-                        {
-                          "o": "var",
-                          "n": "r"
-                        },
-                        {
-                          "o": "var",
-                          "n": "v"
-                        }
-                      ]
+                      "o": "var",
+                      "n": "cp"
                     }
                   ]
                 }
               ]
             }
           ]
-        },
-        {
-          "o": "const",
-          "v": 0.003612500622932657
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((0.000013 * ((v * (v * r)) * (r + v))) + -1.015919)",
-      "metric": 4.509230308426691,
+      "formula": "((0.000043 * (cp * ((r * v))²)) + -0.94429)",
+      "metric": 1.8853865363890363,
       "level": 2,
-      "formulaCost": 6
+      "formulaCost": 5
     },
     "fastTree": {
       "o": "add",
@@ -29577,43 +29443,30 @@
           "c": [
             {
               "o": "const",
-              "v": 0.000012879678691878236
+              "v": 0.000043
             },
             {
               "o": "mul",
               "c": [
                 {
-                  "o": "mul",
+                  "o": "var",
+                  "n": "cp"
+                },
+                {
+                  "o": "sq",
                   "c": [
-                    {
-                      "o": "var",
-                      "n": "v"
-                    },
                     {
                       "o": "mul",
                       "c": [
                         {
                           "o": "var",
-                          "n": "v"
+                          "n": "r"
                         },
                         {
                           "o": "var",
-                          "n": "r"
+                          "n": "v"
                         }
                       ]
-                    }
-                  ]
-                },
-                {
-                  "o": "add",
-                  "c": [
-                    {
-                      "o": "var",
-                      "n": "r"
-                    },
-                    {
-                      "o": "var",
-                      "n": "v"
                     }
                   ]
                 }
@@ -29623,7 +29476,7 @@
         },
         {
           "o": "const",
-          "v": -1.0159193191024656
+          "v": -0.94429
         }
       ]
     }
@@ -29632,16 +29485,13 @@
     "taskId": "elo_expectation",
     "title": "Jeux · espérance Elo",
     "direction": "min",
-    "metric": 0.0002915827882040004,
-    "holdout": 0.00028778160300891854,
+    "metric": 0.00022895708496826204,
     "level": 2,
-    "formula": "((-0.001055 * (((15.284419 * asin(x)) + (x + asin(x))) + (1.797156 * asin(x)))) + 0.5)",
-    "seed": 4242,
-    "iteration": 135,
+    "formula": "((-0.000038 * ((x + (0.2 * (x)³)) / (1.677549 + (0.006074 * (x)²)))) + 0.5)",
+    "seed": 2,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 67,
-      "exactCost": 23,
-      "speedup": 0.34328358208955223
+      "formulaCost": 13
     },
     "tree": {
       "o": "add",
@@ -29651,41 +29501,27 @@
           "c": [
             {
               "o": "const",
-              "v": -0.001055
+              "v": -0.00003838100217203272
             },
             {
-              "o": "add",
+              "o": "pdiv",
               "c": [
                 {
                   "o": "add",
                   "c": [
                     {
+                      "o": "var",
+                      "n": "x"
+                    },
+                    {
                       "o": "mul",
                       "c": [
                         {
                           "o": "const",
-                          "v": 15.284419
+                          "v": 0.2
                         },
                         {
-                          "o": "asin",
-                          "c": [
-                            {
-                              "o": "var",
-                              "n": "x"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "o": "add",
-                      "c": [
-                        {
-                          "o": "var",
-                          "n": "x"
-                        },
-                        {
-                          "o": "asin",
+                          "o": "cube",
                           "c": [
                             {
                               "o": "var",
@@ -29698,18 +29534,27 @@
                   ]
                 },
                 {
-                  "o": "mul",
+                  "o": "add",
                   "c": [
                     {
                       "o": "const",
-                      "v": 1.797156
+                      "v": 1.677549
                     },
                     {
-                      "o": "asin",
+                      "o": "mul",
                       "c": [
                         {
-                          "o": "var",
-                          "n": "x"
+                          "o": "const",
+                          "v": 0.006074
+                        },
+                        {
+                          "o": "sq",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "x"
+                            }
+                          ]
                         }
                       ]
                     }
@@ -29721,13 +29566,14 @@
         },
         {
           "o": "const",
-          "v": 0.5
+          "v": 0.5000000000000001
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
       "formula": "((-0.001159 * x) + 0.5)",
-      "metric": 0.0005669055906883332,
+      "metric": 0.0005669056545606332,
       "level": 2,
       "formulaCost": 2
     },
@@ -29739,7 +29585,7 @@
           "c": [
             {
               "o": "const",
-              "v": -0.0011590345200308283
+              "v": -0.001159
             },
             {
               "o": "var",
@@ -30617,16 +30463,13 @@
     "taskId": "hh_gate_m",
     "title": "Biologie · porte HH m∞",
     "direction": "min",
-    "metric": 0.0006490355492280388,
-    "holdout": 0.0006463590581219242,
+    "metric": 0.0005171766617840965,
     "level": 2,
-    "formula": "((-0.000277 * ((min(x, min(x, -0.117834)) * min(x, -0.117834)) + -0.004789)) + 0.976629)",
-    "seed": 4242,
-    "iteration": 273,
+    "formula": "((0.000075 * (((0.203 * (x)³) * ((0.011849 * x) + 0.963925)) + 23.918424)) + 0.959039)",
+    "seed": 5,
+    "iteration": 0,
     "speed": {
-      "formulaCost": 7,
-      "exactCost": 52,
-      "speedup": 7.428571428571429
+      "formulaCost": 9
     },
     "tree": {
       "o": "add",
@@ -30636,7 +30479,7 @@
           "c": [
             {
               "o": "const",
-              "v": -0.0002767371044636664
+              "v": 0.00007459327096675592
             },
             {
               "o": "add",
@@ -30645,37 +30488,42 @@
                   "o": "mul",
                   "c": [
                     {
-                      "o": "min",
+                      "o": "mul",
                       "c": [
                         {
-                          "o": "var",
-                          "n": "x"
+                          "o": "const",
+                          "v": 0.203
                         },
                         {
-                          "o": "min",
+                          "o": "cube",
                           "c": [
                             {
                               "o": "var",
                               "n": "x"
-                            },
-                            {
-                              "o": "const",
-                              "v": -0.117834
                             }
                           ]
                         }
                       ]
                     },
                     {
-                      "o": "min",
+                      "o": "add",
                       "c": [
                         {
-                          "o": "var",
-                          "n": "x"
+                          "o": "mul",
+                          "c": [
+                            {
+                              "o": "const",
+                              "v": 0.011849
+                            },
+                            {
+                              "o": "var",
+                              "n": "x"
+                            }
+                          ]
                         },
                         {
                           "o": "const",
-                          "v": -0.117834
+                          "v": 0.963925
                         }
                       ]
                     }
@@ -30683,7 +30531,7 @@
                 },
                 {
                   "o": "const",
-                  "v": -0.004789244133001063
+                  "v": 23.918424
                 }
               ]
             }
@@ -30691,16 +30539,16 @@
         },
         {
           "o": "const",
-          "v": 0.9766292634531982
+          "v": 0.9590393198314
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
       "formula": "((-0.000282 * (x)²) + 0.991122)",
-      "metric": 0.0014279188910197125,
+      "metric": 0.0014280331424168186,
       "level": 2,
-      "formulaCost": 3,
-      "deploy": true
+      "formulaCost": 3
     },
     "fastTree": {
       "o": "add",
@@ -30710,7 +30558,7 @@
           "c": [
             {
               "o": "const",
-              "v": -0.0002822410858852433
+              "v": -0.000282
             },
             {
               "o": "sq",
@@ -30725,7 +30573,7 @@
         },
         {
           "o": "const",
-          "v": 0.9911217238239578
+          "v": 0.991122
         }
       ]
     }
@@ -31089,6 +30937,1511 @@
         {
           "o": "const",
           "v": -0.6617261031177231
+        }
+      ]
+    }
+  },
+  "cfg_rescale": {
+    "taskId": "cfg_rescale",
+    "title": "Diffusion · rescale CFG",
+    "direction": "min",
+    "metric": 3.8456969129524327e-32,
+    "holdout": 2.6500796034768364e-32,
+    "level": 5,
+    "formula": "(0.632471 * ((relu(xcfg) * (1.581099 / sqrt(|msf|))) * sqrt(|msc|)))",
+    "seed": 4242,
+    "iteration": 137,
+    "speed": {
+      "formulaCost": 12,
+      "exactCost": 7,
+      "speedup": 0.5833333333333334
+    },
+    "tree": {
+      "o": "mul",
+      "c": [
+        {
+          "o": "const",
+          "v": 0.6324714644687018
+        },
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "relu",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "xcfg"
+                    }
+                  ]
+                },
+                {
+                  "o": "pdiv",
+                  "c": [
+                    {
+                      "o": "const",
+                      "v": 1.581099
+                    },
+                    {
+                      "o": "sqrt",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "msf"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "o": "sqrt",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "msc"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "fast": {
+      "formula": "((0.638876 * ((relu(xcfg) * (2.587302 - sqrt(|msf|))) * sqrt(|msc|))) + 0.031476)",
+      "metric": 0.015611687087551347,
+      "level": 2,
+      "formulaCost": 10
+    },
+    "fastTree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.638875870786762
+            },
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "mul",
+                  "c": [
+                    {
+                      "o": "relu",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "xcfg"
+                        }
+                      ]
+                    },
+                    {
+                      "o": "sub",
+                      "c": [
+                        {
+                          "o": "const",
+                          "v": 2.587302
+                        },
+                        {
+                          "o": "sqrt",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "msf"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "o": "sqrt",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "msc"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.03147554242100654
+        }
+      ]
+    }
+  },
+  "nf4_dequant": {
+    "taskId": "nf4_dequant",
+    "title": "Quantification · déquant NF4",
+    "direction": "min",
+    "metric": 5.614802369245054e-33,
+    "holdout": 3.8406503746450306e-33,
+    "level": 5,
+    "formula": "(0.14285714285714285 * (q * absmax))",
+    "seed": 4242,
+    "iteration": 133,
+    "speed": {
+      "formulaCost": 2,
+      "exactCost": 5,
+      "speedup": 2.5
+    },
+    "tree": {
+      "o": "mul",
+      "c": [
+        {
+          "o": "const",
+          "v": 0.14285714285714285
+        },
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "var",
+              "n": "q"
+            },
+            {
+              "o": "var",
+              "n": "absmax"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "edit_distance": {
+    "taskId": "edit_distance",
+    "title": "Texte · distance de Levenshtein",
+    "direction": "min",
+    "metric": 0.5672428389373503,
+    "level": 0,
+    "formula": "((0.236451 * max(b1, a1)) + 1.450697)",
+    "seed": 8,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 3
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.23645148091915325
+            },
+            {
+              "o": "max",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "b1"
+                },
+                {
+                  "o": "var",
+                  "n": "a1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 1.4506968050827538
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "polyblep_saw": {
+    "taskId": "polyblep_saw",
+    "title": "DSP · sawtooth PolyBLEP",
+    "direction": "min",
+    "metric": 0.022887744502200297,
+    "holdout": 0.02491987010128863,
+    "level": 1,
+    "formula": "((-7.3305 * (1 / erf((1 + (t)²)))) + 7.984578)",
+    "seed": 4242,
+    "iteration": 133,
+    "speed": {
+      "formulaCost": 28,
+      "exactCost": 14,
+      "speedup": 0.5
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": -7.33049979780559
+            },
+            {
+              "o": "pdiv",
+              "c": [
+                {
+                  "o": "const",
+                  "v": 1
+                },
+                {
+                  "o": "erf",
+                  "c": [
+                    {
+                      "o": "add",
+                      "c": [
+                        {
+                          "o": "const",
+                          "v": 1
+                        },
+                        {
+                          "o": "sq",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "t"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 7.984578021250416
+        }
+      ]
+    }
+  },
+  "chacha_qr": {
+    "taskId": "chacha_qr",
+    "title": "Crypto · quart de tour ChaCha",
+    "direction": "min",
+    "metric": 1520213775857308400,
+    "level": 0,
+    "formula": "((0.164137 * (a * b)) + 1935648402.901149)",
+    "seed": 1,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 3
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.164137
+            },
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "a"
+                },
+                {
+                  "o": "var",
+                  "n": "b"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 1935648402.901149
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "gini": {
+    "taskId": "gini",
+    "title": "Économie · coefficient de Gini",
+    "direction": "min",
+    "metric": 0.002524406610166202,
+    "holdout": 0.0024267608790192598,
+    "level": 0,
+    "formula": "((0.050393 * min(min(min(min(x1, x3), x2), x1), min(5.940216, x2))) + -0.353539)",
+    "seed": 4242,
+    "iteration": 132,
+    "speed": {
+      "formulaCost": 7,
+      "exactCost": 15,
+      "speedup": 2.142857142857143
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.050392574640093925
+            },
+            {
+              "o": "min",
+              "c": [
+                {
+                  "o": "min",
+                  "c": [
+                    {
+                      "o": "min",
+                      "c": [
+                        {
+                          "o": "min",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "x1"
+                            },
+                            {
+                              "o": "var",
+                              "n": "x3"
+                            }
+                          ]
+                        },
+                        {
+                          "o": "var",
+                          "n": "x2"
+                        }
+                      ]
+                    },
+                    {
+                      "o": "var",
+                      "n": "x1"
+                    }
+                  ]
+                },
+                {
+                  "o": "min",
+                  "c": [
+                    {
+                      "o": "const",
+                      "v": 5.940216
+                    },
+                    {
+                      "o": "var",
+                      "n": "x2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": -0.35353933355744543
+        }
+      ]
+    }
+  },
+  "gae_advantage": {
+    "taskId": "gae_advantage",
+    "title": "RL · avantage GAE",
+    "direction": "min",
+    "metric": 0.1426973216211892,
+    "level": 2,
+    "formula": "((7.02698 * ((delta * gi) * gi)) + -0.018167)",
+    "seed": 7,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 4
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 7.02698020414244
+            },
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "mul",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "delta"
+                    },
+                    {
+                      "o": "var",
+                      "n": "gi"
+                    }
+                  ]
+                },
+                {
+                  "o": "var",
+                  "n": "gi"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": -0.018167319463827648
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "h2o_score": {
+    "taskId": "h2o_score",
+    "title": "Serving · score d'éviction H2O",
+    "direction": "min",
+    "metric": 0.000001147570797236629,
+    "holdout": 0.0000011443156713319035,
+    "level": 2,
+    "formula": "((1.00197 * ((0.73501 * ((6.110684 * S) + (1.353456 * R))) + A)) + 0.000539)",
+    "seed": 4242,
+    "iteration": 164,
+    "speed": {
+      "formulaCost": 7,
+      "exactCost": 4,
+      "speedup": 0.5714285714285714
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 1.0019702408033344
+            },
+            {
+              "o": "add",
+              "c": [
+                {
+                  "o": "mul",
+                  "c": [
+                    {
+                      "o": "const",
+                      "v": 0.73501
+                    },
+                    {
+                      "o": "add",
+                      "c": [
+                        {
+                          "o": "mul",
+                          "c": [
+                            {
+                              "o": "const",
+                              "v": 6.110684
+                            },
+                            {
+                              "o": "var",
+                              "n": "S"
+                            }
+                          ]
+                        },
+                        {
+                          "o": "mul",
+                          "c": [
+                            {
+                              "o": "const",
+                              "v": 1.353456
+                            },
+                            {
+                              "o": "var",
+                              "n": "R"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "o": "var",
+                  "n": "A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.0005392868845700605
+        }
+      ]
+    },
+    "fast": {
+      "formula": "((0.881805 * (A + (R + (5.163779 * S)))) + 0.090064)",
+      "metric": 0.0025903561984446004,
+      "level": 2,
+      "formulaCost": 5
+    },
+    "fastTree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.8818047451022873
+            },
+            {
+              "o": "add",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "A"
+                },
+                {
+                  "o": "add",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "R"
+                    },
+                    {
+                      "o": "mul",
+                      "c": [
+                        {
+                          "o": "const",
+                          "v": 5.163779
+                        },
+                        {
+                          "o": "var",
+                          "n": "S"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.09006448074646357
+        }
+      ]
+    }
+  },
+  "roc_auc": {
+    "taskId": "roc_auc",
+    "title": "Stats · ROC AUC (trapèzes)",
+    "direction": "min",
+    "metric": 0,
+    "holdout": 0,
+    "level": 5,
+    "formula": "((0.5 * (t1 - f1)) + 0.5)",
+    "seed": 4242,
+    "iteration": 163,
+    "speed": {
+      "formulaCost": 3,
+      "exactCost": 8,
+      "speedup": 2.6666666666666665
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.5
+            },
+            {
+              "o": "sub",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "t1"
+                },
+                {
+                  "o": "var",
+                  "n": "f1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.5
+        }
+      ]
+    }
+  },
+  "oklab_L": {
+    "taskId": "oklab_L",
+    "title": "Graphique · Oklab L",
+    "direction": "min",
+    "metric": 0.0003867899091976243,
+    "holdout": 0.0003330339192466036,
+    "level": 2,
+    "formula": "((0.27813 * (sin((r + erf(g))) + sin(g))) + 0.433894)",
+    "seed": 4242,
+    "iteration": 156,
+    "speed": {
+      "formulaCost": 64,
+      "exactCost": 140,
+      "speedup": 2.1875
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.2781298379641468
+            },
+            {
+              "o": "add",
+              "c": [
+                {
+                  "o": "sin",
+                  "c": [
+                    {
+                      "o": "add",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "r"
+                        },
+                        {
+                          "o": "erf",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "g"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "o": "sin",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "g"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.433893772851744
+        }
+      ]
+    },
+    "fast": {
+      "formula": "((0.179913 * (g + (r + g))) + 0.506886)",
+      "metric": 0.0008087062874872873,
+      "level": 2,
+      "formulaCost": 4
+    },
+    "fastTree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.17991260371937667
+            },
+            {
+              "o": "add",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "g"
+                },
+                {
+                  "o": "add",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "r"
+                    },
+                    {
+                      "o": "var",
+                      "n": "g"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.5068863754250547
+        }
+      ]
+    }
+  },
+  "montgomery_red": {
+    "taskId": "montgomery_red",
+    "title": "Crypto · réduction Montgomery",
+    "direction": "min",
+    "metric": 1999.8879135829607,
+    "level": 0,
+    "formula": "((0.24255 * (N * 2.263576)) + -2.3014)",
+    "seed": 5,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 3
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.24254977379491244
+            },
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "N"
+                },
+                {
+                  "o": "const",
+                  "v": 2.263576
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": -2.3014000221429614
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "moe_aux_loss": {
+    "taskId": "moe_aux_loss",
+    "title": "MoE · perte d'équilibrage",
+    "direction": "min",
+    "metric": 4.104950810183597,
+    "level": 0,
+    "formula": "((0.501914 * (E - f1)) + 0.230301)",
+    "seed": 1,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 3
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.501914
+            },
+            {
+              "o": "sub",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "E"
+                },
+                {
+                  "o": "var",
+                  "n": "f1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.230301
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "radix_hit": {
+    "taskId": "radix_hit",
+    "title": "Serving · hit de préfixe radix",
+    "direction": "min",
+    "metric": 0,
+    "holdout": 0,
+    "level": 5,
+    "formula": "(depth * block)",
+    "seed": 4242,
+    "iteration": 163,
+    "speed": {
+      "formulaCost": 1,
+      "exactCost": 1,
+      "speedup": 1
+    },
+    "tree": {
+      "o": "mul",
+      "c": [
+        {
+          "o": "var",
+          "n": "depth"
+        },
+        {
+          "o": "var",
+          "n": "block"
+        }
+      ]
+    }
+  },
+  "ece": {
+    "taskId": "ece",
+    "title": "Stats · ECE (2 bins)",
+    "direction": "min",
+    "metric": 0.013927251335759156,
+    "holdout": 0.014177789674934386,
+    "level": 0,
+    "formula": "((0.585444 * sqrt(|(c2 - a2)|)) + 0.021527)",
+    "seed": 4242,
+    "iteration": 156,
+    "speed": {
+      "formulaCost": 5,
+      "exactCost": 7,
+      "speedup": 1.4
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.5854443548857035
+            },
+            {
+              "o": "sqrt",
+              "c": [
+                {
+                  "o": "sub",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "c2"
+                    },
+                    {
+                      "o": "var",
+                      "n": "a2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.02152711035588968
+        }
+      ]
+    }
+  },
+  "rounded_box_sdf": {
+    "taskId": "rounded_box_sdf",
+    "title": "Graphique · SDF boîte arrondie",
+    "direction": "min",
+    "metric": 0.025164849092381217,
+    "level": 0,
+    "formula": "((-0.657952 * (b - ((0.516275 * (x)²) + -0.125604))) + 0.505086)",
+    "seed": 4,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 6
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": -0.6579520488889383
+            },
+            {
+              "o": "sub",
+              "c": [
+                {
+                  "o": "var",
+                  "n": "b"
+                },
+                {
+                  "o": "add",
+                  "c": [
+                    {
+                      "o": "mul",
+                      "c": [
+                        {
+                          "o": "const",
+                          "v": 0.516275
+                        },
+                        {
+                          "o": "sq",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "x"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "o": "const",
+                      "v": -0.125604
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.5050862062737836
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "colebrook_f": {
+    "taskId": "colebrook_f",
+    "title": "Fluide · facteur de frottement Colebrook",
+    "direction": "min",
+    "metric": 4.676749345462078e-8,
+    "level": 2,
+    "formula": "((0.257067 * asin(sqrt(|(rr + (rr)²)|))) + 0.011896)",
+    "seed": 7,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 26
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.25706671206619575
+            },
+            {
+              "o": "asin",
+              "c": [
+                {
+                  "o": "sqrt",
+                  "c": [
+                    {
+                      "o": "add",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "rr"
+                        },
+                        {
+                          "o": "sq",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "rr"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.0118961816666609
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "fast": {
+      "formula": "((0.976379 * rr) + 0.02657)",
+      "metric": 0.000007251585383666391,
+      "level": 2,
+      "formulaCost": 2
+    },
+    "fastTree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.976379
+            },
+            {
+              "o": "var",
+              "n": "rr"
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.02657
+        }
+      ]
+    }
+  },
+  "minp_renorm": {
+    "taskId": "minp_renorm",
+    "title": "Sampling · min-p renormalisé",
+    "direction": "min",
+    "metric": 0.003288884856174334,
+    "holdout": 0.0035728214702054235,
+    "level": 2,
+    "formula": "((0.695304 * ((((q)² - (q - p)) - q) * ((pmin + 1.362994) - p))) + 0.701652)",
+    "seed": 4242,
+    "iteration": 158,
+    "speed": {
+      "formulaCost": 9,
+      "exactCost": 11,
+      "speedup": 1.2222222222222223
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.6953043042552167
+            },
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "sub",
+                  "c": [
+                    {
+                      "o": "sub",
+                      "c": [
+                        {
+                          "o": "sq",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "q"
+                            }
+                          ]
+                        },
+                        {
+                          "o": "sub",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "q"
+                            },
+                            {
+                              "o": "var",
+                              "n": "p"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "o": "var",
+                      "n": "q"
+                    }
+                  ]
+                },
+                {
+                  "o": "sub",
+                  "c": [
+                    {
+                      "o": "add",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "pmin"
+                        },
+                        {
+                          "o": "const",
+                          "v": 1.362994
+                        }
+                      ]
+                    },
+                    {
+                      "o": "var",
+                      "n": "p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.7016520792404438
+        }
+      ]
+    }
+  },
+  "jaro_winkler": {
+    "taskId": "jaro_winkler",
+    "title": "Texte · Jaro-Winkler",
+    "direction": "min",
+    "metric": 0.005152224707824516,
+    "holdout": 0.006531712498710279,
+    "level": 0,
+    "formula": "((-0.266159 * ((|t| + (m * -3.318242)) / (2.118116 + |m|))) + 0.12137)",
+    "seed": 4242,
+    "iteration": 158,
+    "speed": {
+      "formulaCost": 11,
+      "exactCost": 22,
+      "speedup": 2
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": -0.2661589660107184
+            },
+            {
+              "o": "pdiv",
+              "c": [
+                {
+                  "o": "add",
+                  "c": [
+                    {
+                      "o": "abs",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "t"
+                        }
+                      ]
+                    },
+                    {
+                      "o": "mul",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "m"
+                        },
+                        {
+                          "o": "const",
+                          "v": -3.318242
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "o": "add",
+                  "c": [
+                    {
+                      "o": "const",
+                      "v": 2.118116
+                    },
+                    {
+                      "o": "abs",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "m"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.12137040482358721
+        }
+      ]
+    }
+  },
+  "goertzel_mag": {
+    "taskId": "goertzel_mag",
+    "title": "DSP · magnitude Goertzel",
+    "direction": "min",
+    "metric": 3.2805144388817666,
+    "level": 0,
+    "formula": "((1.526387 * (sqrt(|(sN)³|) - cos(sP))) + 1.465465)",
+    "seed": 4,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 27
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 1.5263874047429824
+            },
+            {
+              "o": "sub",
+              "c": [
+                {
+                  "o": "sqrt",
+                  "c": [
+                    {
+                      "o": "cube",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "sN"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "o": "cos",
+                  "c": [
+                    {
+                      "o": "var",
+                      "n": "sP"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 1.4654653795381785
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  },
+  "simplex_noise": {
+    "taskId": "simplex_noise",
+    "title": "Graphique · bruit simplex + fbm",
+    "direction": "min",
+    "metric": 0.26867855921217354,
+    "holdout": 0.26721826856782616,
+    "level": 0,
+    "formula": "((0.025981 * ((min(cos(y), acos(x)) * (-x)))³) + -0.041488)",
+    "seed": 4242,
+    "iteration": 158,
+    "speed": {
+      "formulaCost": 47,
+      "exactCost": 100,
+      "speedup": 2.127659574468085
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 0.025980865230579513
+            },
+            {
+              "o": "cube",
+              "c": [
+                {
+                  "o": "mul",
+                  "c": [
+                    {
+                      "o": "min",
+                      "c": [
+                        {
+                          "o": "cos",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "y"
+                            }
+                          ]
+                        },
+                        {
+                          "o": "acos",
+                          "c": [
+                            {
+                              "o": "var",
+                              "n": "x"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "o": "neg",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "x"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": -0.04148754667727936
+        }
+      ]
+    }
+  },
+  "karplus_gain": {
+    "taskId": "karplus_gain",
+    "title": "Musique · gain Karplus-Strong",
+    "direction": "min",
+    "metric": 0.0002083145608670039,
+    "level": 1,
+    "formula": "((1.05282 * ((0.47501 * cos(w)) * decay)) + 0.474764)",
+    "seed": 3,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 24
+    },
+    "tree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": 1.05282029740002
+            },
+            {
+              "o": "mul",
+              "c": [
+                {
+                  "o": "mul",
+                  "c": [
+                    {
+                      "o": "const",
+                      "v": 0.47501
+                    },
+                    {
+                      "o": "cos",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "w"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "o": "var",
+                  "n": "decay"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 0.4747640574944313
+        }
+      ]
+    },
+    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "fast": {
+      "formula": "((-0.369835 * w) + 1.052571)",
+      "metric": 0.001679901258685977,
+      "level": 2,
+      "formulaCost": 2
+    },
+    "fastTree": {
+      "o": "add",
+      "c": [
+        {
+          "o": "mul",
+          "c": [
+            {
+              "o": "const",
+              "v": -0.369835
+            },
+            {
+              "o": "var",
+              "n": "w"
+            }
+          ]
+        },
+        {
+          "o": "const",
+          "v": 1.052571
         }
       ]
     }

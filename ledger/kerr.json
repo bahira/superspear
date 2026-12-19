@@ -3,24 +3,12 @@
   "title": "Déflexion de Kerr · lentille gravitationnelle",
   "direction": "min",
   "metric": 1.7036779187577078e-23,
-  "holdout": 1.5743727298205226e-23,
   "level": 2,
   "formula": "((4 / b) + ((11.780972450961723 / (b)²) + (42.666666666666664 / (b)³)))",
-  "seed": 424242,
-  "iteration": 7,
+  "seed": 3,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 17,
-    "exactCost": 17,
-    "speedup": 1,
-    "costProfile": "cpu-transcendental-20",
-    "measured": {
-      "measuredSpeedup": 1.0148,
-      "nsFormula": 24.3858,
-      "nsExact": 24.7473,
-      "agreement": 1.0148,
-      "resolvable": false,
-      "harness": "gcc -O2 · scalar x86-64 · median of 9×40 passes"
-    }
+    "formulaCost": 17
   },
   "tree": {
     "o": "add",
@@ -81,9 +69,10 @@
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((27.235821 * ((1.170704 / b))²) + 0.119199)",
-    "metric": 0.0014679448665524792,
+    "formula": "((22.760185 * ((1.280647 / b))²) + 0.119199)",
+    "metric": 0.0014679448667461036,
     "level": 2,
     "formulaCost": 7
   },
@@ -95,7 +84,7 @@
         "c": [
           {
             "o": "const",
-            "v": 27.235820512914692
+            "v": 22.760185
           },
           {
             "o": "sq",
@@ -105,7 +94,7 @@
                 "c": [
                   {
                     "o": "const",
-                    "v": 1.170704
+                    "v": 1.280647
                   },
                   {
                     "o": "var",
@@ -119,7 +108,7 @@
       },
       {
         "o": "const",
-        "v": 0.1191985558293386
+        "v": 0.119199
       }
     ]
   }

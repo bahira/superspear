@@ -3,16 +3,12 @@
   "title": "Bessel I₀e modifiée (fenêtres KBD · diffusion)",
   "direction": "min",
   "metric": 0.0000021628512296161852,
-  "holdout": 7.104437524192948e-7,
   "level": 2,
   "formula": "((1.000909 * ((1.003195 * (((((0.999 + (0.25 * (x)²)) + (0.015625 * ((x)²)²)) * exp((-x))) * min(1, max(0, (100 * (3 - x))))) + (((0.398942 / sqrt(|x|)) * ((1 + (0.125 * (1 / x))) + (0.070313 * ((1 / x))²))) * (1 - min(1, max(0, (100 * (3 - x)))))))) + -0.000112)) + -0.000083)",
-  "seed": 20260926,
-  "iteration": 400,
+  "seed": 1,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 65,
-    "exactCost": 24,
-    "speedup": 0.36923076923076925,
-    "costProfile": "cpu-transcendental-20"
+    "formulaCost": 65
   },
   "tree": {
     "o": "add",
@@ -314,11 +310,12 @@
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((-0.958071 * (x / (0.798713 + |x|))) + 1.007076)",
-    "metric": 0.00003054886219191836,
+    "formula": "((1.015577 * ((-0.885048 * (x / (0.96 + |x|))) + 0.929047)) + -0.000575)",
+    "metric": 0.00006061675090649008,
     "level": 2,
-    "formulaCost": 8
+    "formulaCost": 10
   },
   "fastTree": {
     "o": "add",
@@ -328,32 +325,50 @@
         "c": [
           {
             "o": "const",
-            "v": -0.9580714891298087
+            "v": 1.015577
           },
           {
-            "o": "pdiv",
+            "o": "add",
             "c": [
               {
-                "o": "var",
-                "n": "x"
-              },
-              {
-                "o": "add",
+                "o": "mul",
                 "c": [
                   {
                     "o": "const",
-                    "v": 0.798713
+                    "v": -0.885048
                   },
                   {
-                    "o": "abs",
+                    "o": "pdiv",
                     "c": [
                       {
                         "o": "var",
                         "n": "x"
+                      },
+                      {
+                        "o": "add",
+                        "c": [
+                          {
+                            "o": "const",
+                            "v": 0.96
+                          },
+                          {
+                            "o": "abs",
+                            "c": [
+                              {
+                                "o": "var",
+                                "n": "x"
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   }
                 ]
+              },
+              {
+                "o": "const",
+                "v": 0.929047
               }
             ]
           }
@@ -361,7 +376,7 @@
       },
       {
         "o": "const",
-        "v": 1.00707591962074
+        "v": -0.000575
       }
     ]
   }

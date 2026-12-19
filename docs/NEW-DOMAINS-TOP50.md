@@ -34,6 +34,12 @@ ledger champion (seed 4242, weakest re-farmed on 4 seeds).
 `airmass` (astronomy), `hh_gate_m` (biology), `bs_delta` (finance) in
 `domains/expanded.ts`, farmed with seed 4242 (2 L5 solves, fast slots everywhere).
 
+**Shipped (batch 3, registry 122 → 143):** the remaining 21 ideas in
+`domains/top50-rest.ts` (CFG rescale, GAE, MoE aux loss, min-p, NF4, H2O, radix hit,
+Jaro-Winkler, Levenshtein, ROC AUC, ECE, Goertzel, PolyBLEP, Oklab L, rounded-box SDF,
+simplex+fbm, ChaCha QR, Montgomery, Colebrook, Karplus-Strong gain, Gini) - several
+multi-variable with iterative/DP references. The Top-50 list is now fully shipped.
+
 | # | Domain | Task idea | Exact law (sketch) | Why | Effort |
 |---|--------|-----------|--------------------|-----|--------|
 | 1 | Diffusion `[new domain]` | Cosine noise schedule | ᾱ(t) = cos²((t+0.008)/1.008 · π/2) | The schedule every modern diffusion model uses; nowhere in the repo | S |

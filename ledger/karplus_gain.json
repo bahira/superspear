@@ -1,0 +1,87 @@
+{
+  "taskId": "karplus_gain",
+  "title": "Musique · gain Karplus-Strong",
+  "direction": "min",
+  "metric": 0.0002083145608670039,
+  "level": 1,
+  "formula": "((1.05282 * ((0.47501 * cos(w)) * decay)) + 0.474764)",
+  "seed": 3,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 24
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 1.05282029740002
+          },
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "const",
+                    "v": 0.47501
+                  },
+                  {
+                    "o": "cos",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "w"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "var",
+                "n": "decay"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.4747640574944313
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((-0.369835 * w) + 1.052571)",
+    "metric": 0.001679901258685977,
+    "level": 2,
+    "formulaCost": 2
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -0.369835
+          },
+          {
+            "o": "var",
+            "n": "w"
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.052571
+      }
+    ]
+  }
+}

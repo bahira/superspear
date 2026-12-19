@@ -1,0 +1,45 @@
+{
+  "taskId": "chacha_qr",
+  "title": "Crypto · quart de tour ChaCha",
+  "direction": "min",
+  "metric": 1520213775857308400,
+  "level": 0,
+  "formula": "((0.164137 * (a * b)) + 1935648402.901149)",
+  "seed": 1,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 3
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.164137
+          },
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "var",
+                "n": "a"
+              },
+              {
+                "o": "var",
+                "n": "b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1935648402.901149
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+}

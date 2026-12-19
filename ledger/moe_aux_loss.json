@@ -1,0 +1,45 @@
+{
+  "taskId": "moe_aux_loss",
+  "title": "MoE · perte d'équilibrage",
+  "direction": "min",
+  "metric": 4.104950810183597,
+  "level": 0,
+  "formula": "((0.501914 * (E - f1)) + 0.230301)",
+  "seed": 1,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 3
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.501914
+          },
+          {
+            "o": "sub",
+            "c": [
+              {
+                "o": "var",
+                "n": "E"
+              },
+              {
+                "o": "var",
+                "n": "f1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.230301
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+}

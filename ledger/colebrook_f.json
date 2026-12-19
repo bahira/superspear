@@ -1,0 +1,88 @@
+{
+  "taskId": "colebrook_f",
+  "title": "Fluide · facteur de frottement Colebrook",
+  "direction": "min",
+  "metric": 4.676749345462078e-8,
+  "level": 2,
+  "formula": "((0.257067 * asin(sqrt(|(rr + (rr)²)|))) + 0.011896)",
+  "seed": 7,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 26
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.25706671206619575
+          },
+          {
+            "o": "asin",
+            "c": [
+              {
+                "o": "sqrt",
+                "c": [
+                  {
+                    "o": "add",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "rr"
+                      },
+                      {
+                        "o": "sq",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "rr"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.0118961816666609
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((0.976379 * rr) + 0.02657)",
+    "metric": 0.000007251585383666391,
+    "level": 2,
+    "formulaCost": 2
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.976379
+          },
+          {
+            "o": "var",
+            "n": "rr"
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.02657
+      }
+    ]
+  }
+}

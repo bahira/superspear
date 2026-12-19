@@ -1,0 +1,38 @@
+{
+  "taskId": "nf4_dequant",
+  "title": "Quantification · déquant NF4",
+  "direction": "min",
+  "metric": 5.614802369245054e-33,
+  "holdout": 3.8406503746450306e-33,
+  "level": 5,
+  "formula": "(0.14285714285714285 * (q * absmax))",
+  "seed": 4242,
+  "iteration": 133,
+  "speed": {
+    "formulaCost": 2,
+    "exactCost": 5,
+    "speedup": 2.5
+  },
+  "tree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "const",
+        "v": 0.14285714285714285
+      },
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "var",
+            "n": "q"
+          },
+          {
+            "o": "var",
+            "n": "absmax"
+          }
+        ]
+      }
+    ]
+  }
+}

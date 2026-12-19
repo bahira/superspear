@@ -2,8 +2,8 @@
 
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![kernels](https://img.shields.io/badge/kernels-122-brightgreen.svg)](#kernels-122-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-72-brightgreen.svg)](#kernels-122-audited)
+[![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-77-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -73,7 +73,7 @@ Node ≥ 16, Bun, Deno). It imports only the `env.*` functions listed above
 kernel imports just the ones its formula uses. The C source targets CUDA
 (`__device__`) and the Python source targets PyTorch.
 
-## Kernels (122 audited)
+## Kernels (143 audited)
 
 | Kernel | fast variant | speedup vs exact law |
 |---|---|---|
@@ -95,13 +95,13 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `temporal_grad` | — | ×1.00 |
 | `lorentz` | yes | ×0.89 |
 | `hill` | — | ×1.03 |
-| `kerr` | yes | ×1.00 |
+| `kerr` | yes | — |
 | `lennard_jones` | — | ×1.00 |
 | `damped_oscillation` | yes | ×1.00 |
 | `logistic_growth` | yes | ×1.02 |
 | `softplus` | yes | ×1.00 |
 | `kdv_soliton` | yes | ×1.00 |
-| `kerr_spin` | yes | ×1.00 |
+| `kerr_spin` | yes | — |
 | `pendulum_hybrid` | yes | — |
 | `eigen3_sym` | yes | ×1.73 |
 | `ik_reach` | yes | ×1.00 |
@@ -145,10 +145,10 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `asin_hard` | — | ×0.96 |
 | `qfi_dephasing` | — | ×0.79 |
 | `amp_damp_fid` | yes | ×1.02 |
-| `loschmidt_rate` | yes | ×0.26 |
-| `bessel_i0e` | yes | ×0.37 |
+| `loschmidt_rate` | — | — |
+| `bessel_i0e` | yes | — |
 | `elliptic_k` | yes | ×0.13 |
-| `kepler_solver` | — | ×0.01 |
+| `kepler_solver` | — | — |
 | `fast_exp_alu` | — | ×0.92 |
 | `fresnel_schlick` | yes | ×1.33 |
 | `rayleigh_phase` | yes | ×0.21 |
@@ -175,17 +175,17 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `distance_modulus` | — | ×1.00 |
 | `spring_settle` | — | — |
 | `sqrt_lo` | — | — |
-| `alpha_bar_cosine` | yes | ×8.00 |
+| `alpha_bar_cosine` | yes | — |
 | `bm25_term` | — | — |
 | `haversine_angle` | — | — |
 | `dew_point` | yes | — |
 | `cobb_douglas` | — | — |
 | `log_win` | — | — |
-| `ppo_clip` | — | — |
+| `ppo_clip` | yes | — |
 | `adjusted_r2` | — | — |
 | `sha_ch` | — | — |
 | `wind_power_mw` | yes | — |
-| `elo_expectation` | yes | ×0.34 |
+| `elo_expectation` | yes | — |
 | `moe_gate2` | yes | — |
 | `biquad_lp_b0` | yes | — |
 | `sir_incidence` | — | — |
@@ -194,11 +194,32 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `dpo_logit` | yes | ×4.78 |
 | `solar_elevation` | yes | ×1.14 |
 | `repetition_penalty` | yes | ×0.83 |
-| `hh_gate_m` | yes | ×7.43 |
+| `hh_gate_m` | yes | — |
 | `pursuit_curvature` | yes | ×1.19 |
 | `airmass` | yes | ×7.44 |
 | `web_mercator` | yes | ×8.63 |
 | `bs_delta` | yes | ×4.80 |
+| `cfg_rescale` | yes | ×0.58 |
+| `nf4_dequant` | — | ×2.50 |
+| `edit_distance` | — | — |
+| `polyblep_saw` | — | ×0.50 |
+| `chacha_qr` | — | — |
+| `gini` | — | ×2.14 |
+| `gae_advantage` | — | — |
+| `h2o_score` | yes | ×0.57 |
+| `roc_auc` | — | ×2.67 |
+| `oklab_L` | yes | ×2.19 |
+| `montgomery_red` | — | — |
+| `moe_aux_loss` | — | — |
+| `radix_hit` | — | ×1.00 |
+| `ece` | — | ×1.40 |
+| `rounded_box_sdf` | — | — |
+| `colebrook_f` | yes | — |
+| `minp_renorm` | — | ×1.22 |
+| `jaro_winkler` | — | ×2.00 |
+| `goertzel_mag` | — | — |
+| `simplex_noise` | — | ×2.13 |
+| `karplus_gain` | yes | — |
 
 ## API
 

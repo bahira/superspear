@@ -1,0 +1,66 @@
+{
+  "taskId": "polyblep_saw",
+  "title": "DSP · sawtooth PolyBLEP",
+  "direction": "min",
+  "metric": 0.022887744502200297,
+  "holdout": 0.02491987010128863,
+  "level": 1,
+  "formula": "((-7.3305 * (1 / erf((1 + (t)²)))) + 7.984578)",
+  "seed": 4242,
+  "iteration": 133,
+  "speed": {
+    "formulaCost": 28,
+    "exactCost": 14,
+    "speedup": 0.5
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -7.33049979780559
+          },
+          {
+            "o": "pdiv",
+            "c": [
+              {
+                "o": "const",
+                "v": 1
+              },
+              {
+                "o": "erf",
+                "c": [
+                  {
+                    "o": "add",
+                    "c": [
+                      {
+                        "o": "const",
+                        "v": 1
+                      },
+                      {
+                        "o": "sq",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "t"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 7.984578021250416
+      }
+    ]
+  }
+}

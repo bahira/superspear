@@ -1,0 +1,60 @@
+{
+  "taskId": "goertzel_mag",
+  "title": "DSP · magnitude Goertzel",
+  "direction": "min",
+  "metric": 3.2805144388817666,
+  "level": 0,
+  "formula": "((1.526387 * (sqrt(|(sN)³|) - cos(sP))) + 1.465465)",
+  "seed": 4,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 27
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 1.5263874047429824
+          },
+          {
+            "o": "sub",
+            "c": [
+              {
+                "o": "sqrt",
+                "c": [
+                  {
+                    "o": "cube",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "sN"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "cos",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "sP"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.4654653795381785
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+}

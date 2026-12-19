@@ -2,12 +2,14 @@
   "taskId": "ppo_clip",
   "title": "RL · objectif PPO clippé",
   "direction": "min",
-  "metric": 0.008271349256694059,
-  "holdout": 0.005304647719479071,
+  "metric": 0.00563121796385955,
   "level": 2,
-  "formula": "((0.984039 * (r * A)) + -0.041377)",
-  "seed": 4242,
-  "iteration": 136,
+  "formula": "((0.976665 * (max(0.704238, r) * A)) + -0.040945)",
+  "seed": 5,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 4
+  },
   "tree": {
     "o": "add",
     "c": [
@@ -16,14 +18,23 @@
         "c": [
           {
             "o": "const",
-            "v": 0.984039
+            "v": 0.976665
           },
           {
             "o": "mul",
             "c": [
               {
-                "o": "var",
-                "n": "r"
+                "o": "max",
+                "c": [
+                  {
+                    "o": "const",
+                    "v": 0.704238
+                  },
+                  {
+                    "o": "var",
+                    "n": "r"
+                  }
+                ]
               },
               {
                 "o": "var",
@@ -35,7 +46,36 @@
       },
       {
         "o": "const",
-        "v": -0.041377
+        "v": -0.040945
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((1.01768 * A) + -0.031824)",
+    "metric": 0.07134413942797636,
+    "level": 2,
+    "formulaCost": 2
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 1.01768
+          },
+          {
+            "o": "var",
+            "n": "A"
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.031824
       }
     ]
   }

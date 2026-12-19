@@ -3,11 +3,13 @@
   "title": "Économie · Cobb-Douglas",
   "direction": "min",
   "metric": 39.24586608944902,
-  "holdout": 38.94325549774556,
   "level": 1,
-  "formula": "((0.98448 * sqrt(|max((L * K), 1.556879)|)) + 1.502959)",
-  "seed": 4242,
-  "iteration": 136,
+  "formula": "((0.98448 * sqrt(|(K * L)|)) + 1.502959)",
+  "seed": 3,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 5
+  },
   "tree": {
     "o": "add",
     "c": [
@@ -22,24 +24,15 @@
             "o": "sqrt",
             "c": [
               {
-                "o": "max",
+                "o": "mul",
                 "c": [
                   {
-                    "o": "mul",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "L"
-                      },
-                      {
-                        "o": "var",
-                        "n": "K"
-                      }
-                    ]
+                    "o": "var",
+                    "n": "K"
                   },
                   {
-                    "o": "const",
-                    "v": 1.556879
+                    "o": "var",
+                    "n": "L"
                   }
                 ]
               }
@@ -52,5 +45,6 @@
         "v": 1.5029588796351891
       }
     ]
-  }
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
 }

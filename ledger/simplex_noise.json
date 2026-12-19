@@ -1,0 +1,76 @@
+{
+  "taskId": "simplex_noise",
+  "title": "Graphique · bruit simplex + fbm",
+  "direction": "min",
+  "metric": 0.26867855921217354,
+  "holdout": 0.26721826856782616,
+  "level": 0,
+  "formula": "((0.025981 * ((min(cos(y), acos(x)) * (-x)))³) + -0.041488)",
+  "seed": 4242,
+  "iteration": 158,
+  "speed": {
+    "formulaCost": 47,
+    "exactCost": 100,
+    "speedup": 2.127659574468085
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.025980865230579513
+          },
+          {
+            "o": "cube",
+            "c": [
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "min",
+                    "c": [
+                      {
+                        "o": "cos",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "y"
+                          }
+                        ]
+                      },
+                      {
+                        "o": "acos",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "o": "neg",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.04148754667727936
+      }
+    ]
+  }
+}

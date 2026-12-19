@@ -2,12 +2,14 @@
   "taskId": "sha_ch",
   "title": "Crypto · primitive Ch (SHA-256)",
   "direction": "min",
-  "metric": 0.011272033814848164,
-  "holdout": 0.012488460535812502,
+  "metric": 0.009707523243059851,
   "level": 0,
-  "formula": "((0.18224 * ((z + (z + (x * y))) + (y + (y + z)))) + -0.000126)",
-  "seed": 4242,
-  "iteration": 138,
+  "formula": "((0.497144 * (z + min(max((z + x), -0.063462), exp(log(max(y, 1e-30)))))) + 0.02344)",
+  "seed": 8,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 46
+  },
   "tree": {
     "o": "add",
     "c": [
@@ -16,59 +18,51 @@
         "c": [
           {
             "o": "const",
-            "v": 0.1822397005280474
+            "v": 0.49714391040240036
           },
           {
             "o": "add",
             "c": [
               {
-                "o": "add",
+                "o": "var",
+                "n": "z"
+              },
+              {
+                "o": "min",
                 "c": [
                   {
-                    "o": "var",
-                    "n": "z"
-                  },
-                  {
-                    "o": "add",
+                    "o": "max",
                     "c": [
                       {
-                        "o": "var",
-                        "n": "z"
-                      },
-                      {
-                        "o": "mul",
+                        "o": "add",
                         "c": [
                           {
                             "o": "var",
-                            "n": "x"
+                            "n": "z"
                           },
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
+                      },
+                      {
+                        "o": "const",
+                        "v": -0.063462
+                      }
+                    ]
+                  },
+                  {
+                    "o": "exp",
+                    "c": [
+                      {
+                        "o": "log",
+                        "c": [
                           {
                             "o": "var",
                             "n": "y"
                           }
                         ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "o": "add",
-                "c": [
-                  {
-                    "o": "var",
-                    "n": "y"
-                  },
-                  {
-                    "o": "add",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "y"
-                      },
-                      {
-                        "o": "var",
-                        "n": "z"
                       }
                     ]
                   }
@@ -80,8 +74,9 @@
       },
       {
         "o": "const",
-        "v": -0.00012631175301805797
+        "v": 0.023439594447705617
       }
     ]
-  }
+  },
+  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
 }

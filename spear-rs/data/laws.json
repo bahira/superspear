@@ -1,6 +1,6 @@
 {
   "note": "Transcription des TaskDef vivantes (voir scripts/export-rust-data.ts). law = loi génératrice en AST; null = pas de forme close.",
-  "taskCount": 122,
+  "taskCount": 143,
   "withLaw": 87,
   "withDomain": 55,
   "tasks": [
@@ -60005,6 +60005,235 @@
         "lo": 60,
         "hi": 140
       },
+      "law": null
+    },
+    {
+      "id": "cfg_rescale",
+      "family": "regression",
+      "variables": [
+        "xcfg",
+        "msc",
+        "msf"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "gae_advantage",
+      "family": "regression",
+      "variables": [
+        "delta",
+        "gi"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "moe_aux_loss",
+      "family": "regression",
+      "variables": [
+        "E",
+        "f1",
+        "P1"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "minp_renorm",
+      "family": "regression",
+      "variables": [
+        "p",
+        "q",
+        "pmin"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "nf4_dequant",
+      "family": "regression",
+      "variables": [
+        "q",
+        "absmax"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "h2o_score",
+      "family": "regression",
+      "variables": [
+        "S",
+        "A",
+        "R"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "radix_hit",
+      "family": "regression",
+      "variables": [
+        "depth",
+        "block"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "jaro_winkler",
+      "family": "regression",
+      "variables": [
+        "m",
+        "l1",
+        "l2",
+        "t",
+        "ell"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "edit_distance",
+      "family": "regression",
+      "variables": [
+        "a0",
+        "a1",
+        "a2",
+        "b0",
+        "b1",
+        "b2"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "roc_auc",
+      "family": "regression",
+      "variables": [
+        "t1",
+        "f1"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "ece",
+      "family": "regression",
+      "variables": [
+        "a1",
+        "c1",
+        "a2",
+        "c2"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "goertzel_mag",
+      "family": "regression",
+      "variables": [
+        "sN",
+        "sP",
+        "w"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "polyblep_saw",
+      "family": "regression",
+      "variables": [
+        "t",
+        "dt"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "oklab_L",
+      "family": "regression",
+      "variables": [
+        "r",
+        "g",
+        "b"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "rounded_box_sdf",
+      "family": "regression",
+      "variables": [
+        "x",
+        "b",
+        "r"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "simplex_noise",
+      "family": "regression",
+      "variables": [
+        "x",
+        "y"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "chacha_qr",
+      "family": "regression",
+      "variables": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "montgomery_red",
+      "family": "regression",
+      "variables": [
+        "T",
+        "N"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "colebrook_f",
+      "family": "regression",
+      "variables": [
+        "Re",
+        "rr"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "karplus_gain",
+      "family": "regression",
+      "variables": [
+        "w",
+        "decay"
+      ],
+      "domain": null,
+      "law": null
+    },
+    {
+      "id": "gini",
+      "family": "regression",
+      "variables": [
+        "x1",
+        "x2",
+        "x3"
+      ],
+      "domain": null,
       "law": null
     }
   ]
