@@ -55,8 +55,8 @@ static inline double spear_rc_circuit(double t) { return ((-0.999653 * exp((-t))
 static inline double spear_gaussian_kernel(double x) { return exp((-(0.5 * ((x)*(x))))); }
 
 /* Diffusion · schedule de bruit β(t)
- * ((0.738812 - (cos(((t + 0.008) * 1.55833)))²) + 0.261188) */
-static inline double spear_diffusion_beta(double t) { return ((0.738812 - ((cos(((t + 0.008) * 1.55833)))*(cos(((t + 0.008) * 1.55833))))) + 0.261188); }
+ * ((0.702612 - (cos(((t + 0.008) * 1.55833)))²) + 0.297388) */
+static inline double spear_diffusion_beta(double t) { return ((0.702612 - ((cos(((t + 0.008) * 1.55833)))*(cos(((t + 0.008) * 1.55833))))) + 0.297388); }
 
 /* Upsampling · poids bilinéaire (1−u)
  * ((-u) + 1) */
@@ -327,8 +327,8 @@ static inline double spear_light_falloff_punctual(double x) { return (((fmin(1, 
 static inline double spear_bias_slope(double x) { return (sqrt(fabs((1 - ((x)*(x))))) / x); }
 
 /* Tonemap Uncharted 2 (filmic)
- * ((1.379064 * (((((2 * x) * ((0.3 * x) + 0.05)) + 0.004) / (((2 * x) * ((0.3 * x) + 0.5)) + 0.06)) - -0.208666)) + -0.379701) */
-static inline double spear_uncharted2_tonemap(double x) { return ((1.379064 * (((((2 * x) * ((0.3 * x) + 0.05)) + 0.004) / (((2 * x) * ((0.3 * x) + 0.5)) + 0.06)) - -0.208666)) + -0.379701); }
+ * ((1.379064 * (((((2 * x) * ((0.3 * x) + 0.05)) + 0.004) / (((2 * x) * ((0.3 * x) + 0.5)) + 0.06)) - 0.32487)) + 0.356079) */
+static inline double spear_uncharted2_tonemap(double x) { return ((1.379064 * (((((2 * x) * ((0.3 * x) + 0.05)) + 0.004) / (((2 * x) * ((0.3 * x) + 0.5)) + 0.06)) - 0.32487)) + 0.356079); }
 
 /* Mish (DetectoRS · YOLO — activation lisse auto-gated)
  * (x * tanh(log(max((1 + exp(x)), 1e-30)))) */
@@ -423,8 +423,8 @@ static inline double spear_cobb_douglas(double K, double L) { return ((0.988224 
 static inline double spear_log_win(double m) { return (spear__relu((3.862253 / fabs(m))) * (fmax((m / m), m) - 4.575711)); }
 
 /* RL · objectif PPO clippé
- * ((0.976665 * (max(0.704238, r) * A)) + -0.040945) */
-static inline double spear_ppo_clip(double A, double r) { return ((0.976665 * (fmax(0.704238, r) * A)) + -0.040945); }
+ * ((0.798813 * (((r + 1.254003) * A) + (-A))) + -0.040048) */
+static inline double spear_ppo_clip(double A, double r) { return ((0.798813 * (((r + 1.254003) * A) + (-A))) + -0.040048); }
 
 /* Stats · R² ajusté
  * ((1.043666 * ((r2 + atan(n)) + atan(n))) + -3.294694) */
@@ -439,8 +439,8 @@ static inline double spear_sha_ch(double e, double x, double y, double z) { retu
 static inline double spear_wind_power_mw(double cp, double r, double v) { return (0.000002 * (((r)*(r)) * (((v)*(v)) * (v * cp)))); }
 
 /* Jeux · espérance Elo
- * ((-0.000038 * ((x + (0.2 * (x)³)) / (1.677549 + (0.006074 * (x)²)))) + 0.5) */
-static inline double spear_elo_expectation(double x) { return ((-0.000038 * ((x + (0.2 * ((x)*(x)*(x)))) / (1.677549 + (0.006074 * ((x)*(x)))))) + 0.5); }
+ * ((-0.035781 * (x / (13.949635 + sqrt(|x|)))) + 0.5) */
+static inline double spear_elo_expectation(double x) { return ((-0.035781 * (x / (13.949635 + sqrt(fabs(x))))) + 0.5); }
 
 /* MoE · poids de gate top-2
  * ((0.284761 * asin((0.595323 * (x - y)))) + 0.499557) */
@@ -535,8 +535,8 @@ static inline double spear_roc_auc(double f1, double t1) { return ((0.5 * (t1 - 
 static inline double spear_oklab_L(double g, double r) { return ((0.27813 * (sin((r + erf(g))) + sin(g))) + 0.433894); }
 
 /* Crypto · réduction Montgomery
- * ((-1.518401 * (max((N + -6.181231), -0.187207) * -0.361734)) + 1.053782) */
-static inline double spear_montgomery_red(double N) { return ((-1.518401 * (fmax((N + -6.181231), -0.187207) * -0.361734)) + 1.053782); }
+ * ((0.206754 * (min(T, max((N * 0.462506), -5.303415)) * log(max(N, 1e-30)))) + 6.221852) */
+static inline double spear_montgomery_red(double N, double T, double e) { return ((0.206754 * (fmin(T, fmax((N * 0.462506), -5.303415)) * log(fmax(N, 1e-30)))) + 6.221852); }
 
 /* MoE · perte d'équilibrage
  * ((1.99319 * ((f1 * P1) + (0.252536 * E))) + -0.534513) */
@@ -575,7 +575,7 @@ static inline double spear_goertzel_mag(double sN, double sP) { return ((0.83297
 static inline double spear_simplex_noise(double x, double y) { return ((0.025981 * (((fmin(cos(y), acos(x)) * (-x)))*((fmin(cos(y), acos(x)) * (-x)))*((fmin(cos(y), acos(x)) * (-x))))) + -0.041488); }
 
 /* Musique · gain Karplus-Strong
- * ((0.474951 * (decay + cos(|w|))) + 0.023837) */
-static inline double spear_karplus_gain(double decay, double w) { return ((0.474951 * (decay + cos(fabs(w)))) + 0.023837); }
+ * (0.5 * (decay + (decay * cos(w)))) */
+static inline double spear_karplus_gain(double decay, double w) { return (0.5 * (decay + (decay * cos(w)))); }
 
 #endif /* SPEAR_CHAMPIONS_H */

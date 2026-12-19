@@ -2,26 +2,30 @@
   "taskId": "karplus_gain",
   "title": "Musique · gain Karplus-Strong",
   "direction": "min",
-  "metric": 0.00009603504886239321,
-  "level": 2,
-  "formula": "((0.474951 * (decay + cos(|w|))) + 0.023837)",
-  "seed": 16,
+  "metric": 2.1065934050192806e-33,
+  "level": 5,
+  "formula": "(0.5 * (decay + (decay * cos(w))))",
+  "seed": 39,
   "iteration": 0,
   "speed": {
-    "formulaCost": 24
+    "formulaCost": 23
   },
   "tree": {
-    "o": "add",
+    "o": "mul",
     "c": [
       {
-        "o": "mul",
+        "o": "const",
+        "v": 0.5
+      },
+      {
+        "o": "add",
         "c": [
           {
-            "o": "const",
-            "v": 0.4749507903368389
+            "o": "var",
+            "n": "decay"
           },
           {
-            "o": "add",
+            "o": "mul",
             "c": [
               {
                 "o": "var",
@@ -31,27 +35,18 @@
                 "o": "cos",
                 "c": [
                   {
-                    "o": "abs",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "w"
-                      }
-                    ]
+                    "o": "var",
+                    "n": "w"
                   }
                 ]
               }
             ]
           }
         ]
-      },
-      {
-        "o": "const",
-        "v": 0.023836842047091338
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
+  "source": "promoted from REPORTS/farm-goal3.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
     "formula": "((-0.369835 * w) + 1.052571)",
     "metric": 0.001679901258685977,

@@ -5,7 +5,7 @@
   "metric": 0.0000021628512296161852,
   "level": 2,
   "formula": "((1.000909 * ((1.003195 * (((((0.999 + (0.25 * (x)²)) + (0.015625 * ((x)²)²)) * exp((-x))) * min(1, max(0, (100 * (3 - x))))) + (((0.398942 / sqrt(|x|)) * ((1 + (0.125 * (1 / x))) + (0.070313 * ((1 / x))²))) * (1 - min(1, max(0, (100 * (3 - x)))))))) + -0.000112)) + -0.000083)",
-  "seed": 23,
+  "seed": 35,
   "iteration": 0,
   "speed": {
     "formulaCost": 65
@@ -310,12 +310,12 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
+  "source": "promoted from REPORTS/farm-goal3.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((0.663286 * (0.986592 / sqrt(|(0.85 + (x)²)|))) + 0.05162)",
-    "metric": 0.00032957066217146865,
+    "formula": "((0.291695 * min((1.220982 / x), 2.856098)) + 0.071722)",
+    "metric": 0.0006218102282349788,
     "level": 2,
-    "formulaCost": 10
+    "formulaCost": 7
   },
   "fastTree": {
     "o": "add",
@@ -325,37 +325,27 @@
         "c": [
           {
             "o": "const",
-            "v": 0.663286
+            "v": 0.291695
           },
           {
-            "o": "pdiv",
+            "o": "min",
             "c": [
               {
-                "o": "const",
-                "v": 0.986592
-              },
-              {
-                "o": "sqrt",
+                "o": "pdiv",
                 "c": [
                   {
-                    "o": "add",
-                    "c": [
-                      {
-                        "o": "const",
-                        "v": 0.85
-                      },
-                      {
-                        "o": "sq",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "x"
-                          }
-                        ]
-                      }
-                    ]
+                    "o": "const",
+                    "v": 1.220982
+                  },
+                  {
+                    "o": "var",
+                    "n": "x"
                   }
                 ]
+              },
+              {
+                "o": "const",
+                "v": 2.856098
               }
             ]
           }
@@ -363,7 +353,7 @@
       },
       {
         "o": "const",
-        "v": 0.05162
+        "v": 0.071722
       }
     ]
   }

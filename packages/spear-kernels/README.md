@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-89-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-90-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -89,7 +89,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `lambert_w` | yes | ×0.73 |
 | `rc_circuit` | yes | ×0.96 |
 | `gaussian_kernel` | yes | ×0.96 |
-| `diffusion_beta` | yes | ×1.12 |
+| `diffusion_beta` | yes | — |
 | `bilinear_interp` | yes | ×0.50 |
 | `european_call` | yes | ×0.03 |
 | `temporal_grad` | — | ×1.00 |
@@ -102,7 +102,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `softplus` | yes | ×1.00 |
 | `kdv_soliton` | yes | ×1.00 |
 | `kerr_spin` | yes | — |
-| `pendulum_hybrid` | — | — |
+| `pendulum_hybrid` | yes | — |
 | `eigen3_sym` | yes | ×1.73 |
 | `ik_reach` | yes | ×1.00 |
 | `idm_following` | — | ×1.55 |
@@ -157,7 +157,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `back_ease_out` | yes | ×1.22 |
 | `light_falloff_punctual` | yes | ×1.67 |
 | `bias_slope` | yes | ×1.00 |
-| `uncharted2_tonemap` | yes | ×1.06 |
+| `uncharted2_tonemap` | yes | — |
 | `mish` | yes | ×1.00 |
 | `rope_freq` | — | ×1.00 |
 | `bilateral_weight` | yes | ×1.50 |
@@ -209,7 +209,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `h2o_score` | yes | ×0.57 |
 | `roc_auc` | — | ×2.67 |
 | `oklab_L` | yes | ×2.19 |
-| `montgomery_red` | — | ×4.00 |
+| `montgomery_red` | — | — |
 | `moe_aux_loss` | — | — |
 | `radix_hit` | — | ×1.00 |
 | `ece` | — | — |

@@ -2,13 +2,13 @@
   "taskId": "elo_expectation",
   "title": "Jeux · espérance Elo",
   "direction": "min",
-  "metric": 0.00022895708496826204,
-  "level": 2,
-  "formula": "((-0.000038 * ((x + (0.2 * (x)³)) / (1.677549 + (0.006074 * (x)²)))) + 0.5)",
-  "seed": 2,
+  "metric": 0.000058365453861974656,
+  "level": 3,
+  "formula": "((-0.035781 * (x / (13.949635 + sqrt(|x|)))) + 0.5)",
+  "seed": 35,
   "iteration": 0,
   "speed": {
-    "formulaCost": 13
+    "formulaCost": 9
   },
   "tree": {
     "o": "add",
@@ -18,60 +18,28 @@
         "c": [
           {
             "o": "const",
-            "v": -0.00003838100217203272
+            "v": -0.035781345512566676
           },
           {
             "o": "pdiv",
             "c": [
               {
-                "o": "add",
-                "c": [
-                  {
-                    "o": "var",
-                    "n": "x"
-                  },
-                  {
-                    "o": "mul",
-                    "c": [
-                      {
-                        "o": "const",
-                        "v": 0.2
-                      },
-                      {
-                        "o": "cube",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "x"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
+                "o": "var",
+                "n": "x"
               },
               {
                 "o": "add",
                 "c": [
                   {
                     "o": "const",
-                    "v": 1.677549
+                    "v": 13.949635
                   },
                   {
-                    "o": "mul",
+                    "o": "sqrt",
                     "c": [
                       {
-                        "o": "const",
-                        "v": 0.006074
-                      },
-                      {
-                        "o": "sq",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "x"
-                          }
-                        ]
+                        "o": "var",
+                        "n": "x"
                       }
                     ]
                   }
@@ -87,7 +55,7 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+  "source": "promoted from REPORTS/farm-goal3.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
     "formula": "((-0.001159 * x) + 0.5)",
     "metric": 0.0005669056545606332,

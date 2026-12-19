@@ -2,27 +2,13 @@
   "taskId": "uncharted2_tonemap",
   "title": "Tonemap Uncharted 2 (filmic)",
   "direction": "min",
-  "metric": 5.653203630850936e-29,
-  "holdout": 5.641882794961444e-29,
+  "metric": 1.7454589365836833e-29,
   "level": 2,
-  "formula": "((1.379064 * (((((2 * x) * ((0.3 * x) + 0.05)) + 0.004) / (((2 * x) * ((0.3 * x) + 0.5)) + 0.06)) - -0.208666)) + -0.379701)",
-  "seed": 31337,
-  "iteration": 7,
+  "formula": "((1.379064 * (((((2 * x) * ((0.3 * x) + 0.05)) + 0.004) / (((2 * x) * ((0.3 * x) + 0.5)) + 0.06)) - 0.32487)) + 0.356079)",
+  "seed": 36,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 17,
-    "exactCost": 26,
-    "speedup": 1.0638,
-    "measured": {
-      "measuredSpeedup": 1.0638,
-      "nsFormula": 8.2234,
-      "nsExact": 8.748,
-      "agreement": 0.6956,
-      "resolvable": true,
-      "harness": "gcc -O2 · scalar x86-64 · median of 9×40 passes"
-    },
-    "costProfile": "cpu-transcendental-20",
-    "speedupModelled": 1.5294117647058822,
-    "speedupSource": "measured"
+    "formulaCost": 17
   },
   "tree": {
     "o": "add",
@@ -142,7 +128,7 @@
               },
               {
                 "o": "const",
-                "v": -0.208666
+                "v": 0.32487
               }
             ]
           }
@@ -150,16 +136,16 @@
       },
       {
         "o": "const",
-        "v": -0.379701436534655
+        "v": 0.3560789853657112
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-goal3.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((0.375422 * ((3.432475 * x) / (x + 1.607412))) + -0.001248)",
-    "metric": 9.35135840763872e-9,
+    "formula": "((1.273216 * (x / (2.268503 + |x|))) + 0.092028)",
+    "metric": 0.00036667521410990424,
     "level": 2,
-    "formulaCost": 8,
-    "seed": 990102
+    "formulaCost": 8
   },
   "fastTree": {
     "o": "add",
@@ -169,34 +155,30 @@
         "c": [
           {
             "o": "const",
-            "v": 0.37542164283885915
+            "v": 1.273216
           },
           {
             "o": "pdiv",
             "c": [
               {
-                "o": "mul",
-                "c": [
-                  {
-                    "o": "const",
-                    "v": 3.432475
-                  },
-                  {
-                    "o": "var",
-                    "n": "x"
-                  }
-                ]
+                "o": "var",
+                "n": "x"
               },
               {
                 "o": "add",
                 "c": [
                   {
-                    "o": "var",
-                    "n": "x"
+                    "o": "const",
+                    "v": 2.268503
                   },
                   {
-                    "o": "const",
-                    "v": 1.607412
+                    "o": "abs",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      }
+                    ]
                   }
                 ]
               }
@@ -206,7 +188,7 @@
       },
       {
         "o": "const",
-        "v": -0.0012480885611314818
+        "v": 0.092028
       }
     ]
   }

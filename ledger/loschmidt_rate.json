@@ -5,7 +5,7 @@
   "metric": 2.35598126531155e-11,
   "level": 2,
   "formula": "((0.999994 * (-log(max(((cos((1.551735 * t)))² + (0.007908 * (sin((1.551735 * t)))²)), 1e-30)))) + 0.000003)",
-  "seed": 23,
+  "seed": 35,
   "iteration": 0,
   "speed": {
     "formulaCost": 69
@@ -98,5 +98,5 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal3.json (exact AST re-evaluated, not the report's numbers)"
 }

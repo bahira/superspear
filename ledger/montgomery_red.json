@@ -2,16 +2,13 @@
   "taskId": "montgomery_red",
   "title": "Crypto · réduction Montgomery",
   "direction": "min",
-  "metric": 1999.8412134457963,
-  "holdout": 2076.601654933902,
+  "metric": 1995.6097345957803,
   "level": 0,
-  "formula": "((-1.518401 * (max((N + -6.181231), -0.187207) * -0.361734)) + 1.053782)",
-  "seed": 4242,
-  "iteration": 43,
+  "formula": "((0.206754 * (min(T, max((N * 0.462506), -5.303415)) * log(max(N, 1e-30)))) + 6.221852)",
+  "seed": 46,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 5,
-    "exactCost": 20,
-    "speedup": 4
+    "formulaCost": 26
   },
   "tree": {
     "o": "add",
@@ -21,36 +18,50 @@
         "c": [
           {
             "o": "const",
-            "v": -1.5184006174742317
+            "v": 0.20675411537069927
           },
           {
             "o": "mul",
             "c": [
               {
-                "o": "max",
+                "o": "min",
                 "c": [
                   {
-                    "o": "add",
+                    "o": "var",
+                    "n": "T"
+                  },
+                  {
+                    "o": "max",
                     "c": [
                       {
-                        "o": "var",
-                        "n": "N"
+                        "o": "mul",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "N"
+                          },
+                          {
+                            "o": "const",
+                            "v": 0.462505810229241
+                          }
+                        ]
                       },
                       {
                         "o": "const",
-                        "v": -6.181231
+                        "v": -5.303415
                       }
                     ]
-                  },
-                  {
-                    "o": "const",
-                    "v": -0.187207
                   }
                 ]
               },
               {
-                "o": "const",
-                "v": -0.3617341680710996
+                "o": "log",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "N"
+                  }
+                ]
               }
             ]
           }
@@ -58,8 +69,9 @@
       },
       {
         "o": "const",
-        "v": 1.0537823876449146
+        "v": 6.221851706423313
       }
     ]
-  }
+  },
+  "source": "promoted from REPORTS/farm-goal3.json (exact AST re-evaluated, not the report's numbers)"
 }
