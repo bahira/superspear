@@ -1675,7 +1675,7 @@
     "metric": 1.7036779187577078e-23,
     "level": 2,
     "formula": "((4 / b) + ((11.780972450961723 / (b)²) + (42.666666666666664 / (b)³)))",
-    "seed": 3,
+    "seed": 24,
     "iteration": 0,
     "speed": {
       "formulaCost": 17
@@ -1739,10 +1739,10 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((22.760185 * ((1.280647 / b))²) + 0.119199)",
-      "metric": 0.0014679448667461036,
+      "formula": "((56.706683 * ((0.811335 / b))²) + 0.119199)",
+      "metric": 0.0014679448667493033,
       "level": 2,
       "formulaCost": 7
     },
@@ -1754,7 +1754,7 @@
           "c": [
             {
               "o": "const",
-              "v": 22.760185
+              "v": 56.706683
             },
             {
               "o": "sq",
@@ -1764,7 +1764,7 @@
                   "c": [
                     {
                       "o": "const",
-                      "v": 1.280647
+                      "v": 0.811335
                     },
                     {
                       "o": "var",
@@ -2453,7 +2453,7 @@
     "metric": 3.354125112578511e-15,
     "level": 2,
     "formula": "(((4 / b) + (((4 * s) - 2.70566) / (b)²)) / (1 - (3.62166 / b)))",
-    "seed": 1,
+    "seed": 23,
     "iteration": 0,
     "speed": {
       "formulaCost": 21
@@ -2539,10 +2539,10 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((7.317093 * (0.760474 / b)) + -0.035645)",
-      "metric": 0.00013238745493668758,
+      "formula": "((4.326285 * (1.286198 / b)) + -0.035645)",
+      "metric": 0.00013238745493185494,
       "level": 2,
       "formulaCost": 6
     },
@@ -2554,14 +2554,14 @@
           "c": [
             {
               "o": "const",
-              "v": 7.317093
+              "v": 4.326285
             },
             {
               "o": "pdiv",
               "c": [
                 {
                   "o": "const",
-                  "v": 0.760474
+                  "v": 1.286198
                 },
                 {
                   "o": "var",
@@ -2585,7 +2585,7 @@
     "metric": 4.790337801365642e-7,
     "level": 2,
     "formula": "((1.000001 * ((0.999982 * max(-2, min(2, (((1 - (1 / (1 + exp((-(10.181818181818182 * (cos(th) - 0.7))))))) * (-4.33 * (d * (((0.5 * (d)²) + ((6 * (1 - cos(th))) - 12)) * cos(th))))) + ((1 / (1 + exp((-(10.181818181818182 * (cos(th) - 0.7)))))) * (-((1.72 * sin(th)) + (8.04 * d)))))))) + 0.000009)) + 0.000013)",
-    "seed": 1,
+    "seed": 23,
     "iteration": 0,
     "speed": {
       "formulaCost": 179
@@ -2910,315 +2910,7 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
-    "fast": {
-      "formula": "((0.978713 * max(-2, min(2, (((1 - (1 / (1 + exp((-(10.18 * (cos(th) - 0.7))))))) * (-4.33 * (d * (((0.5 * (d)²) + ((6.250975 * (1 - cos(th))) - 12)) * cos(th))))) + ((1 / (1 + exp((-(10.18 * (cos(th) - 0.7)))))) * (-((1.72 * sin(th)) + (8.04 * d)))))))) + -0.008995)",
-      "metric": 0.128361511451788,
-      "level": 2,
-      "formulaCost": 177
-    },
-    "fastTree": {
-      "o": "add",
-      "c": [
-        {
-          "o": "mul",
-          "c": [
-            {
-              "o": "const",
-              "v": 0.978713
-            },
-            {
-              "o": "max",
-              "c": [
-                {
-                  "o": "const",
-                  "v": -2
-                },
-                {
-                  "o": "min",
-                  "c": [
-                    {
-                      "o": "const",
-                      "v": 2
-                    },
-                    {
-                      "o": "add",
-                      "c": [
-                        {
-                          "o": "mul",
-                          "c": [
-                            {
-                              "o": "sub",
-                              "c": [
-                                {
-                                  "o": "const",
-                                  "v": 1
-                                },
-                                {
-                                  "o": "pdiv",
-                                  "c": [
-                                    {
-                                      "o": "const",
-                                      "v": 1
-                                    },
-                                    {
-                                      "o": "add",
-                                      "c": [
-                                        {
-                                          "o": "const",
-                                          "v": 1
-                                        },
-                                        {
-                                          "o": "exp",
-                                          "c": [
-                                            {
-                                              "o": "neg",
-                                              "c": [
-                                                {
-                                                  "o": "mul",
-                                                  "c": [
-                                                    {
-                                                      "o": "const",
-                                                      "v": 10.18
-                                                    },
-                                                    {
-                                                      "o": "sub",
-                                                      "c": [
-                                                        {
-                                                          "o": "cos",
-                                                          "c": [
-                                                            {
-                                                              "o": "var",
-                                                              "n": "th"
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "o": "const",
-                                                          "v": 0.7
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "o": "mul",
-                              "c": [
-                                {
-                                  "o": "const",
-                                  "v": -4.33
-                                },
-                                {
-                                  "o": "mul",
-                                  "c": [
-                                    {
-                                      "o": "var",
-                                      "n": "d"
-                                    },
-                                    {
-                                      "o": "mul",
-                                      "c": [
-                                        {
-                                          "o": "add",
-                                          "c": [
-                                            {
-                                              "o": "mul",
-                                              "c": [
-                                                {
-                                                  "o": "const",
-                                                  "v": 0.5
-                                                },
-                                                {
-                                                  "o": "sq",
-                                                  "c": [
-                                                    {
-                                                      "o": "var",
-                                                      "n": "d"
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "o": "sub",
-                                              "c": [
-                                                {
-                                                  "o": "mul",
-                                                  "c": [
-                                                    {
-                                                      "o": "const",
-                                                      "v": 6.250975
-                                                    },
-                                                    {
-                                                      "o": "sub",
-                                                      "c": [
-                                                        {
-                                                          "o": "const",
-                                                          "v": 1
-                                                        },
-                                                        {
-                                                          "o": "cos",
-                                                          "c": [
-                                                            {
-                                                              "o": "var",
-                                                              "n": "th"
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  "o": "const",
-                                                  "v": 12
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "o": "cos",
-                                          "c": [
-                                            {
-                                              "o": "var",
-                                              "n": "th"
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "o": "mul",
-                          "c": [
-                            {
-                              "o": "pdiv",
-                              "c": [
-                                {
-                                  "o": "const",
-                                  "v": 1
-                                },
-                                {
-                                  "o": "add",
-                                  "c": [
-                                    {
-                                      "o": "const",
-                                      "v": 1
-                                    },
-                                    {
-                                      "o": "exp",
-                                      "c": [
-                                        {
-                                          "o": "neg",
-                                          "c": [
-                                            {
-                                              "o": "mul",
-                                              "c": [
-                                                {
-                                                  "o": "const",
-                                                  "v": 10.18
-                                                },
-                                                {
-                                                  "o": "sub",
-                                                  "c": [
-                                                    {
-                                                      "o": "cos",
-                                                      "c": [
-                                                        {
-                                                          "o": "var",
-                                                          "n": "th"
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "o": "const",
-                                                      "v": 0.7
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "o": "neg",
-                              "c": [
-                                {
-                                  "o": "add",
-                                  "c": [
-                                    {
-                                      "o": "mul",
-                                      "c": [
-                                        {
-                                          "o": "const",
-                                          "v": 1.72
-                                        },
-                                        {
-                                          "o": "sin",
-                                          "c": [
-                                            {
-                                              "o": "var",
-                                              "n": "th"
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "o": "mul",
-                                      "c": [
-                                        {
-                                          "o": "const",
-                                          "v": 8.04
-                                        },
-                                        {
-                                          "o": "var",
-                                          "n": "d"
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "o": "const",
-          "v": -0.008995
-        }
-      ]
-    }
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "eigen3_sym": {
     "taskId": "eigen3_sym",
@@ -18504,7 +18196,7 @@
     "metric": 2.35598126531155e-11,
     "level": 2,
     "formula": "((0.999994 * (-log(max(((cos((1.551735 * t)))² + (0.007908 * (sin((1.551735 * t)))²)), 1e-30)))) + 0.000003)",
-    "seed": 1,
+    "seed": 23,
     "iteration": 0,
     "speed": {
       "formulaCost": 69
@@ -18597,7 +18289,7 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "bessel_i0e": {
     "taskId": "bessel_i0e",
@@ -18606,7 +18298,7 @@
     "metric": 0.0000021628512296161852,
     "level": 2,
     "formula": "((1.000909 * ((1.003195 * (((((0.999 + (0.25 * (x)²)) + (0.015625 * ((x)²)²)) * exp((-x))) * min(1, max(0, (100 * (3 - x))))) + (((0.398942 / sqrt(|x|)) * ((1 + (0.125 * (1 / x))) + (0.070313 * ((1 / x))²))) * (1 - min(1, max(0, (100 * (3 - x)))))))) + -0.000112)) + -0.000083)",
-    "seed": 1,
+    "seed": 23,
     "iteration": 0,
     "speed": {
       "formulaCost": 65
@@ -18911,10 +18603,10 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((1.015577 * ((-0.885048 * (x / (0.96 + |x|))) + 0.929047)) + -0.000575)",
-      "metric": 0.00006061675090649008,
+      "formula": "((0.663286 * (0.986592 / sqrt(|(0.85 + (x)²)|))) + 0.05162)",
+      "metric": 0.00032957066217146865,
       "level": 2,
       "formulaCost": 10
     },
@@ -18926,50 +18618,37 @@
           "c": [
             {
               "o": "const",
-              "v": 1.015577
+              "v": 0.663286
             },
             {
-              "o": "add",
+              "o": "pdiv",
               "c": [
                 {
-                  "o": "mul",
+                  "o": "const",
+                  "v": 0.986592
+                },
+                {
+                  "o": "sqrt",
                   "c": [
                     {
-                      "o": "const",
-                      "v": -0.885048
-                    },
-                    {
-                      "o": "pdiv",
+                      "o": "add",
                       "c": [
                         {
-                          "o": "var",
-                          "n": "x"
+                          "o": "const",
+                          "v": 0.85
                         },
                         {
-                          "o": "add",
+                          "o": "sq",
                           "c": [
                             {
-                              "o": "const",
-                              "v": 0.96
-                            },
-                            {
-                              "o": "abs",
-                              "c": [
-                                {
-                                  "o": "var",
-                                  "n": "x"
-                                }
-                              ]
+                              "o": "var",
+                              "n": "x"
                             }
                           ]
                         }
                       ]
                     }
                   ]
-                },
-                {
-                  "o": "const",
-                  "v": 0.929047
                 }
               ]
             }
@@ -18977,7 +18656,7 @@
         },
         {
           "o": "const",
-          "v": -0.000575
+          "v": 0.05162
         }
       ]
     }
@@ -29030,13 +28709,13 @@
     "taskId": "alpha_bar_cosine",
     "title": "Diffusion · schedule cosinus ᾱ(t)",
     "direction": "min",
-    "metric": 0.0002492134722216157,
-    "level": 2,
-    "formula": "((-1.378234 * max(0.147489, min(x, 0.844125))) + 1.183238)",
-    "seed": 8,
+    "metric": 0.000026894613146585954,
+    "level": 3,
+    "formula": "((-1.074219 * tanh(((x - -0.331834))³)) + 1.054871)",
+    "seed": 28,
     "iteration": 0,
     "speed": {
-      "formulaCost": 4
+      "formulaCost": 25
     },
     "tree": {
       "o": "add",
@@ -29046,25 +28725,26 @@
           "c": [
             {
               "o": "const",
-              "v": -1.378234
+              "v": -1.074219
             },
             {
-              "o": "max",
+              "o": "tanh",
               "c": [
                 {
-                  "o": "const",
-                  "v": 0.147489
-                },
-                {
-                  "o": "min",
+                  "o": "cube",
                   "c": [
                     {
-                      "o": "var",
-                      "n": "x"
-                    },
-                    {
-                      "o": "const",
-                      "v": 0.844125
+                      "o": "sub",
+                      "c": [
+                        {
+                          "o": "var",
+                          "n": "x"
+                        },
+                        {
+                          "o": "const",
+                          "v": -0.331834
+                        }
+                      ]
                     }
                   ]
                 }
@@ -29074,11 +28754,11 @@
         },
         {
           "o": "const",
-          "v": 1.183238
+          "v": 1.054871
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
       "formula": "((-1.20961 * x) + 1.100815)",
       "metric": 0.0017584075481323971,
@@ -30004,12 +29684,14 @@
     "taskId": "moe_gate2",
     "title": "MoE · poids de gate top-2",
     "direction": "min",
-    "metric": 0.0018931318765022132,
-    "holdout": 0.002233701128499843,
+    "metric": 0.0015606701404315374,
     "level": 2,
-    "formula": "((0.092278 * ((x - acos((x - y))) - y)) + 0.643518)",
-    "seed": 4242,
-    "iteration": 155,
+    "formula": "((0.284761 * asin((0.595323 * (x - y)))) + 0.499557)",
+    "seed": 26,
+    "iteration": 0,
+    "speed": {
+      "formulaCost": 24
+    },
     "tree": {
       "o": "add",
       "c": [
@@ -30018,41 +29700,32 @@
           "c": [
             {
               "o": "const",
-              "v": 0.09227772022192288
+              "v": 0.284761
             },
             {
-              "o": "sub",
+              "o": "asin",
               "c": [
                 {
-                  "o": "sub",
+                  "o": "mul",
                   "c": [
                     {
-                      "o": "var",
-                      "n": "x"
+                      "o": "const",
+                      "v": 0.595323
                     },
                     {
-                      "o": "acos",
+                      "o": "sub",
                       "c": [
                         {
-                          "o": "sub",
-                          "c": [
-                            {
-                              "o": "var",
-                              "n": "x"
-                            },
-                            {
-                              "o": "var",
-                              "n": "y"
-                            }
-                          ]
+                          "o": "var",
+                          "n": "x"
+                        },
+                        {
+                          "o": "var",
+                          "n": "y"
                         }
                       ]
                     }
                   ]
-                },
-                {
-                  "o": "var",
-                  "n": "y"
                 }
               ]
             }
@@ -30060,13 +29733,14 @@
         },
         {
           "o": "const",
-          "v": 0.6435177363945744
+          "v": 0.499557
         }
       ]
     },
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
     "fast": {
-      "formula": "((-0.254085 * acos((x - y))) + 0.89666)",
-      "metric": 0.004590528141826211,
+      "formula": "((0.254085 * asin((x - y))) + 0.497544)",
+      "metric": 0.004590528141873863,
       "level": 2,
       "formulaCost": 23
     },
@@ -30078,10 +29752,10 @@
           "c": [
             {
               "o": "const",
-              "v": -0.25408512613259826
+              "v": 0.254085
             },
             {
-              "o": "acos",
+              "o": "asin",
               "c": [
                 {
                   "o": "sub",
@@ -30102,7 +29776,7 @@
         },
         {
           "o": "const",
-          "v": 0.8966598528724002
+          "v": 0.497544
         }
       ]
     }
@@ -31684,7 +31358,7 @@
     "metric": 1520213775857308400,
     "level": 0,
     "formula": "((0.164137 * (a * b)) + 1935648402.901149)",
-    "seed": 11,
+    "seed": 23,
     "iteration": 0,
     "speed": {
       "formulaCost": 3
@@ -31720,8 +31394,7 @@
         }
       ]
     },
-    "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
-    "holdout": 1328135519498315500
+    "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)"
   },
   "gini": {
     "taskId": "gini",

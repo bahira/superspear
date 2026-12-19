@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-90-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-89-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -102,7 +102,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `softplus` | yes | ×1.00 |
 | `kdv_soliton` | yes | ×1.00 |
 | `kerr_spin` | yes | — |
-| `pendulum_hybrid` | yes | — |
+| `pendulum_hybrid` | — | — |
 | `eigen3_sym` | yes | ×1.73 |
 | `ik_reach` | yes | ×1.00 |
 | `idm_following` | — | ×1.55 |

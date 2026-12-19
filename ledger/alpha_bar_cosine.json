@@ -2,13 +2,13 @@
   "taskId": "alpha_bar_cosine",
   "title": "Diffusion · schedule cosinus ᾱ(t)",
   "direction": "min",
-  "metric": 0.0002492134722216157,
-  "level": 2,
-  "formula": "((-1.378234 * max(0.147489, min(x, 0.844125))) + 1.183238)",
-  "seed": 8,
+  "metric": 0.000026894613146585954,
+  "level": 3,
+  "formula": "((-1.074219 * tanh(((x - -0.331834))³)) + 1.054871)",
+  "seed": 28,
   "iteration": 0,
   "speed": {
-    "formulaCost": 4
+    "formulaCost": 25
   },
   "tree": {
     "o": "add",
@@ -18,25 +18,26 @@
         "c": [
           {
             "o": "const",
-            "v": -1.378234
+            "v": -1.074219
           },
           {
-            "o": "max",
+            "o": "tanh",
             "c": [
               {
-                "o": "const",
-                "v": 0.147489
-              },
-              {
-                "o": "min",
+                "o": "cube",
                 "c": [
                   {
-                    "o": "var",
-                    "n": "x"
-                  },
-                  {
-                    "o": "const",
-                    "v": 0.844125
+                    "o": "sub",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      },
+                      {
+                        "o": "const",
+                        "v": -0.331834
+                      }
+                    ]
                   }
                 ]
               }
@@ -46,11 +47,11 @@
       },
       {
         "o": "const",
-        "v": 1.183238
+        "v": 1.054871
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+  "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
     "formula": "((-1.20961 * x) + 1.100815)",
     "metric": 0.0017584075481323971,

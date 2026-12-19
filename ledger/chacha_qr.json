@@ -5,7 +5,7 @@
   "metric": 1520213775857308400,
   "level": 0,
   "formula": "((0.164137 * (a * b)) + 1935648402.901149)",
-  "seed": 11,
+  "seed": 23,
   "iteration": 0,
   "speed": {
     "formulaCost": 3
@@ -41,6 +41,5 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
-  "holdout": 1328135519498315500
+  "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)"
 }

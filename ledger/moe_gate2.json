@@ -2,12 +2,14 @@
   "taskId": "moe_gate2",
   "title": "MoE · poids de gate top-2",
   "direction": "min",
-  "metric": 0.0018931318765022132,
-  "holdout": 0.002233701128499843,
+  "metric": 0.0015606701404315374,
   "level": 2,
-  "formula": "((0.092278 * ((x - acos((x - y))) - y)) + 0.643518)",
-  "seed": 4242,
-  "iteration": 155,
+  "formula": "((0.284761 * asin((0.595323 * (x - y)))) + 0.499557)",
+  "seed": 26,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 24
+  },
   "tree": {
     "o": "add",
     "c": [
@@ -16,41 +18,32 @@
         "c": [
           {
             "o": "const",
-            "v": 0.09227772022192288
+            "v": 0.284761
           },
           {
-            "o": "sub",
+            "o": "asin",
             "c": [
               {
-                "o": "sub",
+                "o": "mul",
                 "c": [
                   {
-                    "o": "var",
-                    "n": "x"
+                    "o": "const",
+                    "v": 0.595323
                   },
                   {
-                    "o": "acos",
+                    "o": "sub",
                     "c": [
                       {
-                        "o": "sub",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "x"
-                          },
-                          {
-                            "o": "var",
-                            "n": "y"
-                          }
-                        ]
+                        "o": "var",
+                        "n": "x"
+                      },
+                      {
+                        "o": "var",
+                        "n": "y"
                       }
                     ]
                   }
                 ]
-              },
-              {
-                "o": "var",
-                "n": "y"
               }
             ]
           }
@@ -58,13 +51,14 @@
       },
       {
         "o": "const",
-        "v": 0.6435177363945744
+        "v": 0.499557
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((-0.254085 * acos((x - y))) + 0.89666)",
-    "metric": 0.004590528141826211,
+    "formula": "((0.254085 * asin((x - y))) + 0.497544)",
+    "metric": 0.004590528141873863,
     "level": 2,
     "formulaCost": 23
   },
@@ -76,10 +70,10 @@
         "c": [
           {
             "o": "const",
-            "v": -0.25408512613259826
+            "v": 0.254085
           },
           {
-            "o": "acos",
+            "o": "asin",
             "c": [
               {
                 "o": "sub",
@@ -100,7 +94,7 @@
       },
       {
         "o": "const",
-        "v": 0.8966598528724002
+        "v": 0.497544
       }
     ]
   }

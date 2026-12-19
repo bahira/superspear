@@ -5,7 +5,7 @@
   "metric": 1.7036779187577078e-23,
   "level": 2,
   "formula": "((4 / b) + ((11.780972450961723 / (b)²) + (42.666666666666664 / (b)³)))",
-  "seed": 3,
+  "seed": 24,
   "iteration": 0,
   "speed": {
     "formulaCost": 17
@@ -69,10 +69,10 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)",
+  "source": "promoted from REPORTS/farm-goal2.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((22.760185 * ((1.280647 / b))²) + 0.119199)",
-    "metric": 0.0014679448667461036,
+    "formula": "((56.706683 * ((0.811335 / b))²) + 0.119199)",
+    "metric": 0.0014679448667493033,
     "level": 2,
     "formulaCost": 7
   },
@@ -84,7 +84,7 @@
         "c": [
           {
             "o": "const",
-            "v": 22.760185
+            "v": 56.706683
           },
           {
             "o": "sq",
@@ -94,7 +94,7 @@
                 "c": [
                   {
                     "o": "const",
-                    "v": 1.280647
+                    "v": 0.811335
                   },
                   {
                     "o": "var",

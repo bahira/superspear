@@ -399,8 +399,8 @@ static inline double spear_spring_settle(double t, double w) { return ((-1.19842
 static inline double spear_sqrt_lo(double x) { return (x / ((x * 0.380445) + 0.658512)); }
 
 /* Diffusion · schedule cosinus ᾱ(t)
- * ((-1.378234 * max(0.147489, min(x, 0.844125))) + 1.183238) */
-static inline double spear_alpha_bar_cosine(double x) { return ((-1.378234 * fmax(0.147489, fmin(x, 0.844125))) + 1.183238); }
+ * ((-1.074219 * tanh(((x - -0.331834))³)) + 1.054871) */
+static inline double spear_alpha_bar_cosine(double x) { return ((-1.074219 * tanh((((x - -0.331834))*((x - -0.331834))*((x - -0.331834))))) + 1.054871); }
 
 /* Texte · score BM25 d'un terme
  * ((-0.185347 * (2.688886 + (sqrt(|dl|) / (1.497218 + |f|)))) + 2.648346) */
@@ -443,8 +443,8 @@ static inline double spear_wind_power_mw(double cp, double r, double v) { return
 static inline double spear_elo_expectation(double x) { return ((-0.000038 * ((x + (0.2 * ((x)*(x)*(x)))) / (1.677549 + (0.006074 * ((x)*(x)))))) + 0.5); }
 
 /* MoE · poids de gate top-2
- * ((0.092278 * ((x - acos((x - y))) - y)) + 0.643518) */
-static inline double spear_moe_gate2(double x, double y) { return ((0.092278 * ((x - acos((x - y))) - y)) + 0.643518); }
+ * ((0.284761 * asin((0.595323 * (x - y)))) + 0.499557) */
+static inline double spear_moe_gate2(double x, double y) { return ((0.284761 * asin((0.595323 * (x - y)))) + 0.499557); }
 
 /* DSP · biquad passe-bas (b0/a0, RBJ)
  * ((0.039033 * (((w + 5.268456) * w) + (w * log(max(q, 1e-30))))) + -0.067544) */
