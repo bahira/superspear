@@ -13,6 +13,7 @@ const kernels = {
       exactCost: 34,
       speedupVsExact: 1.3076923076923077,
       vsIterative: null,
+      cert: null,
     },
   },
   "gelu": {
@@ -26,6 +27,7 @@ const kernels = {
       exactCost: 46,
       speedupVsExact: 1.9166666666666667,
       vsIterative: null,
+      cert: null,
     },
   },
   "sigmoid": {
@@ -39,6 +41,7 @@ const kernels = {
       exactCost: 34,
       speedupVsExact: 1.3076923076923077,
       vsIterative: null,
+      cert: null,
     },
   },
   "kv_cache": {
@@ -51,6 +54,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "free_fall": {
@@ -63,6 +67,7 @@ const kernels = {
       exactCost: 2,
       speedupVsExact: 0.6666666666666666,
       vsIterative: null,
+      cert: null,
     },
   },
   "kepler": {
@@ -76,6 +81,7 @@ const kernels = {
       exactCost: 3,
       speedupVsExact: 0.6,
       vsIterative: null,
+      cert: null,
     },
   },
   "gaussian_cdf": {
@@ -89,6 +95,7 @@ const kernels = {
       exactCost: 34,
       speedupVsExact: 1.4782608695652173,
       vsIterative: null,
+      cert: null,
     },
   },
   "damped_pendulum": {
@@ -102,6 +109,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: {"label":"Euler-Cromer · 60 pas","speedup":32.6},
+      cert: null,
     },
   },
   "rl_distillation": {
@@ -115,6 +123,7 @@ const kernels = {
       exactCost: 34,
       speedupVsExact: 1.619047619047619,
       vsIterative: null,
+      cert: null,
     },
   },
   "lambert_w": {
@@ -128,6 +137,7 @@ const kernels = {
       exactCost: 21,
       speedupVsExact: 0.729,
       vsIterative: null,
+      cert: null,
     },
   },
   "rc_circuit": {
@@ -141,6 +151,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 0.9637,
       vsIterative: null,
+      cert: null,
     },
   },
   "gaussian_kernel": {
@@ -154,6 +165,7 @@ const kernels = {
       exactCost: 23,
       speedupVsExact: 0.9599,
       vsIterative: null,
+      cert: null,
     },
   },
   "diffusion_beta": {
@@ -167,6 +179,7 @@ const kernels = {
       exactCost: 28,
       speedupVsExact: 1.12,
       vsIterative: null,
+      cert: null,
     },
   },
   "bilinear_interp": {
@@ -180,6 +193,7 @@ const kernels = {
       exactCost: 1,
       speedupVsExact: 0.5,
       vsIterative: null,
+      cert: null,
     },
   },
   "european_call": {
@@ -193,6 +207,7 @@ const kernels = {
       exactCost: 4,
       speedupVsExact: 0.0251,
       vsIterative: null,
+      cert: null,
     },
   },
   "temporal_grad": {
@@ -205,6 +220,7 @@ const kernels = {
       exactCost: 1,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "lorentz": {
@@ -218,6 +234,7 @@ const kernels = {
       exactCost: 8,
       speedupVsExact: 0.8888888888888888,
       vsIterative: null,
+      cert: null,
     },
   },
   "hill": {
@@ -230,6 +247,7 @@ const kernels = {
       exactCost: 9,
       speedupVsExact: 1.0253,
       vsIterative: null,
+      cert: null,
     },
   },
   "kerr": {
@@ -243,6 +261,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "lennard_jones": {
@@ -255,6 +274,7 @@ const kernels = {
       exactCost: 17,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "damped_oscillation": {
@@ -268,6 +288,7 @@ const kernels = {
       exactCost: 44,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "logistic_growth": {
@@ -281,6 +302,7 @@ const kernels = {
       exactCost: 28,
       speedupVsExact: 1.0193,
       vsIterative: null,
+      cert: null,
     },
   },
   "softplus": {
@@ -294,6 +316,7 @@ const kernels = {
       exactCost: 41,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "kdv_soliton": {
@@ -307,6 +330,7 @@ const kernels = {
       exactCost: 53,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "kerr_spin": {
@@ -320,6 +344,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "pendulum_hybrid": {
@@ -332,6 +357,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "eigen3_sym": {
@@ -345,6 +371,7 @@ const kernels = {
       exactCost: 107,
       speedupVsExact: 1.7293,
       vsIterative: null,
+      cert: null,
     },
   },
   "ik_reach": {
@@ -358,6 +385,7 @@ const kernels = {
       exactCost: 31,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "idm_following": {
@@ -370,6 +398,7 @@ const kernels = {
       exactCost: 30,
       speedupVsExact: 1.5512,
       vsIterative: null,
+      cert: null,
     },
   },
   "gemv4": {
@@ -382,6 +411,7 @@ const kernels = {
       exactCost: 7,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "rope_rot": {
@@ -395,6 +425,7 @@ const kernels = {
       exactCost: 43,
       speedupVsExact: 0.9772727272727273,
       vsIterative: null,
+      cert: null,
     },
   },
   "gauss_shader": {
@@ -408,6 +439,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 1.5712,
       vsIterative: null,
+      cert: null,
     },
   },
   "ema_smooth": {
@@ -421,6 +453,7 @@ const kernels = {
       exactCost: 23,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "smoothstep": {
@@ -434,6 +467,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 1.25,
       vsIterative: null,
+      cert: null,
     },
   },
   "srgb_gamma": {
@@ -447,6 +481,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 1.3782,
       vsIterative: null,
+      cert: null,
     },
   },
   "tanh_sat": {
@@ -460,6 +495,7 @@ const kernels = {
       exactCost: 20,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "atan_unit": {
@@ -473,6 +509,7 @@ const kernels = {
       exactCost: 20,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "srgb_decode": {
@@ -486,6 +523,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 1.0293,
       vsIterative: null,
+      cert: null,
     },
   },
   "erf_prob": {
@@ -499,6 +537,7 @@ const kernels = {
       exactCost: 26,
       speedupVsExact: 1.3,
       vsIterative: null,
+      cert: null,
     },
   },
   "huber_loss": {
@@ -512,6 +551,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 0.5555555555555556,
       vsIterative: null,
+      cert: null,
     },
   },
   "cosh_curve": {
@@ -525,6 +565,7 @@ const kernels = {
       exactCost: 44,
       speedupVsExact: 1.0232558139534884,
       vsIterative: null,
+      cert: null,
     },
   },
   "bessel_j0": {
@@ -537,6 +578,7 @@ const kernels = {
       exactCost: 40,
       speedupVsExact: 0.369,
       vsIterative: null,
+      cert: null,
     },
   },
   "bessel_j1": {
@@ -549,6 +591,7 @@ const kernels = {
       exactCost: 40,
       speedupVsExact: 0.5928,
       vsIterative: null,
+      cert: null,
     },
   },
   "blackbody_r": {
@@ -562,6 +605,7 @@ const kernels = {
       exactCost: 25,
       speedupVsExact: 1.4931,
       vsIterative: null,
+      cert: null,
     },
   },
   "aces_fit": {
@@ -575,6 +619,7 @@ const kernels = {
       exactCost: 8,
       speedupVsExact: 0.6153846153846154,
       vsIterative: null,
+      cert: null,
     },
   },
   "logsumexp2": {
@@ -588,6 +633,7 @@ const kernels = {
       exactCost: 60,
       speedupVsExact: 1.0121,
       vsIterative: null,
+      cert: null,
     },
   },
   "probit_quantile": {
@@ -601,6 +647,7 @@ const kernels = {
       exactCost: 28,
       speedupVsExact: 0.029197080291970802,
       vsIterative: null,
+      cert: null,
     },
   },
   "pmt_finance": {
@@ -614,6 +661,7 @@ const kernels = {
       exactCost: 47,
       speedupVsExact: 0.5222222222222223,
       vsIterative: null,
+      cert: null,
     },
   },
   "blackbody_g": {
@@ -626,6 +674,7 @@ const kernels = {
       exactCost: 25,
       speedupVsExact: 0.3472222222222222,
       vsIterative: null,
+      cert: null,
     },
   },
   "blackbody_b": {
@@ -639,6 +688,7 @@ const kernels = {
       exactCost: 25,
       speedupVsExact: 0.8064516129032258,
       vsIterative: null,
+      cert: null,
     },
   },
   "bessel_j2": {
@@ -652,6 +702,7 @@ const kernels = {
       exactCost: 40,
       speedupVsExact: 0.2597402597402597,
       vsIterative: null,
+      cert: null,
     },
   },
   "logit_ml": {
@@ -664,6 +715,7 @@ const kernels = {
       exactCost: 27,
       speedupVsExact: 1.08,
       vsIterative: null,
+      cert: null,
     },
   },
   "kelly_criterion": {
@@ -676,6 +728,7 @@ const kernels = {
       exactCost: 6,
       speedupVsExact: 1.0294,
       vsIterative: null,
+      cert: null,
     },
   },
   "rsi_momentum": {
@@ -688,6 +741,7 @@ const kernels = {
       exactCost: 4,
       speedupVsExact: 1.0389,
       vsIterative: null,
+      cert: null,
     },
   },
   "implied_vol": {
@@ -701,6 +755,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "michaelis_menten": {
@@ -713,6 +768,7 @@ const kernels = {
       exactCost: 7,
       speedupVsExact: 1.0371,
       vsIterative: null,
+      cert: null,
     },
   },
   "temperature_softmax": {
@@ -726,6 +782,7 @@ const kernels = {
       exactCost: 26,
       speedupVsExact: 1.0137,
       vsIterative: null,
+      cert: null,
     },
   },
   "doppler_effect": {
@@ -739,6 +796,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 1.0368,
       vsIterative: null,
+      cert: null,
     },
   },
   "stefan_boltzmann": {
@@ -751,6 +809,7 @@ const kernels = {
       exactCost: 3,
       speedupVsExact: 0.75,
       vsIterative: null,
+      cert: null,
     },
   },
   "mm1_queue_wait": {
@@ -763,6 +822,7 @@ const kernels = {
       exactCost: 6,
       speedupVsExact: 1.0393,
       vsIterative: null,
+      cert: null,
     },
   },
   "grover_amplitude": {
@@ -775,6 +835,7 @@ const kernels = {
       exactCost: 48,
       speedupVsExact: 0.96,
       vsIterative: null,
+      cert: null,
     },
   },
   "concurrence_pure": {
@@ -787,6 +848,7 @@ const kernels = {
       exactCost: 7,
       speedupVsExact: 1.4,
       vsIterative: null,
+      cert: null,
     },
   },
   "chsh_correlation": {
@@ -799,6 +861,7 @@ const kernels = {
       exactCost: 84,
       speedupVsExact: 0.9545454545454546,
       vsIterative: null,
+      cert: null,
     },
   },
   "legendre_p2": {
@@ -811,6 +874,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 1.6666666666666667,
       vsIterative: null,
+      cert: null,
     },
   },
   "laguerre_l2": {
@@ -824,6 +888,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 2.0034,
       vsIterative: null,
+      cert: null,
     },
   },
   "asin_hard": {
@@ -837,6 +902,7 @@ const kernels = {
       exactCost: 28,
       speedupVsExact: 0.963,
       vsIterative: null,
+      cert: null,
     },
   },
   "qfi_dephasing": {
@@ -849,6 +915,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 0.7857142857142857,
       vsIterative: null,
+      cert: null,
     },
   },
   "amp_damp_fid": {
@@ -862,6 +929,7 @@ const kernels = {
       exactCost: 24,
       speedupVsExact: 1.0174,
       vsIterative: null,
+      cert: null,
     },
   },
   "loschmidt_rate": {
@@ -874,6 +942,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "bessel_i0e": {
@@ -887,6 +956,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "elliptic_k": {
@@ -900,6 +970,7 @@ const kernels = {
       exactCost: 16,
       speedupVsExact: 0.1322314049586777,
       vsIterative: null,
+      cert: null,
     },
   },
   "kepler_solver": {
@@ -912,6 +983,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "fast_exp_alu": {
@@ -925,6 +997,7 @@ const kernels = {
       exactCost: 34,
       speedupVsExact: 0.9227,
       vsIterative: null,
+      cert: null,
     },
   },
   "fresnel_schlick": {
@@ -938,6 +1011,7 @@ const kernels = {
       exactCost: 12,
       speedupVsExact: 1.3333333333333333,
       vsIterative: null,
+      cert: null,
     },
   },
   "rayleigh_phase": {
@@ -951,6 +1025,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 0.20833333333333334,
       vsIterative: null,
+      cert: null,
     },
   },
   "smootherstep": {
@@ -964,6 +1039,7 @@ const kernels = {
       exactCost: 9,
       speedupVsExact: 0.75,
       vsIterative: null,
+      cert: null,
     },
   },
   "fog_exp2": {
@@ -977,6 +1053,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 0.9616,
       vsIterative: null,
+      cert: null,
     },
   },
   "back_ease_out": {
@@ -990,6 +1067,7 @@ const kernels = {
       exactCost: 11,
       speedupVsExact: 1.2222222222222223,
       vsIterative: null,
+      cert: null,
     },
   },
   "light_falloff_punctual": {
@@ -1003,6 +1081,7 @@ const kernels = {
       exactCost: 20,
       speedupVsExact: 1.6666666666666667,
       vsIterative: null,
+      cert: null,
     },
   },
   "bias_slope": {
@@ -1016,6 +1095,7 @@ const kernels = {
       exactCost: 8,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "uncharted2_tonemap": {
@@ -1029,6 +1109,7 @@ const kernels = {
       exactCost: 26,
       speedupVsExact: 1.0638,
       vsIterative: null,
+      cert: null,
     },
   },
   "mish": {
@@ -1042,6 +1123,7 @@ const kernels = {
       exactCost: 62,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "rope_freq": {
@@ -1054,6 +1136,7 @@ const kernels = {
       exactCost: 43,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "bilateral_weight": {
@@ -1067,6 +1150,7 @@ const kernels = {
       exactCost: 45,
       speedupVsExact: 1.5,
       vsIterative: null,
+      cert: null,
     },
   },
   "bs_d1_sigma": {
@@ -1080,6 +1164,7 @@ const kernels = {
       exactCost: 9,
       speedupVsExact: 0.8181818181818182,
       vsIterative: null,
+      cert: null,
     },
   },
   "mel_scale": {
@@ -1092,6 +1177,7 @@ const kernels = {
       exactCost: 23,
       speedupVsExact: 1.6198,
       vsIterative: null,
+      cert: null,
     },
   },
   "bs_d2_sigma": {
@@ -1105,6 +1191,7 @@ const kernels = {
       exactCost: 11,
       speedupVsExact: 1.5714285714285714,
       vsIterative: null,
+      cert: null,
     },
   },
   "a_weighting": {
@@ -1117,6 +1204,7 @@ const kernels = {
       exactCost: 55,
       speedupVsExact: 0.9747,
       vsIterative: null,
+      cert: null,
     },
   },
   "layernorm_scale": {
@@ -1129,6 +1217,7 @@ const kernels = {
       exactCost: 3,
       speedupVsExact: 0.5,
       vsIterative: null,
+      cert: null,
     },
   },
   "swiglu_fused": {
@@ -1142,6 +1231,7 @@ const kernels = {
       exactCost: 27,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "kv_bytes_token": {
@@ -1154,6 +1244,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "arrhenius_lnk": {
@@ -1167,6 +1258,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "ggx_distribution": {
@@ -1179,6 +1271,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "fp8_e4m3_decode": {
@@ -1192,6 +1285,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "slerp_weight": {
@@ -1204,6 +1298,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "distance_modulus": {
@@ -1216,6 +1311,7 @@ const kernels = {
       exactCost: 22,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "spring_settle": {
@@ -1228,6 +1324,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "sqrt_lo": {
@@ -1240,6 +1337,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "alpha_bar_cosine": {
@@ -1253,6 +1351,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "bm25_term": {
@@ -1265,6 +1364,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "haversine_angle": {
@@ -1277,6 +1377,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "dew_point": {
@@ -1290,6 +1391,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "cobb_douglas": {
@@ -1302,6 +1404,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "log_win": {
@@ -1314,6 +1417,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "ppo_clip": {
@@ -1327,6 +1431,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "adjusted_r2": {
@@ -1340,6 +1445,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "sha_ch": {
@@ -1352,6 +1458,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "wind_power_mw": {
@@ -1365,6 +1472,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "elo_expectation": {
@@ -1378,6 +1486,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "moe_gate2": {
@@ -1391,6 +1500,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "biquad_lp_b0": {
@@ -1404,6 +1514,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "sir_incidence": {
@@ -1416,6 +1527,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "midi_to_hz": {
@@ -1429,6 +1541,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "exp_win_hi": {
@@ -1441,6 +1554,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "dpo_logit": {
@@ -1454,6 +1568,7 @@ const kernels = {
       exactCost: 43,
       speedupVsExact: 4.777777777777778,
       vsIterative: null,
+      cert: null,
     },
   },
   "solar_elevation": {
@@ -1467,6 +1582,7 @@ const kernels = {
       exactCost: 25,
       speedupVsExact: 1.1363636363636365,
       vsIterative: null,
+      cert: null,
     },
   },
   "repetition_penalty": {
@@ -1480,6 +1596,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 0.8333333333333334,
       vsIterative: null,
+      cert: null,
     },
   },
   "hh_gate_m": {
@@ -1493,6 +1610,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "pursuit_curvature": {
@@ -1506,6 +1624,7 @@ const kernels = {
       exactCost: 25,
       speedupVsExact: 1.1904761904761905,
       vsIterative: null,
+      cert: null,
     },
   },
   "airmass": {
@@ -1519,6 +1638,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "web_mercator": {
@@ -1532,6 +1652,7 @@ const kernels = {
       exactCost: 69,
       speedupVsExact: 8.625,
       vsIterative: null,
+      cert: null,
     },
   },
   "bs_delta": {
@@ -1545,6 +1666,7 @@ const kernels = {
       exactCost: 48,
       speedupVsExact: 4.8,
       vsIterative: null,
+      cert: null,
     },
   },
   "cfg_rescale": {
@@ -1558,6 +1680,7 @@ const kernels = {
       exactCost: 7,
       speedupVsExact: 0.5833333333333334,
       vsIterative: null,
+      cert: null,
     },
   },
   "nf4_dequant": {
@@ -1570,6 +1693,7 @@ const kernels = {
       exactCost: 5,
       speedupVsExact: 2.5,
       vsIterative: null,
+      cert: null,
     },
   },
   "edit_distance": {
@@ -1582,6 +1706,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "polyblep_saw": {
@@ -1594,6 +1719,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "chacha_qr": {
@@ -1606,6 +1732,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "gini": {
@@ -1618,6 +1745,7 @@ const kernels = {
       exactCost: 15,
       speedupVsExact: 1.875,
       vsIterative: null,
+      cert: null,
     },
   },
   "gae_advantage": {
@@ -1631,6 +1759,7 @@ const kernels = {
       exactCost: 46,
       speedupVsExact: 5.75,
       vsIterative: null,
+      cert: null,
     },
   },
   "h2o_score": {
@@ -1644,6 +1773,7 @@ const kernels = {
       exactCost: 4,
       speedupVsExact: 0.5714285714285714,
       vsIterative: null,
+      cert: null,
     },
   },
   "roc_auc": {
@@ -1656,6 +1786,7 @@ const kernels = {
       exactCost: 8,
       speedupVsExact: 2.6666666666666665,
       vsIterative: null,
+      cert: null,
     },
   },
   "oklab_L": {
@@ -1669,6 +1800,7 @@ const kernels = {
       exactCost: 140,
       speedupVsExact: 2.1875,
       vsIterative: null,
+      cert: null,
     },
   },
   "montgomery_red": {
@@ -1681,6 +1813,7 @@ const kernels = {
       exactCost: 20,
       speedupVsExact: 4,
       vsIterative: null,
+      cert: null,
     },
   },
   "moe_aux_loss": {
@@ -1693,6 +1826,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "radix_hit": {
@@ -1705,6 +1839,7 @@ const kernels = {
       exactCost: 1,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "ece": {
@@ -1717,6 +1852,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "rounded_box_sdf": {
@@ -1730,6 +1866,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "colebrook_f": {
@@ -1743,6 +1880,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "minp_renorm": {
@@ -1756,6 +1894,7 @@ const kernels = {
       exactCost: 11,
       speedupVsExact: 1,
       vsIterative: null,
+      cert: null,
     },
   },
   "jaro_winkler": {
@@ -1768,6 +1907,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "goertzel_mag": {
@@ -1780,6 +1920,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
   "simplex_noise": {
@@ -1792,6 +1933,7 @@ const kernels = {
       exactCost: 100,
       speedupVsExact: 2.127659574468085,
       vsIterative: null,
+      cert: null,
     },
   },
   "karplus_gain": {
@@ -1805,6 +1947,7 @@ const kernels = {
       exactCost: null,
       speedupVsExact: null,
       vsIterative: null,
+      cert: null,
     },
   },
 };

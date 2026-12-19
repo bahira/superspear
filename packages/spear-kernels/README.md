@@ -17,7 +17,7 @@ Each kernel ships four interchangeable backends plus metadata:
 | `precise.py` | PyTorch source |
 | `precise.wasmBase64` | compiled f64 WebAssembly module |
 | `fast` | algebraic-only variant when one was discovered |
-| `meta` | `metric`, `level`, `formulaCost`, `exactCost`, `speedupVsExact`, `vsIterative` |
+| `meta` | `metric`, `level`, `formulaCost`, `exactCost`, `speedupVsExact`, `vsIterative`, `cert` |
 
 `precise` is the lowest-error champion. `fast` is the cheapest form that passed
 level-2 validation, when one was discovered: an explicit accuracy/latency choice.

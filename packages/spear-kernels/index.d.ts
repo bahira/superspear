@@ -20,6 +20,8 @@ export interface KernelMeta {
   exactCost: number | null;
   speedupVsExact: number | null;
   vsIterative: number | null;
+  /** One-sided certified-envelope tasks only: signed slack of the bound. */
+  cert: { minSlack: number; maxSlack: number } | null;
 }
 
 export interface Kernel {

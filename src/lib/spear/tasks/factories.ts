@@ -466,6 +466,7 @@ export function buildCertifiedTask(spec: CertifiedSpec): TaskDef {
     domain: { lo: Math.min(...xs), hi: Math.max(...xs) },
     exactRefNode: spec.exactRefNode,
     exactFn: spec.fn,
+    certified: true,
   };
 }
 

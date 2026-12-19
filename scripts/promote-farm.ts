@@ -101,6 +101,11 @@ function main(): void {
       source: `promoted from ${from} (exact AST re-evaluated, not the report's numbers)`,
     };
     if (fast) { entry.fast = fast; entry.fastTree = fastTree; }
+    // certified-envelope tasks: evaluate() reports maxSlack as the metric and
+    // minSlack as `secondary` (>= 0 means the one-sided bound holds everywhere)
+    if (def.certified && ev.secondary !== undefined && Number.isFinite(ev.secondary)) {
+      entry.cert = { minSlack: ev.secondary, maxSlack: metric };
+    }
     ledger[id] = entry;
     console.log(`[${id}] promoted: metric ${metric.toExponential(2)} L${level} cost ${cost}` + (fast ? ` · fast ${(fast.metric as number).toExponential(2)} cost ${fast.formulaCost}` : " · no fast slot"));
   }

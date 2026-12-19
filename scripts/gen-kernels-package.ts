@@ -142,6 +142,7 @@ for (const [id, entry] of Object.entries(ledger)) {
     `      exactCost: ${JSON.stringify(s.exactCost ?? null)},`,
     `      speedupVsExact: ${JSON.stringify(s.speedup ?? null)},`,
     `      vsIterative: ${JSON.stringify(s.vsIterative ?? null)},`,
+    `      cert: ${JSON.stringify((entry as { cert?: unknown }).cert ?? null)},`,
     `    },`,
     `  },`,
   ].join("\n"));
@@ -197,6 +198,8 @@ export interface KernelMeta {
   exactCost: number | null;
   speedupVsExact: number | null;
   vsIterative: number | null;
+  /** One-sided certified-envelope tasks only: signed slack of the bound. */
+  cert: { minSlack: number; maxSlack: number } | null;
 }
 
 export interface Kernel {
@@ -276,7 +279,7 @@ Each kernel ships four interchangeable backends plus metadata:
 | \`precise.py\` | PyTorch source |
 | \`precise.wasmBase64\` | compiled f64 WebAssembly module |
 | \`fast\` | algebraic-only variant when one was discovered |
-| \`meta\` | \`metric\`, \`level\`, \`formulaCost\`, \`exactCost\`, \`speedupVsExact\`, \`vsIterative\` |
+| \`meta\` | \`metric\`, \`level\`, \`formulaCost\`, \`exactCost\`, \`speedupVsExact\`, \`vsIterative\`, \`cert\` |
 
 \`precise\` is the lowest-error champion. \`fast\` is the cheapest form that passed
 level-2 validation, when one was discovered: an explicit accuracy/latency choice.

@@ -74,4 +74,6 @@ export interface TaskDef {
   ood?: (node: SpearNode) => number;
   /** R² on train data — powers the deployable fast-slot grade (D2: r² ≥ 0.98) */
   r2?: (node: SpearNode) => number;
+  /** one-sided certified-envelope task: `secondary` of evaluate() is minSlack */
+  certified?: boolean;
 }
