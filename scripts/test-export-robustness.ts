@@ -48,6 +48,8 @@ try {
   check(r.code === 0, "silu champion exports");
   const man = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
   check(man.count === 1 && man.kernels[0].id === "silu" && man.kernels[0].slot === "champion", "manifest counts and names the exported kernel");
+  check(typeof man.kernels[0].astHash === "string" && man.kernels[0].astHash.length === 16, "manifest pins the AST hash of each kernel");
+  check(man.backend && man.target && Array.isArray(man.flags) && man.numericContract?.division, "manifest states backend, target, flags and the numeric contract");
   check(existsSync(join(dir, man.kernels[0].file)), "the exported translation unit exists");
 
   // 5. --fast on a task without a fast slot: skipped, not an error

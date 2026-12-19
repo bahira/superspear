@@ -27,6 +27,15 @@ mandat ; le package npm n'est jamais publié.
 - 04:06 - plan écrit ; démarrage M1 (inventaire) + survey TOP100 en subagent parallèle.
 - 04:12 - M1 terminé (`docs/goal/inventory.md`) ; issue de suivi : #82 ; farm round 1 lancé
   (27 tâches L0-L1, seeds 11-22, budget 3000, `REPORTS/farm-goal1.md`).
+- 04:30 - M4 partiel : #23 (smoke MCP dans la CI + fix dérive de version) et #21
+  (`bench_repro.ps1/.sh`) livrés et vérifiés. Survey TOP100 : `docs/goal/top100-survey.md`
+  (5 quick wins ; #9, #12, #13, #15, #17, #18, #19, #22, #24, #49, #50, #74, #96 déjà faits).
+- 05:00 - M4 : #48 (suite de robustesse de l'exporteur C99, 8 checks, dans la CI) puis
+  #42 (manifest signé par hash d'AST + backend/cible/flags/contrat, 10 checks).
+- 04:35 - M2 round 1 promu (20 promotions, 2 fast slots) ; poussé `9c8da52`.
+- 04:42 - M3 fait : farm ALU-only sur les 66 tâches sans fast slot → 11 slots de plus
+  (90 au total, 86 strictement moins chers) ; poussé `2c2df95`.
+- Ensuite : M2 round 2 sur les L0-L2 restants, puis M5.
 
 ## Décisions
 

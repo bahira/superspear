@@ -3,6 +3,7 @@
  * Usage: npx tsx scripts/export-c99.ts [--fast] [--out DIR] [task-id ...]
  */
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { collectVarNames, lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
 
@@ -54,6 +55,7 @@ const manifest: {
   file: string;
   slot: "champion" | "fast";
   variables: string[];
+  astHash: string;
   source: string;
 }[] = [];
 const outputNames = new Set<string>();
@@ -86,12 +88,27 @@ for (const file of files) {
   if (!lint.ok) throw new Error(`C99/MISRA lint failed for ${id}: ${lint.violations.join("; ")}`);
 
   writeFileSync(join(outDir, output), code, "utf8");
-  manifest.push({ id, file: output, slot: fast ? "fast" : "champion", variables, source: `ledger/${file}` });
+  manifest.push({
+    id,
+    file: output,
+    slot: fast ? "fast" : "champion",
+    variables,
+    // identifies exactly which AST produced the translation unit
+    astHash: createHash("sha256").update(JSON.stringify(tree)).digest("hex").slice(0, 16),
+    source: `ledger/${file}`,
+  });
 }
 
 writeFileSync(join(outDir, "manifest.json"), JSON.stringify({
   standard: "C99",
+  backend: "MISRA-C:2012 subset emitter (spear)",
   scalar: "float32_t (typedef emitted by the shared SPEAR backend)",
+  target: "scalar, allocation-free, no libm dependency beyond <math.h>",
+  flags: ["-std=c99", "-O2", "-lm"],
+  numericContract: {
+    division: "protected: denominator floored at ±1e-4 (sign-preserving), result clamped to ±1e4",
+    precision: "float32_t arithmetic; f64 evaluate() is the reference used by the parity audits",
+  },
   slot: fast ? "fast" : "champion",
   count: manifest.length,
   skipped,
