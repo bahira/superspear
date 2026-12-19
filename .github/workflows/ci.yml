@@ -149,6 +149,11 @@ jobs:
           gcc -std=c99 -O2 -Wall -Wextra -pedantic -c /tmp/spear-c99-smoke/champion/silu.c -o /tmp/spear-c99-smoke/champion/silu.o
           gcc -std=c99 -O2 -Wall -Wextra -pedantic -c /tmp/spear-c99-smoke/fast/silu.fast.c -o /tmp/spear-c99-smoke/fast/silu.fast.o
 
+      # Error paths of the standalone exporter (bad args, unknown id, --fast
+      # without a slot) and the manifest contract - none of it touches the ledger.
+      - name: C99 exporter robustness
+        run: npx tsx scripts/test-export-robustness.ts
+
       # The smoke step above only compiles the exporter output. This one exports
       # every ledger champion, compiles each translation unit with gcc and
       # EXECUTES it on export-audit's deterministic probe grid, checking C↔WASM

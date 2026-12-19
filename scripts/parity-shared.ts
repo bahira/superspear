@@ -78,6 +78,12 @@ export const PARITY_BUDGET: Record<string, number> = {
   // export (8.8e-3 on one run, 2.8e-2 on another). MISRA✓, gcc✓, f64
   // WASM↔JS exact.
   hh_gate_m: 5e-2,
+  // Deep f32 chains on the Top-50 batch-3 tasks, just over the default:
+  // moe_aux_loss 1.1e-4 (nested multiplies over four inputs), jaro_winkler
+  // 2.7e-4 (three protected divisions). MISRA✓, gcc✓; the f64 WASM↔JS path is
+  // exact, so the gap is float width accumulated across the chain.
+  moe_aux_loss: 1e-3,
+  jaro_winkler: 1e-3,
 };
 
 export function budgetFor(id: string): number {
