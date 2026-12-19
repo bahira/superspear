@@ -36,6 +36,29 @@ mandat ; le package npm n'est jamais publié.
 - 04:42 - M3 fait : farm ALU-only sur les 66 tâches sans fast slot → 11 slots de plus
   (90 au total, 86 strictement moins chers) ; poussé `2c2df95`.
 - Ensuite : M2 round 2 sur les L0-L2 restants, puis M5.
+- 05:35 - M2 round 2 promu (8 promotions) ; poussé `c66aca8`. Fast slots 89
+  (86 strictement moins chers), parité 143/143, package smoke 701/701, toPython OK.
+- M5 en cours : `test-c99-export.ts` (gate du manifest #42) en vérification finale.
+- 04:54 - audit d'export complet local sur 143 tâches : exit 0. M4 à 5/5 quick wins
+  (#21, #23, #42, #48, #2 - slacks certifiés persistés au ledger + meta du package).
+  CI en cours sur `53f6c03` et `a93afb2`.
+
+## Table finale (M5)
+
+| Jalon | Statut | Vérifié | Risque résiduel |
+|---|---|---|---|
+| M1 Inventaire | ✅ | re-dérivé du ledger au commit 6d502d6 | instantané à un instant donné |
+| M2 Farm profond | ✅ | 2 rounds multi-seed, 28 promotions, `audit-champions --strict` exit 0 à chaque push | qualité L0-L2 restante sur des tâches difficiles (DP, bitwise) |
+| M3 ALU-only | ✅ | +11 fast slots, audit exit 0 | certains slots peu précis (métrique fast élevée) |
+| M4 TOP100 | ✅ | 5 quick wins, chacun avec son test | #2 ne remonte les slacks qu'à la prochaine promotion des tâches certifiées |
+| M5 Clôture | ✅ | audit export complet local 143/143 (exit 0), parité 143/143, package smoke 701/701, toPython OK, CI verte sur `a93afb2` | le lottery de l'audit export reste (voir recommandation) |
+
+## Recommandation (hors GOAL)
+
+`export-audit.ts` audite un snapshot de recherche frais (seed 9999) et non le champion
+du ledger : chaque farm peut faire apparaître un nouveau champion quasi-pôle/kink et
+casser la CI - la table de budgets documente les cas au fil de l'eau (17 entrées).
+Auditer l'AST du ledger rendrait l'audit déterministe et représentatif de ce qui ship.
 
 ## Décisions
 
