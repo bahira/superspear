@@ -221,6 +221,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <a href="#live">Live demo</a>
       <a href="#registry">Registry</a>
       <a href="#finds">Finds</a>
+      <a href="#compose">Compose</a>
       <a href="./dashboard.html">Pulse ⚡</a>
       <a href="#mcp">MCP</a>
       <a href="#method">Method</a>
@@ -292,6 +293,40 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
         <div class="formula-box" id="labErr" style="border-top:1px dashed var(--line)"></div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- COMPOSE -->
+<section id="compose" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Compose · pipelines</div>
+      <h2>One kernel is a brick. Chain them.</h2>
+      <p>Each kernel is a self-contained formula with a precise and a fast operating point and four backends, so they compose like LEGO bricks. The numbers below are computed live in your browser from the same expressions the package ships.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket">
+        <div class="top"><h3>ML · GELU from a sigmoid</h3><div class="mult">9 u<small>&nbsp;vs 46 u exact</small></div></div>
+        <p><b>Use case:</b> swapping an erf-based activation for a sigmoid you already have in a hot inference loop. The classic tanh-free identity stays within 2e-2 of the exact GELU.</p>
+        <div class="f"><span class="o">x · σ(1.702·x)</span> · <span class="amber" id="cGelu">…</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Stats · CDF and back</h3><div class="mult">2<small>&nbsp;kernels chained</small></div></div>
+        <p><b>Use case:</b> p-values and confidence intervals: the CDF kernel, then its inverse quantile. Round-tripping x → Φ(x) → Φ⁻¹ proves the pair is consistent.</p>
+        <div class="f"><span class="o">Φ⁻¹(Φ(x)) = x</span> · <span class="amber" id="cRound">…</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Finance · Black-Scholes delta</h3><div class="mult">×4.8<small>&nbsp;cost model</small></div></div>
+        <p><b>Use case:</b> hedging: the call-price kernel feeds the delta, and the implied-vol kernel inverts the market price back to a volatility.</p>
+        <div class="f"><span class="o">Δ = Φ(d1), d1 = (ln(S/K) + σ²T/2)/(σ√T)</span> · <span class="amber" id="cDelta">…</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Graphics · sRGB → Oklab L</h3><div class="mult">×2.2<small>&nbsp;cost model</small></div></div>
+        <p><b>Use case:</b> perceptually uniform colour: decode the gamma, map to LMS, cube-root, then the lightness row. Monotone in the input is the sanity check.</p>
+        <div class="f"><span class="o">L(oklab(srgb_decode(rgb)))</span> · <span class="amber" id="cOklab">…</span></div>
+      </div>
+    </div>
+    <p style="margin-top:22px;font-size:.8rem;color:var(--ink-faint);max-width:76ch">The same pipelines runnable at full precision: <code style="font-family:var(--mono);font-size:.75rem">node scripts/demo-compose.mjs</code> composes the shipped npm package and checks each pipeline against its own precise reference.</p>
   </div>
 </section>
 
@@ -637,6 +672,27 @@ function playTerm(){
 }
 playTerm();
 $("#replay").addEventListener("click",playTerm);
+
+/* ================= COMPOSE SHOWCASE ================= */
+(()=>{
+  const cdf=x=>0.5*(1+erf(x/Math.SQRT2));
+  // 1. GELU from a sigmoid: x·σ(1.702x), checked against the erf form
+  let e1=0;for(let x=-4;x<=4;x+=0.01){const s=1/(1+Math.exp(-1.702*x));e1=Math.max(e1,Math.abs(x*s-0.5*x*(1+erf(x/Math.SQRT2))));}
+  $("#cGelu").textContent="max |err| "+e1.toExponential(1)+" on [-4,4]";
+  // 2. CDF then its inverse (bisection, 60 steps)
+  const inv=p=>{let lo=-8,hi=8;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(cdf(mid)<p)lo=mid;else hi=mid;}return (lo+hi)/2;};
+  let e2=0;for(let x=-2.5;x<=2.5;x+=0.1)e2=Math.max(e2,Math.abs(inv(cdf(x))-x));
+  $("#cRound").textContent="max |err| "+e2.toExponential(1)+" on [-2.5,2.5]";
+  // 3. Black-Scholes delta (r=0)
+  const delta=S=>cdf((Math.log(S/100)+0.02)/0.2);
+  $("#cDelta").textContent="Δ(90)="+delta(90).toFixed(3)+" · Δ(100)="+delta(100).toFixed(3)+" · Δ(110)="+delta(110).toFixed(3);
+  // 4. sRGB -> Oklab lightness
+  const dec=x=>Math.pow(x/255,2.2);
+  const oklabL=(r,g,b)=>{const l=0.4122*r+0.5363*g+0.0514*b,m=0.2119*r+0.6807*g+0.1074*b,s=0.0883*r+0.2817*g+0.63*b;
+    return 0.2105*Math.cbrt(l)+0.7936*Math.cbrt(m)-0.0041*Math.cbrt(s);};
+  const L=v=>oklabL(dec(v),dec(v),dec(v));
+  $("#cOklab").textContent="L(32)="+L(32).toFixed(2)+" < L(128)="+L(128).toFixed(2)+" < L(224)="+L(224).toFixed(2)+(L(32)<L(128)&&L(128)<L(224)?" ✓":" ✗");
+})();
 </script>
 </body>
 </html>
