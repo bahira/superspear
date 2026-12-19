@@ -34,6 +34,13 @@ import { join } from "node:path";
 // ---------------------------------------------------------------------------
 
 const LEDGER_PATH = join(import.meta.dirname ?? ".", "..", "..", "spear-hall-of-fame.json");
+const PKG_VERSION = (() => {
+  try {
+    return JSON.parse(readFileSync(join(import.meta.dirname ?? ".", "..", "..", "package.json"), "utf8")).version as string;
+  } catch {
+    return "0.0.0";
+  }
+})();
 
 function loadLedger(): Record<string, any> {
   try {
@@ -49,7 +56,7 @@ function loadLedger(): Record<string, any> {
 
 const server = new McpServer({
   name: "spear-kernels",
-  version: "1.3.0",
+  version: PKG_VERSION,
 });
 
 // ---------------------------------------------------------------------------

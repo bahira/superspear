@@ -24,7 +24,15 @@ p.stdout.on("data", (d) => {
         process.exit(0);
       }
       if (msg.id === 1 && msg.result?.serverInfo) {
-        console.log("SERVER:", msg.result.serverInfo.name, msg.result.serverInfo.version);
+        const info = msg.result.serverInfo;
+        console.log("SERVER:", info.name, info.version);
+        // the serverInfo version is the package version - drift is a failure
+        const pkgVersion = require(path.resolve(__dirname, "..", "package.json")).version;
+        if (info.version !== pkgVersion) {
+          console.error(`VERSION DRIFT: serverInfo ${info.version} != package ${pkgVersion}`);
+          p.kill();
+          process.exit(1);
+        }
       }
     } catch {}
   }
