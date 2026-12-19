@@ -11,6 +11,10 @@ in CI; this file only lists what changed.
 
 ## Unreleased (since the last release line; `v1.0.0` is the only git tag, `package.json` is at 1.10.3)
 
+- benchmark: three one-sided (certified-envelope) tasks - `exp_win_hi`,
+  `sqrt_lo`, `log_win` - built by the new `buildCertifiedTask` factory. The
+  metric prices any crossing above every feasible formula, then ranks by
+  worst-case slack. Registry: 114 tasks; `spear-rs/data/laws.json` regenerated.
 - site: hide the fantasy entry points, optimise the fantasy film, add the
   `bubbles` page.
 - ledger: promote `kv_bytes_token` (MSE 0, L5, cost 4) and `arrhenius_lnk`

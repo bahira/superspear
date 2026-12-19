@@ -1,0 +1,45 @@
+{
+  "taskId": "sqrt_lo",
+  "title": "Certified · borne inf. de sqrt(x)",
+  "direction": "min",
+  "metric": 0.1682692578818395,
+  "level": 1,
+  "formula": "(x / ((x * 0.380445) + 0.658512))",
+  "seed": 2,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 6
+  },
+  "tree": {
+    "o": "pdiv",
+    "c": [
+      {
+        "o": "var",
+        "n": "x"
+      },
+      {
+        "o": "add",
+        "c": [
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "var",
+                "n": "x"
+              },
+              {
+                "o": "const",
+                "v": 0.380445
+              }
+            ]
+          },
+          {
+            "o": "const",
+            "v": 0.658512
+          }
+        ]
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

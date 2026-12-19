@@ -1,0 +1,65 @@
+{
+  "taskId": "ggx_distribution",
+  "title": "PBR · lobe spéculaire GGX D(h)",
+  "direction": "min",
+  "metric": 0.04683560642285104,
+  "level": 0,
+  "formula": "((0.008897 * (((acos(a))² / acos(c)))²) + 0.170192)",
+  "seed": 1,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 48
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.008896694463266257
+          },
+          {
+            "o": "sq",
+            "c": [
+              {
+                "o": "pdiv",
+                "c": [
+                  {
+                    "o": "sq",
+                    "c": [
+                      {
+                        "o": "acos",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "a"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "o": "acos",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "c"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.17019223332457947
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

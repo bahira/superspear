@@ -1,0 +1,92 @@
+{
+  "taskId": "slerp_weight",
+  "title": "Robotique · poids slerp (quaternions)",
+  "direction": "min",
+  "metric": 0.13103210855851932,
+  "level": 0,
+  "formula": "((0.404083 * (((exp(th) - asin(t)) + -3.241934) + ((-(th)²) - th))) + 1.734901)",
+  "seed": 4,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 48
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.4040828422778154
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "add",
+                "c": [
+                  {
+                    "o": "sub",
+                    "c": [
+                      {
+                        "o": "exp",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "th"
+                          }
+                        ]
+                      },
+                      {
+                        "o": "asin",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "t"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "o": "const",
+                    "v": -3.241934
+                  }
+                ]
+              },
+              {
+                "o": "sub",
+                "c": [
+                  {
+                    "o": "neg",
+                    "c": [
+                      {
+                        "o": "sq",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "th"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "o": "var",
+                    "n": "th"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.7349012809748094
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

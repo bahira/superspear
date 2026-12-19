@@ -1,0 +1,144 @@
+{
+  "taskId": "midi_to_hz",
+  "title": "Musique · note MIDI → fréquence",
+  "direction": "min",
+  "metric": 241.10268062897077,
+  "level": 0,
+  "formula": "((0.026614 * (exp(sqrt(|(-1.320541 * x)|)) - (sqrt(|x|) + sqrt(|max(1.04631, x)|)))) + 49.504015)",
+  "seed": 2,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 32
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.026613741462649002
+          },
+          {
+            "o": "sub",
+            "c": [
+              {
+                "o": "exp",
+                "c": [
+                  {
+                    "o": "sqrt",
+                    "c": [
+                      {
+                        "o": "mul",
+                        "c": [
+                          {
+                            "o": "const",
+                            "v": -1.320541
+                          },
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "add",
+                "c": [
+                  {
+                    "o": "sqrt",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      }
+                    ]
+                  },
+                  {
+                    "o": "sqrt",
+                    "c": [
+                      {
+                        "o": "max",
+                        "c": [
+                          {
+                            "o": "const",
+                            "v": 1.04631
+                          },
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 49.504014674205244
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((0.000003 * (((sqrt(|x|))³)³ + x)) + -26.908708)",
+    "metric": 36657.971386004196,
+    "level": 2,
+    "formulaCost": 9
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.000003
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "cube",
+                "c": [
+                  {
+                    "o": "cube",
+                    "c": [
+                      {
+                        "o": "sqrt",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "x"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "var",
+                "n": "x"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -26.908708
+      }
+    ]
+  }
+}

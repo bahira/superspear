@@ -1,0 +1,82 @@
+{
+  "taskId": "bm25_term",
+  "title": "Texte · score BM25 d'un terme",
+  "direction": "min",
+  "metric": 0.012114433351230336,
+  "level": 1,
+  "formula": "((2.196874 * ((f / (1.466087 + f)) + exp(sin((9.770855 / dl))))) + -2.324335)",
+  "seed": 2,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 52
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 2.196874
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "pdiv",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "f"
+                  },
+                  {
+                    "o": "add",
+                    "c": [
+                      {
+                        "o": "const",
+                        "v": 1.466087
+                      },
+                      {
+                        "o": "var",
+                        "n": "f"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "exp",
+                "c": [
+                  {
+                    "o": "sin",
+                    "c": [
+                      {
+                        "o": "pdiv",
+                        "c": [
+                          {
+                            "o": "const",
+                            "v": 9.770855
+                          },
+                          {
+                            "o": "var",
+                            "n": "dl"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -2.324335
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

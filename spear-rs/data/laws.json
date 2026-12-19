@@ -1,8 +1,8 @@
 {
   "note": "Transcription des TaskDef vivantes (voir scripts/export-rust-data.ts). law = loi génératrice en AST; null = pas de forme close.",
-  "taskCount": 111,
-  "withLaw": 84,
-  "withDomain": 44,
+  "taskCount": 114,
+  "withLaw": 87,
+  "withDomain": 47,
   "tasks": [
     {
       "id": "silu",
@@ -59845,6 +59845,71 @@
         "hi": 400
       },
       "law": null
+    },
+    {
+      "id": "exp_win_hi",
+      "family": "regression",
+      "variables": [
+        "s"
+      ],
+      "domain": {
+        "lo": 0,
+        "hi": 28
+      },
+      "law": {
+        "o": "exp",
+        "c": [
+          {
+            "o": "neg",
+            "c": [
+              {
+                "o": "var",
+                "n": "s"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sqrt_lo",
+      "family": "regression",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": 0.25,
+        "hi": 4
+      },
+      "law": {
+        "o": "sqrt",
+        "c": [
+          {
+            "o": "var",
+            "n": "x"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log_win",
+      "family": "regression",
+      "variables": [
+        "m"
+      ],
+      "domain": {
+        "lo": 1,
+        "hi": 1446257064291.475
+      },
+      "law": {
+        "o": "log",
+        "c": [
+          {
+            "o": "var",
+            "n": "m"
+          }
+        ]
+      }
     }
   ]
 }

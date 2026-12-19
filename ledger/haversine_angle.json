@@ -1,0 +1,63 @@
+{
+  "taskId": "haversine_angle",
+  "title": "Géospatial · angle haversine",
+  "direction": "min",
+  "metric": 0.18764096762645197,
+  "level": 0,
+  "formula": "((-0.554172 * min(dlon, ((lat1 * lat2) - dlon))) + 0.675209)",
+  "seed": 1,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 5
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -0.5541719434924967
+          },
+          {
+            "o": "min",
+            "c": [
+              {
+                "o": "var",
+                "n": "dlon"
+              },
+              {
+                "o": "sub",
+                "c": [
+                  {
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "lat1"
+                      },
+                      {
+                        "o": "var",
+                        "n": "lat2"
+                      }
+                    ]
+                  },
+                  {
+                    "o": "var",
+                    "n": "dlon"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 0.6752091053225442
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

@@ -1,0 +1,42 @@
+{
+  "taskId": "ppo_clip",
+  "title": "RL · objectif PPO clippé",
+  "direction": "min",
+  "metric": 0.008271349256694059,
+  "holdout": 0.005304647719479071,
+  "level": 2,
+  "formula": "((0.984039 * (r * A)) + -0.041377)",
+  "seed": 4242,
+  "iteration": 136,
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.984039
+          },
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "var",
+                "n": "r"
+              },
+              {
+                "o": "var",
+                "n": "A"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.041377
+      }
+    ]
+  }
+}

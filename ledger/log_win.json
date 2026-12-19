@@ -1,0 +1,73 @@
+{
+  "taskId": "log_win",
+  "title": "Certified · borne inf. de ln(m)",
+  "direction": "min",
+  "metric": 24.13774700001222,
+  "level": 1,
+  "formula": "(relu((3.862253 / |m|)) * (max((m / m), m) - 4.575711))",
+  "seed": 2,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 13
+  },
+  "tree": {
+    "o": "mul",
+    "c": [
+      {
+        "o": "relu",
+        "c": [
+          {
+            "o": "pdiv",
+            "c": [
+              {
+                "o": "const",
+                "v": 3.862253
+              },
+              {
+                "o": "abs",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "m"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "sub",
+        "c": [
+          {
+            "o": "max",
+            "c": [
+              {
+                "o": "pdiv",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "m"
+                  },
+                  {
+                    "o": "var",
+                    "n": "m"
+                  }
+                ]
+              },
+              {
+                "o": "var",
+                "n": "m"
+              }
+            ]
+          },
+          {
+            "o": "const",
+            "v": 4.575711
+          }
+        ]
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

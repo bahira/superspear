@@ -22,6 +22,11 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # The one-sided tasks encode a certified-envelope metric, not MSE:
+      # exact law = 0, classic cheap bound feasible, crossing priced out.
+      - name: Certified one-sided tasks
+        run: npx tsx scripts/test-certified-tasks.ts
+
       - name: Simplify rules self-check
         run: npx tsx scripts/test-simplify.ts
 

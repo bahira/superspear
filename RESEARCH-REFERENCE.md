@@ -46,7 +46,7 @@ npm install spear-kernels
 
 | Metric | Value |
 |---|---|
-| Registered tasks | **111** (92 audited kernels in the ledger) |
+| Registered tasks | **114** (92 audited kernels in the ledger) |
 | Exact solves (MSE < 1e-30) | **61** (44 at exactly zero) |
 | Validated fast slots (level ≥ 2) | **56** |
 | Max vs-iterative speedup | **×33** (damped pendulum vs Euler-Cromer) |

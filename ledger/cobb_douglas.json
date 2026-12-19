@@ -1,0 +1,56 @@
+{
+  "taskId": "cobb_douglas",
+  "title": "Économie · Cobb-Douglas",
+  "direction": "min",
+  "metric": 39.24586608944902,
+  "holdout": 38.94325549774556,
+  "level": 1,
+  "formula": "((0.98448 * sqrt(|max((L * K), 1.556879)|)) + 1.502959)",
+  "seed": 4242,
+  "iteration": 136,
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.9844798341735563
+          },
+          {
+            "o": "sqrt",
+            "c": [
+              {
+                "o": "max",
+                "c": [
+                  {
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "L"
+                      },
+                      {
+                        "o": "var",
+                        "n": "K"
+                      }
+                    ]
+                  },
+                  {
+                    "o": "const",
+                    "v": 1.556879
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.5029588796351891
+      }
+    ]
+  }
+}

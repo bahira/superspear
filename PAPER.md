@@ -11,7 +11,7 @@ We present SPEAR, a symbolic regression engine that discovers closed-form
 mathematical laws from data via multi-objective genetic programming, then
 compiles every discovery to three execution backends (JavaScript/WebAssembly,
 strict MISRA-C:2012 C99, and PyTorch) under a machine-checked parity audit.
-Across a 111-task benchmark registry (92 audited kernels in the ledger)
+Across a 114-task benchmark registry (92 audited kernels in the ledger)
 spanning neural-network activations,
 shader primitives, special functions, physics laws and control policies,
 SPEAR produced 44 exact solutions (machine-precision MSE), 36 kernels faster

@@ -46,7 +46,7 @@ is the one in [`packages/spear-kernels/package.json`](packages/spear-kernels/pac
 
 | Metric | Value |
 |---|---|
-| Benchmark tasks registered | **111** |
+| Benchmark tasks registered | **114** |
 | Audited kernels in the ledger | **92** |
 | Solved to MSE < 1e-30 | **61** |
 | Solved at exactly zero MSE | **44** |
@@ -62,7 +62,7 @@ them is not guaranteed.
 
 | Claim | How it is checked |
 |---|---|
-| Kernel accuracy | Per-task ledger with seeded replay; 111 tasks registered, 92 audited as kernels |
+| Kernel accuracy | Per-task ledger with seeded replay; 114 tasks registered, 92 audited as kernels |
 | Cross-runtime parity | WASM↔JS, C99↔WASM, and JS/WASM/C/PyTorch operator parity in CI |
 | C export is portable | MISRA-C export compiled with gcc, then compared against WASM output |
 | Rust runtime matches | `cargo test --release` VM and cost parity |

@@ -1,0 +1,173 @@
+# Farm new champions / fast slots on free public-repo runners.
+#
+# Pipeline (mirrors the local workflow, never bypasses it):
+#   prepare  -> pick tasks with no ledger champion (default) and slice them
+#   farm     -> matrix: farm-batch per slice x seeds (exploratory, never writes the ledger)
+#   promote  -> merge reports, promote-farm (re-derived from exact ASTs),
+#               publication chain (price-fast -> package -> site data),
+#               strict champion audit, then open a PR for review.
+#
+# A farm result is NOT a record until audit-champions --strict passes; the PR
+# is the only write path and it still goes through the full CI gate.
+name: Farm
+
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: Iterations per seed
+        default: "1200"
+      seeds:
+        description: Comma-separated seeds
+        default: "1,2,3,4"
+      slices:
+        description: Parallel task slices (one runner each)
+        default: "4"
+      only:
+        description: Optional comma-separated task ids to restrict the farm
+        default: ""
+  schedule:
+    - cron: "17 3 * * 1" # weekly, Monday 03:17 UTC - remove to farm on demand only
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# one farm at a time: concurrent farms would race on the ledger (cf. .farm-lock)
+concurrency:
+  group: farm
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.split.outputs.matrix }}
+      count: ${{ steps.split.outputs.count }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Split farmable tasks into slices
+        id: split
+        env:
+          ONLY: ${{ inputs.only }}
+          SLICES: ${{ inputs.slices || '4' }}
+        run: |
+          npx tsx -e '
+          import { appendFileSync } from "node:fs";
+          import { buildTasks } from "./src/lib/spear/benchmarks";
+          import { loadLedger } from "./src/lib/spear/ledger";
+          const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
+          const ledger = loadLedger() as Record<string, unknown>;
+          const ids = buildTasks().map((t) => t.id).filter((id) => (only ? only.has(id) : !ledger[id]));
+          const n = Math.max(1, Number(process.env.SLICES || 4));
+          const slice = Array.from({ length: n }, (_, i) => ({ i, tasks: ids.filter((_, k) => k % n === i).join(",") })).filter((s) => s.tasks.length > 0);
+          appendFileSync(process.env.GITHUB_OUTPUT!, "matrix=" + JSON.stringify({ slice }) + "\n");
+          appendFileSync(process.env.GITHUB_OUTPUT!, "count=" + ids.length + "\n");
+          console.log(ids.length + " farmable tasks in " + slice.length + " slices");
+          '
+
+  farm:
+    needs: prepare
+    if: needs.prepare.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Farm slice ${{ matrix.i }} (${{ inputs.seeds || '1,2,3,4' }} seeds)
+        run: >
+          npx tsx scripts/farm-batch.ts
+          --tasks=${{ matrix.tasks }}
+          --seeds=${{ inputs.seeds || '1,2,3,4' }}
+          --budget=${{ inputs.budget || '1200' }}
+          --out=REPORTS/farm-slice-${{ matrix.i }}.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: farm-slice-${{ matrix.i }}
+          path: REPORTS/farm-slice-${{ matrix.i }}.*
+          retention-days: 7
+
+  promote:
+    needs: [prepare, farm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: farm-slice-*
+          path: REPORTS
+          merge-multiple: true
+      - name: Merge reports (best row per task)
+        id: merge
+        run: |
+          node -e '
+          const fs = require("fs");
+          const dir = "REPORTS";
+          const files = fs.readdirSync(dir).filter((f) => /^farm-slice-\d+\.json$/.test(f));
+          const best = new Map();
+          for (const f of files) {
+            for (const r of JSON.parse(fs.readFileSync(dir + "/" + f, "utf8")).rows) {
+              if (!r.tree || !Number.isFinite(r.mse)) continue;
+              const p = best.get(r.id);
+              if (!p || r.mse < p.mse) best.set(r.id, r);
+            }
+          }
+          const rows = [...best.values()];
+          fs.writeFileSync(dir + "/farm-merged.json", JSON.stringify({ rows }, null, 2));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "tasks=" + rows.map((r) => r.id).join(",") + "\n");
+          console.log("merged " + rows.length + " rows from " + files.length + " slices");
+          '
+      - name: Promote (exact ASTs re-evaluated, never the report numbers)
+        if: steps.merge.outputs.tasks != ''
+        run: npx tsx scripts/promote-farm.ts --from=REPORTS/farm-merged.json --tasks="${{ steps.merge.outputs.tasks }}"
+      # Publication chain: price-fast -> package -> site data. Deliberately no
+      # backfill-fast here: it rewrites unrelated entries (see REPORTS/FINISH.md).
+      - name: Price fast slots
+        run: npx tsx scripts/price-fast.ts
+      - name: Regenerate npm package
+        run: npx tsx scripts/gen-kernels-package.ts
+      - name: Regenerate site data
+        run: npx tsx scripts/gen-site-data.ts
+      # Same strict audit the CI runs: a farmed record must reproduce its own
+      # numbers before it may even be proposed.
+      - name: Champion audit
+        run: npx tsx scripts/audit-champions.ts --strict
+      - name: Open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no ledger change - nothing to propose"
+            exit 0
+          fi
+          branch="farm/ci-${{ github.run_id }}"
+          git checkout -b "$branch"
+          git commit -m "farm: promote CI-discovered champions (run ${{ github.run_id }})"
+          git push -u origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "farm: CI-discovered champions (${{ github.run_id }})" \
+            --body "Opened by the Farm workflow. Every promoted record was re-derived from its exact AST by promote-farm, priced, regenerated into the npm package and site data, and passed audit-champions --strict. Merge only after the full CI is green."

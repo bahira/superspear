@@ -1,0 +1,85 @@
+{
+  "taskId": "alpha_bar_cosine",
+  "title": "Diffusion · schedule cosinus ᾱ(t)",
+  "direction": "min",
+  "metric": 0.0002527284807357279,
+  "holdout": 0.0002512288426820535,
+  "level": 2,
+  "formula": "((-1.370906 * max(0.145177, min(x, 0.846))) + 1.178792)",
+  "seed": 4242,
+  "iteration": 133,
+  "speed": {
+    "formulaCost": 4,
+    "exactCost": 32,
+    "speedup": 8
+  },
+  "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -1.370906
+          },
+          {
+            "o": "max",
+            "c": [
+              {
+                "o": "const",
+                "v": 0.145177
+              },
+              {
+                "o": "min",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "x"
+                  },
+                  {
+                    "o": "const",
+                    "v": 0.846
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.178792
+      }
+    ]
+  },
+  "fast": {
+    "formula": "((-1.20961 * x) + 1.100815)",
+    "metric": 0.0017584075480716025,
+    "level": 2,
+    "formulaCost": 2,
+    "deploy": true
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": -1.2096102035361262
+          },
+          {
+            "o": "var",
+            "n": "x"
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": 1.1008153411885513
+      }
+    ]
+  }
+}

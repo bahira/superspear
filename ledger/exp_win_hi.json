@@ -1,0 +1,50 @@
+{
+  "taskId": "exp_win_hi",
+  "title": "Certified · borne sup. de exp(-s)",
+  "direction": "min",
+  "metric": 0.042231035483872685,
+  "level": 1,
+  "formula": "(1.213547 / (s + (1.194186 + (s)²)))",
+  "seed": 2,
+  "iteration": 0,
+  "speed": {
+    "formulaCost": 7
+  },
+  "tree": {
+    "o": "pdiv",
+    "c": [
+      {
+        "o": "const",
+        "v": 1.213547
+      },
+      {
+        "o": "add",
+        "c": [
+          {
+            "o": "var",
+            "n": "s"
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "const",
+                "v": 1.194186
+              },
+              {
+                "o": "sq",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "s"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+}

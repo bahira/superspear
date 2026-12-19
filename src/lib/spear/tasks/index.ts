@@ -26,6 +26,7 @@ import * as music from "./domains/music";
 import * as ui from "./domains/ui";
 import * as economics from "./domains/economics";
 import * as games from "./domains/games";
+import * as certified from "./domains/certified";
 export { taskOpProfile } from "./shared";
 
 /** Registre extensible: ajouter un domaine = un fichier + une ligne ici. */
@@ -33,7 +34,7 @@ const SOURCES = [
   llm, quantum, finance, graphics, physics, rendering, audio,
   diffusion, rl, moe, quantization, serving, nlpText, stats, dsp, robotics,
   geo, crypto, biology, chemistry, astronomy, weather, energy, music, ui,
-  economics, games,
+  economics, games, certified,
 ];
 
 export function buildTasks(): TaskDef[] {

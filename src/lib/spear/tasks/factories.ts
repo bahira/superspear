@@ -1,4 +1,5 @@
 import {
+  ALGEBRAIC_OPS,
   makeNode,
   evaluateNode,
   evaluateScalar,
@@ -351,6 +352,120 @@ export function buildActivationTask(spec: ActivationSpec, points = 400): TaskDef
     exactFn: spec.fn,
     exactCost: spec.exactCost ?? (spec.id === "gelu" ? 46 : 34),
     iterativeBaseline: ITERATIVE_BASELINES[spec.id],
+  };
+}
+
+export interface CertifiedSpec {
+  id: string;
+  title: string;
+  subtitle: string;
+  groundTruth: string;
+  varName: string;
+  /** Sample points. Every one is checked; the metric is worst-case over them. */
+  xs: Float64Array;
+  fn: (x: number) => number;
+  /** Which side of the law the candidate must bound: upper = P(x) >= f(x). */
+  side: "upper" | "lower";
+  exactRefNode: SpearNode;
+  /** Cheap classic bound, reported as a baseline. */
+  baseline?: { name: string; node: SpearNode; note: string };
+}
+
+/**
+ * One-sided (certified-envelope) task. The metric is NOT symmetric MSE:
+ * any violation of the requested side is priced above every feasible formula,
+ * and among feasible formulas the tightest worst-case slack wins.
+ */
+export function buildCertifiedTask(spec: CertifiedSpec): TaskDef {
+  const { xs, varName } = spec;
+  const n = xs.length;
+  const y = mapArray(xs, spec.fn);
+  const vars = { [varName]: xs };
+  const upper = spec.side === "upper";
+
+  // Signed slack at every sample: >= 0 means the bound holds there.
+  const slackOf = (node: SpearNode): { min: number; max: number } | null => {
+    try {
+      const p = evaluateNode(node, vars, n);
+      let min = Infinity;
+      let max = -Infinity;
+      for (let i = 0; i < n; i++) {
+        if (!Number.isFinite(p[i])) return null;
+        const s = upper ? p[i] - y[i] : y[i] - p[i];
+        if (s < min) min = s;
+        if (s > max) max = s;
+      }
+      return { min, max };
+    } catch {
+      return null;
+    }
+  };
+
+  const scoreOf = (node: SpearNode): number => {
+    const s = slackOf(node);
+    if (!s) return Infinity;
+    // Crossing the law is priced above every feasible formula; feasible ones
+    // are ranked by the tightest worst-case slack, never by average accuracy.
+    return s.min < 0 ? 1e6 - s.min : s.max;
+  };
+
+  const baselines: TaskBaseline[] = [
+    {
+      name: "Loi exacte (référence)",
+      metric: scoreOf(spec.exactRefNode),
+      note: "la borne la plus serrée possible, coût plein",
+      kind: "oracle",
+      formula: spec.groundTruth,
+    },
+  ];
+  if (spec.baseline) {
+    baselines.push({ name: spec.baseline.name, metric: scoreOf(spec.baseline.node), note: spec.baseline.note, kind: "algebraic" });
+  }
+
+  return {
+    id: spec.id,
+    family: "regression",
+    title: spec.title,
+    subtitle: spec.subtitle,
+    groundTruth: spec.groundTruth,
+    metricLabel: upper ? "écart max (borne sup.)" : "écart max (borne inf.)",
+    metricDirection: "min",
+    formatMetric: (m) => (m >= 1e6 ? `VIOLATION ${(m - 1e6).toExponential(2)}` : m.toExponential(2)),    variables: [varName],
+    gpConfig: {
+      variables: [varName],
+      constRange: [-3, 3],
+      ops: GP_OPS_EFFECTIVE.filter((o) => ALGEBRAIC_OPS.has(o)),
+      maxDepth: 5,
+      terminalVarProb: 0.55,
+    },
+    evaluate: (node) => {
+      const s = slackOf(node);
+      if (!s) return { metric: Infinity, finite: false };
+      return { metric: s.min < 0 ? 1e6 - s.min : s.max, secondary: s.min, finite: true };
+    },
+    refine: (node) => {
+      const res = refineConstants(node, scoreOf, 140);
+      return { node: res.node, evals: res.evals };
+    },
+    seedPool: pureSeeds([
+      makeNode("var", { name: varName }),
+      makeNode("sq", { children: [makeNode("var", { name: varName })] }),
+      makeNode("pdiv", { children: [makeNode("const", { value: 1 }), makeNode("add", { children: [makeNode("abs", { children: [makeNode("var", { name: varName })] }), makeNode("const", { value: 1 })] })] }),
+      makeNode("pdiv", { children: [makeNode("var", { name: varName }), makeNode("add", { children: [makeNode("abs", { children: [makeNode("var", { name: varName })] }), makeNode("const", { value: 1 })] })] }),
+      makeNode("add", { children: [makeNode("const", { value: 1 }), makeNode("sq", { children: [makeNode("var", { name: varName })] })] }),
+    ]),
+    baselines,
+    milestones: [
+      { level: 1, label: "Certifiée (0 violation)", test: (m) => m < 1e6 },
+      { level: 2, label: "Écart max < 1e-2", test: (m) => m < 1e-2 },
+      { level: 3, label: "Écart max < 1e-3", test: (m) => m < 1e-3 },
+      { level: 4, label: "Écart max < 1e-4", test: (m) => m < 1e-4 },
+      { level: 5, label: "Écart max < 1e-6", test: (m) => m < 1e-6 },
+    ],
+    codeVarDecl: `const float ${varName}`,
+    domain: { lo: Math.min(...xs), hi: Math.max(...xs) },
+    exactRefNode: spec.exactRefNode,
+    exactFn: spec.fn,
   };
 }
 
