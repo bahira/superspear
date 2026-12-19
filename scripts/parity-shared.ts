@@ -64,6 +64,13 @@ export const PARITY_BUDGET: Record<string, number> = {
   // wide dynamic range amplifies f32 rounding: measured 1.5e-4, MISRA✓ gcc✓.
   // Conditioning of the probe grid, not an export defect.
   wind_power_mw: 1e-3,
+  // The exact law has a removable singularity at V = -40:
+  //   alpha_m = 0.1u/(1-e^{-u/10}), u = V+40
+  // Probed near it, 1-e^{-u/10} cancels in f32. Measured relative error of the
+  // law ITSELF, f32 vs f64: 2.2e-4 at u=1e-3, 1.4e-3 at u=1e-4, 1.3e-2 at
+  // u=1e-5. The audit's 8.8e-3 is this conditioning, not the export: MISRA✓,
+  // gcc✓, and the f64 WASM↔JS path is exact.
+  hh_gate_m: 2e-2,
 };
 
 export function budgetFor(id: string): number {

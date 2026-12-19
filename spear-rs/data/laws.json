@@ -1,8 +1,8 @@
 {
   "note": "Transcription des TaskDef vivantes (voir scripts/export-rust-data.ts). law = loi génératrice en AST; null = pas de forme close.",
-  "taskCount": 114,
+  "taskCount": 122,
   "withLaw": 87,
-  "withDomain": 47,
+  "withDomain": 55,
   "tasks": [
     {
       "id": "silu",
@@ -59910,6 +59910,102 @@
           }
         ]
       }
+    },
+    {
+      "id": "dpo_logit",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -20,
+        "hi": 20
+      },
+      "law": null
+    },
+    {
+      "id": "repetition_penalty",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -4,
+        "hi": 4
+      },
+      "law": null
+    },
+    {
+      "id": "pursuit_curvature",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -1.2,
+        "hi": 1.2
+      },
+      "law": null
+    },
+    {
+      "id": "web_mercator",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -1.2,
+        "hi": 1.2
+      },
+      "law": null
+    },
+    {
+      "id": "solar_elevation",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -3.141592653589793,
+        "hi": 3.141592653589793
+      },
+      "law": null
+    },
+    {
+      "id": "hh_gate_m",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": -60,
+        "hi": 20
+      },
+      "law": null
+    },
+    {
+      "id": "airmass",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": 5,
+        "hi": 90
+      },
+      "law": null
+    },
+    {
+      "id": "bs_delta",
+      "family": "activation",
+      "variables": [
+        "x"
+      ],
+      "domain": {
+        "lo": 60,
+        "hi": 140
+      },
+      "law": null
     }
   ]
 }
