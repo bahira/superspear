@@ -84,6 +84,11 @@ export const PARITY_BUDGET: Record<string, number> = {
   // exact, so the gap is float width accumulated across the chain.
   moe_aux_loss: 1e-3,
   jaro_winkler: 1e-3,
+  // Piecewise max/abs champion: next to the kink f32 rounding selects a
+  // different branch than f64, a finite jump independent of the export.
+  // MISRA✓, gcc✓, f64 WASM↔JS exact. Measured 1.04e-4 (C99 export audit) and
+  // 1.0e-4 (WASM parity audit).
+  rounded_box_sdf: 1e-3,
 };
 
 export function budgetFor(id: string): number {
