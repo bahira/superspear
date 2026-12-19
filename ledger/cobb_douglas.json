@@ -2,13 +2,13 @@
   "taskId": "cobb_douglas",
   "title": "Économie · Cobb-Douglas",
   "direction": "min",
-  "metric": 39.24586608944902,
+  "metric": 38.913218254528836,
   "level": 1,
-  "formula": "((0.98448 * sqrt(|(K * L)|)) + 1.502959)",
-  "seed": 3,
+  "formula": "((0.988224 * sqrt(|(K + (K * L))|)) + 0.745033)",
+  "seed": 15,
   "iteration": 0,
   "speed": {
-    "formulaCost": 5
+    "formulaCost": 6
   },
   "tree": {
     "o": "add",
@@ -18,21 +18,30 @@
         "c": [
           {
             "o": "const",
-            "v": 0.9844798341735563
+            "v": 0.9882237347748143
           },
           {
             "o": "sqrt",
             "c": [
               {
-                "o": "mul",
+                "o": "add",
                 "c": [
                   {
                     "o": "var",
                     "n": "K"
                   },
                   {
-                    "o": "var",
-                    "n": "L"
+                    "o": "mul",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "K"
+                      },
+                      {
+                        "o": "var",
+                        "n": "L"
+                      }
+                    ]
                   }
                 ]
               }
@@ -42,9 +51,9 @@
       },
       {
         "o": "const",
-        "v": 1.5029588796351891
+        "v": 0.7450331688322239
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

@@ -2,13 +2,13 @@
   "taskId": "rounded_box_sdf",
   "title": "Graphique · SDF boîte arrondie",
   "direction": "min",
-  "metric": 0.025164849092381217,
-  "level": 0,
-  "formula": "((-0.657952 * (b - ((0.516275 * (x)²) + -0.125604))) + 0.505086)",
-  "seed": 4,
+  "metric": 0.012735772125816893,
+  "level": 2,
+  "formula": "((0.356332 * (cos(b) + ((cos(b) + 0.356577) * (x)²))) + -0.359514)",
+  "seed": 12,
   "iteration": 0,
   "speed": {
-    "formulaCost": 6
+    "formulaCost": 46
   },
   "tree": {
     "o": "add",
@@ -18,39 +18,49 @@
         "c": [
           {
             "o": "const",
-            "v": -0.6579520488889383
+            "v": 0.3563321902863548
           },
           {
-            "o": "sub",
+            "o": "add",
             "c": [
               {
-                "o": "var",
-                "n": "b"
-              },
-              {
-                "o": "add",
+                "o": "cos",
                 "c": [
                   {
-                    "o": "mul",
+                    "o": "var",
+                    "n": "b"
+                  }
+                ]
+              },
+              {
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "add",
                     "c": [
                       {
-                        "o": "const",
-                        "v": 0.516275
-                      },
-                      {
-                        "o": "sq",
+                        "o": "cos",
                         "c": [
                           {
                             "o": "var",
-                            "n": "x"
+                            "n": "b"
                           }
                         ]
+                      },
+                      {
+                        "o": "const",
+                        "v": 0.356577
                       }
                     ]
                   },
                   {
-                    "o": "const",
-                    "v": -0.125604
+                    "o": "sq",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "x"
+                      }
+                    ]
                   }
                 ]
               }
@@ -60,9 +70,56 @@
       },
       {
         "o": "const",
-        "v": 0.5050862062737836
+        "v": -0.3595135986200981
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((0.540272 * (cos(b) * (x)²)) + -0.120305)",
+    "metric": 0.01692903700122604,
+    "level": 2,
+    "formulaCost": 24
+  },
+  "fastTree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 0.540272
+          },
+          {
+            "o": "mul",
+            "c": [
+              {
+                "o": "cos",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "b"
+                  }
+                ]
+              },
+              {
+                "o": "sq",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "x"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -0.120305
+      }
+    ]
+  }
 }

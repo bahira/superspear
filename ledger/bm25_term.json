@@ -2,13 +2,13 @@
   "taskId": "bm25_term",
   "title": "Texte · score BM25 d'un terme",
   "direction": "min",
-  "metric": 0.012114433351230336,
+  "metric": 0.010662177818347962,
   "level": 1,
-  "formula": "((2.196874 * ((f / (1.466087 + f)) + exp(sin((9.770855 / dl))))) + -2.324335)",
-  "seed": 2,
+  "formula": "((-0.185347 * (2.688886 + (sqrt(|dl|) / (1.497218 + |f|)))) + 2.648346)",
+  "seed": 21,
   "iteration": 0,
   "speed": {
-    "formulaCost": 52
+    "formulaCost": 11
   },
   "tree": {
     "o": "add",
@@ -18,49 +18,40 @@
         "c": [
           {
             "o": "const",
-            "v": 2.196874
+            "v": -0.1853474580827646
           },
           {
             "o": "add",
             "c": [
               {
+                "o": "const",
+                "v": 2.688886
+              },
+              {
                 "o": "pdiv",
                 "c": [
                   {
-                    "o": "var",
-                    "n": "f"
+                    "o": "sqrt",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "dl"
+                      }
+                    ]
                   },
                   {
                     "o": "add",
                     "c": [
                       {
                         "o": "const",
-                        "v": 1.466087
+                        "v": 1.497218
                       },
                       {
-                        "o": "var",
-                        "n": "f"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "o": "exp",
-                "c": [
-                  {
-                    "o": "sin",
-                    "c": [
-                      {
-                        "o": "pdiv",
+                        "o": "abs",
                         "c": [
                           {
-                            "o": "const",
-                            "v": 9.770855
-                          },
-                          {
                             "o": "var",
-                            "n": "dl"
+                            "n": "f"
                           }
                         ]
                       }
@@ -74,9 +65,9 @@
       },
       {
         "o": "const",
-        "v": -2.324335
+        "v": 2.6483459819110244
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

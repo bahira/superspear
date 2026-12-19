@@ -2,13 +2,13 @@
   "taskId": "moe_aux_loss",
   "title": "MoE · perte d'équilibrage",
   "direction": "min",
-  "metric": 4.104950810183597,
+  "metric": 3.885595897079121,
   "level": 0,
-  "formula": "((0.501914 * (E - f1)) + 0.230301)",
-  "seed": 1,
+  "formula": "((1.99319 * ((f1 * P1) + (0.252536 * E))) + -0.534513)",
+  "seed": 14,
   "iteration": 0,
   "speed": {
-    "formulaCost": 3
+    "formulaCost": 5
   },
   "tree": {
     "o": "add",
@@ -18,18 +18,36 @@
         "c": [
           {
             "o": "const",
-            "v": 0.501914
+            "v": 1.9931896720599893
           },
           {
-            "o": "sub",
+            "o": "add",
             "c": [
               {
-                "o": "var",
-                "n": "E"
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "f1"
+                  },
+                  {
+                    "o": "var",
+                    "n": "P1"
+                  }
+                ]
               },
               {
-                "o": "var",
-                "n": "f1"
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "const",
+                    "v": 0.252536
+                  },
+                  {
+                    "o": "var",
+                    "n": "E"
+                  }
+                ]
               }
             ]
           }
@@ -37,9 +55,9 @@
       },
       {
         "o": "const",
-        "v": 0.230301
+        "v": -0.5345125352530409
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

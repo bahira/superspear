@@ -2,16 +2,13 @@
   "taskId": "airmass",
   "title": "Astronomie · airmass Kasten-Young",
   "direction": "min",
-  "metric": 0.0026772818565300046,
-  "holdout": 0.0026474403147144113,
+  "metric": 0.0011687822871974866,
   "level": 1,
-  "formula": "((52.787581 * (x * (1 / (1 + (x)²)))) + 0.289897)",
-  "seed": 4242,
-  "iteration": 400,
+  "formula": "((6.861104 * ((x + 5.4883) / (3.001724 + (0.177258 * (x)²)))) + 0.483671)",
+  "seed": 16,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 9,
-    "exactCost": 67,
-    "speedup": 7.444444444444445
+    "formulaCost": 10
   },
   "tree": {
     "o": "add",
@@ -21,28 +18,37 @@
         "c": [
           {
             "o": "const",
-            "v": 52.78758142626003
+            "v": 6.861103566615092
           },
           {
-            "o": "mul",
+            "o": "pdiv",
             "c": [
               {
-                "o": "var",
-                "n": "x"
+                "o": "add",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "x"
+                  },
+                  {
+                    "o": "const",
+                    "v": 5.4883
+                  }
+                ]
               },
               {
-                "o": "pdiv",
+                "o": "add",
                 "c": [
                   {
                     "o": "const",
-                    "v": 1
+                    "v": 3.001724
                   },
                   {
-                    "o": "add",
+                    "o": "mul",
                     "c": [
                       {
                         "o": "const",
-                        "v": 1
+                        "v": 0.177258
                       },
                       {
                         "o": "sq",
@@ -63,16 +69,16 @@
       },
       {
         "o": "const",
-        "v": 0.2898966751328931
+        "v": 0.4836706833062399
       }
     ]
   },
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
   "fast": {
-    "formula": "((79.166843 * (0.652008 / max(2.832179, x))) + 0.317271)",
-    "metric": 0.0032228040922219125,
+    "formula": "((62.092104 * (0.831304 / x)) + 0.317271)",
+    "metric": 0.003222804092299217,
     "level": 2,
-    "formulaCost": 7,
-    "deploy": true
+    "formulaCost": 6
   },
   "fastTree": {
     "o": "add",
@@ -82,27 +88,18 @@
         "c": [
           {
             "o": "const",
-            "v": 79.16684275252088
+            "v": 62.092104
           },
           {
             "o": "pdiv",
             "c": [
               {
                 "o": "const",
-                "v": 0.652008
+                "v": 0.831304
               },
               {
-                "o": "max",
-                "c": [
-                  {
-                    "o": "const",
-                    "v": 2.832179
-                  },
-                  {
-                    "o": "var",
-                    "n": "x"
-                  }
-                ]
+                "o": "var",
+                "n": "x"
               }
             ]
           }
@@ -110,7 +107,7 @@
       },
       {
         "o": "const",
-        "v": 0.3172707090739158
+        "v": 0.317271
       }
     ]
   }

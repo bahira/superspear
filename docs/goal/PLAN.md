@@ -1,37 +1,35 @@
-# GOAL: do everything that is missing and that can be done
+# GOAL - continue jusqu'à 7h (2026-12-19 04:06 → 07:00)
 
-Objective: after the previous goal (dashboard, site, ledger promotion) the project
-still has open backlog items that can be closed without pushing anything: the
-quickstart is not 2 minutes, the repo root is cluttered with tracked scratch
-files, the npm package README does not document its WASM environment or its API,
-the numbers in README/site/PAPER/llms.txt have never been reconciled, and there
-is no changelog nor copy-paste MCP config. This goal closes those points with
-verified numbers, mirrors the work on the existing GitHub issues, and stops
-before any push or publish (both need explicit approval).
+## Objectif
 
-## Milestones
+Continuer à améliorer superspear de façon autonome jusqu'à 07:00 : renforcer le ledger
+(niveaux des tâches faibles, fast slots manquants ou inutiles, violations OOD), livrer des
+quick wins de la roadmap TOP100 si le temps le permet, et laisser le repo vert à chaque
+étape (audits + CI). Le push reste autorisé dans cette session : l'utilisateur l'a exigé
+explicitement plus tôt ("je veux que tu commit ; push") et "continue go" prolonge ce
+mandat ; le package npm n'est jamais publié.
 
-| # | Milestone | Done criterion | Quick win | Status |
-|---|-----------|----------------|-----------|--------|
-| 1 | Quickstart 2 min | `README.md` has a copy-paste quickstart that runs with zero infra: install, one call, expected output | ✅ | ✅ done |
-| 2 | Repo hygiene | tracked scratch files at the root (`repro2.ts`, `sprite*.png`) moved to a tidy folder after checking every reference; no build/test breaks (`spear-hall-of-fame.json` stays: 36 code references) | ✅ | ✅ done |
-| 3 | Package docs | `packages/spear-kernels/README.md` documents the WASM environment and the exported API (from `index.d.ts`) | ✅ | ✅ done |
-| 4 | Doc consistency | every count (kernels, tasks, registry) in README / site / PAPER / llms.txt compared to the ledger/registry source of truth; mismatches listed and fixed or filed | | ✅ done |
-| 5 | MCP copy-paste config | README shows a ready MCP config block for Claude/Cursor/agents | ✅ | ✅ done |
-| 6 | Changelog + CI overview | `CHANGELOG.md` (from the real history) and a short CI job list in the README | ✅ | ✅ done |
-| 7 | Report + local commit | `docs/goal/REPORT.md` written, milestones ticked, one local commit, nothing pushed | | ✅ done |
+État de départ (vérifié) : commit `6d502d6`, arbre propre, 143 kernels au ledger,
+77 fast slots, CI verte.
 
-## Method
+## Jalons
 
-- Quick wins first (1, 2, 3, 5, 6); milestone 4 is a wide read-only audit and runs
-  as a parallel subagent writing to `docs/goal/docs-consistency.md`.
-- Nothing is deleted: scratch files are moved, not removed (git keeps them anyway).
-- No push, no npm publish, no PR: explicit approval only.
-- Existing GitHub issues are reused (#76 quickstart + hygiene, #74 doc
-  reconciliation, #69 package README): progress is commented there instead of
-  creating duplicate issues.
+| # | Jalon | Critère de fini | Type |
+|---|-------|-----------------|------|
+| M1 | Inventaire des faiblesses | `docs/goal/inventory.md` : tâches L0-L2, sans fast slot, warnings d'audit (ood, fast-slot-pointless, low-r2) | quick win |
+| M2 | Round de farm profond 1 | farm multi-seed + promotion sur les plus faibles ; `audit-champions --strict` exit 0 ; ledger ≥ état actuel ; poussé | long |
+| M3 | Round de farm ALU-only (fast slots) | `SPEAR_ALU_ONLY=1` farm sur les tâches sans fast slot ; slots ajoutés seulement s'ils passent l'audit ; poussé | long |
+| M4 | TOP100 quick wins | 1-3 items S de `docs/TOP100.md` implémentés + testés + commits | moyen |
+| M5 | Clôture | suite d'audits verte, compteurs du site à jour, table finale dans ce fichier | quick win |
 
-## Tracking
+## Journal
 
-- Issues: #76 (milestones 1, 2, 6), #69 (milestone 3), #74 (milestone 4).
-- Ledger of progress in this file.
+- 04:06 - plan écrit ; démarrage M1 (inventaire) + survey TOP100 en subagent parallèle.
+- 04:12 - M1 terminé (`docs/goal/inventory.md`) ; issue de suivi : #82 ; farm round 1 lancé
+  (27 tâches L0-L1, seeds 11-22, budget 3000, `REPORTS/farm-goal1.md`).
+
+## Décisions
+
+- Un seul issue GitHub de suivi au lieu d'un par jalon : moins de bruit sur le repo
+  public, même fonction de tracking (commentaires de progression par jalon).
+- Aucune promotion sans ré-évaluation depuis l'AST exact (promote-farm) ni sans audit.

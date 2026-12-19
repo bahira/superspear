@@ -2,15 +2,72 @@
   "taskId": "adjusted_r2",
   "title": "Stats · R² ajusté",
   "direction": "min",
-  "metric": 0.0006775391019303953,
+  "metric": 0.00030021482969542227,
   "level": 1,
-  "formula": "((1.045394 * r2) + -0.043445)",
-  "seed": 1,
+  "formula": "((1.043666 * ((r2 + atan(n)) + atan(n))) + -3.294694)",
+  "seed": 12,
   "iteration": 0,
   "speed": {
-    "formulaCost": 2
+    "formulaCost": 44
   },
   "tree": {
+    "o": "add",
+    "c": [
+      {
+        "o": "mul",
+        "c": [
+          {
+            "o": "const",
+            "v": 1.043666008234711
+          },
+          {
+            "o": "add",
+            "c": [
+              {
+                "o": "add",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "r2"
+                  },
+                  {
+                    "o": "atan",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "n"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "o": "atan",
+                "c": [
+                  {
+                    "o": "var",
+                    "n": "n"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "o": "const",
+        "v": -3.2946938135843844
+      }
+    ]
+  },
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
+  "fast": {
+    "formula": "((1.045394 * r2) + -0.043445)",
+    "metric": 0.0006775391019303953,
+    "level": 2,
+    "formulaCost": 2
+  },
+  "fastTree": {
     "o": "add",
     "c": [
       {
@@ -31,6 +88,5 @@
         "v": -0.043445
       }
     ]
-  },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  }
 }

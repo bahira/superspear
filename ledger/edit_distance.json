@@ -2,13 +2,13 @@
   "taskId": "edit_distance",
   "title": "Texte · distance de Levenshtein",
   "direction": "min",
-  "metric": 0.5672428389373503,
+  "metric": 0.4939841124165558,
   "level": 0,
-  "formula": "((0.236451 * max(b1, a1)) + 1.450697)",
-  "seed": 8,
+  "formula": "((-0.696059 * erf((tanh(log(max(a0, 1e-30))) * log(max(b0, 1e-30))))) + 1.937204)",
+  "seed": 11,
   "iteration": 0,
   "speed": {
-    "formulaCost": 3
+    "formulaCost": 83
   },
   "tree": {
     "o": "add",
@@ -18,18 +18,38 @@
         "c": [
           {
             "o": "const",
-            "v": 0.23645148091915325
+            "v": -0.6960592565194447
           },
           {
-            "o": "max",
+            "o": "erf",
             "c": [
               {
-                "o": "var",
-                "n": "b1"
-              },
-              {
-                "o": "var",
-                "n": "a1"
+                "o": "mul",
+                "c": [
+                  {
+                    "o": "tanh",
+                    "c": [
+                      {
+                        "o": "log",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "a0"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "o": "log",
+                    "c": [
+                      {
+                        "o": "var",
+                        "n": "b0"
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }
@@ -37,9 +57,9 @@
       },
       {
         "o": "const",
-        "v": 1.4506968050827538
+        "v": 1.9372043699664259
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

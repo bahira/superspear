@@ -2,16 +2,13 @@
   "taskId": "jaro_winkler",
   "title": "Texte · Jaro-Winkler",
   "direction": "min",
-  "metric": 0.005152224707824516,
-  "holdout": 0.006531712498710279,
+  "metric": 0.004819577959461215,
   "level": 0,
-  "formula": "((-0.266159 * ((|t| + (m * -3.318242)) / (2.118116 + |m|))) + 0.12137)",
-  "seed": 4242,
-  "iteration": 158,
+  "formula": "((0.227818 * (sqrt(|(m + ell)|) + sqrt(|sqrt(|(2.25764 * m)|)|))) + -0.375388)",
+  "seed": 19,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 11,
-    "exactCost": 22,
-    "speedup": 2
+    "formulaCost": 11
   },
   "tree": {
     "o": "add",
@@ -21,51 +18,47 @@
         "c": [
           {
             "o": "const",
-            "v": -0.2661589660107184
+            "v": 0.22781791568421186
           },
           {
-            "o": "pdiv",
+            "o": "add",
             "c": [
               {
-                "o": "add",
+                "o": "sqrt",
                 "c": [
                   {
-                    "o": "abs",
-                    "c": [
-                      {
-                        "o": "var",
-                        "n": "t"
-                      }
-                    ]
-                  },
-                  {
-                    "o": "mul",
+                    "o": "add",
                     "c": [
                       {
                         "o": "var",
                         "n": "m"
                       },
                       {
-                        "o": "const",
-                        "v": -3.318242
+                        "o": "var",
+                        "n": "ell"
                       }
                     ]
                   }
                 ]
               },
               {
-                "o": "add",
+                "o": "sqrt",
                 "c": [
                   {
-                    "o": "const",
-                    "v": 2.118116
-                  },
-                  {
-                    "o": "abs",
+                    "o": "sqrt",
                     "c": [
                       {
-                        "o": "var",
-                        "n": "m"
+                        "o": "mul",
+                        "c": [
+                          {
+                            "o": "const",
+                            "v": 2.25764
+                          },
+                          {
+                            "o": "var",
+                            "n": "m"
+                          }
+                        ]
                       }
                     ]
                   }
@@ -77,8 +70,9 @@
       },
       {
         "o": "const",
-        "v": 0.12137040482358721
+        "v": -0.3753876004626131
       }
     ]
-  }
+  },
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

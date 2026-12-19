@@ -2,10 +2,10 @@
   "taskId": "montgomery_red",
   "title": "Crypto · réduction Montgomery",
   "direction": "min",
-  "metric": 1999.8879135829607,
+  "metric": 1999.887913582961,
   "level": 0,
-  "formula": "((0.24255 * (N * 2.263576)) + -2.3014)",
-  "seed": 5,
+  "formula": "((-0.54903 * (1.306321 - N)) + -1.584191)",
+  "seed": 18,
   "iteration": 0,
   "speed": {
     "formulaCost": 3
@@ -18,18 +18,18 @@
         "c": [
           {
             "o": "const",
-            "v": 0.24254977379491244
+            "v": -0.5490298467676068
           },
           {
-            "o": "mul",
+            "o": "sub",
             "c": [
+              {
+                "o": "const",
+                "v": 1.306321
+              },
               {
                 "o": "var",
                 "n": "N"
-              },
-              {
-                "o": "const",
-                "v": 2.263576
               }
             ]
           }
@@ -37,9 +37,9 @@
       },
       {
         "o": "const",
-        "v": -2.3014000221429614
+        "v": -1.5841908036862333
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep2.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

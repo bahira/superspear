@@ -2,13 +2,13 @@
   "taskId": "sir_incidence",
   "title": "Biologie · incidence SIR",
   "direction": "min",
-  "metric": 8.523188636629381,
+  "metric": 6.190978661975928,
   "level": 0,
-  "formula": "((-0.000003 * (((sqrt(|S|) * S) * ((beta)² * I)) * min(2.091523, (-1.60749 / sin(gamma))))) + -1.692582)",
-  "seed": 4,
+  "formula": "((0.007637 * (S + (((beta * I) * (S / gamma)) * (beta * 0.020985)))) + -6.280475)",
+  "seed": 18,
   "iteration": 0,
   "speed": {
-    "formulaCost": 34
+    "formulaCost": 11
   },
   "tree": {
     "o": "add",
@@ -18,11 +18,15 @@
         "c": [
           {
             "o": "const",
-            "v": -0.0000034504627736747255
+            "v": 0.007637
           },
           {
-            "o": "mul",
+            "o": "add",
             "c": [
+              {
+                "o": "var",
+                "n": "S"
+              },
               {
                 "o": "mul",
                 "c": [
@@ -30,17 +34,30 @@
                     "o": "mul",
                     "c": [
                       {
-                        "o": "sqrt",
+                        "o": "mul",
                         "c": [
                           {
                             "o": "var",
-                            "n": "S"
+                            "n": "beta"
+                          },
+                          {
+                            "o": "var",
+                            "n": "I"
                           }
                         ]
                       },
                       {
-                        "o": "var",
-                        "n": "S"
+                        "o": "pdiv",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "S"
+                          },
+                          {
+                            "o": "var",
+                            "n": "gamma"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -48,44 +65,12 @@
                     "o": "mul",
                     "c": [
                       {
-                        "o": "sq",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "beta"
-                          }
-                        ]
-                      },
-                      {
                         "o": "var",
-                        "n": "I"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "o": "min",
-                "c": [
-                  {
-                    "o": "const",
-                    "v": 2.091523
-                  },
-                  {
-                    "o": "pdiv",
-                    "c": [
+                        "n": "beta"
+                      },
                       {
                         "o": "const",
-                        "v": -1.60749
-                      },
-                      {
-                        "o": "sin",
-                        "c": [
-                          {
-                            "o": "var",
-                            "n": "gamma"
-                          }
-                        ]
+                        "v": 0.020985
                       }
                     ]
                   }
@@ -97,9 +82,9 @@
       },
       {
         "o": "const",
-        "v": -1.692581726846403
+        "v": -6.280475
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

@@ -2,10 +2,10 @@
   "taskId": "spring_settle",
   "title": "UI · ressort amorti",
   "direction": "min",
-  "metric": 0.040467403081642504,
+  "metric": 0.019157541782190684,
   "level": 0,
-  "formula": "((-1.280426 * erf(min(0.85, (2 * t)))) + 0.967527)",
-  "seed": 3,
+  "formula": "((-1.19842 * erf(((0.799375 * t) * w))) + 1.160222)",
+  "seed": 19,
   "iteration": 0,
   "speed": {
     "formulaCost": 24
@@ -18,30 +18,30 @@
         "c": [
           {
             "o": "const",
-            "v": -1.2804258621428675
+            "v": -1.1984199715909358
           },
           {
             "o": "erf",
             "c": [
               {
-                "o": "min",
+                "o": "mul",
                 "c": [
-                  {
-                    "o": "const",
-                    "v": 0.85
-                  },
                   {
                     "o": "mul",
                     "c": [
                       {
                         "o": "const",
-                        "v": 2
+                        "v": 0.799375
                       },
                       {
                         "o": "var",
                         "n": "t"
                       }
                     ]
+                  },
+                  {
+                    "o": "var",
+                    "n": "w"
                   }
                 ]
               }
@@ -51,9 +51,9 @@
       },
       {
         "o": "const",
-        "v": 0.9675269356438558
+        "v": 1.1602221347946549
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-deep.json (exact AST re-evaluated, not the report's numbers)"
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

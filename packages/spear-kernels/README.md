@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-77-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-79-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -182,7 +182,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `cobb_douglas` | — | — |
 | `log_win` | — | — |
 | `ppo_clip` | yes | — |
-| `adjusted_r2` | — | — |
+| `adjusted_r2` | yes | — |
 | `sha_ch` | — | — |
 | `wind_power_mw` | yes | — |
 | `elo_expectation` | yes | — |
@@ -196,15 +196,15 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `repetition_penalty` | yes | ×0.83 |
 | `hh_gate_m` | yes | — |
 | `pursuit_curvature` | yes | ×1.19 |
-| `airmass` | yes | ×7.44 |
+| `airmass` | yes | — |
 | `web_mercator` | yes | ×8.63 |
 | `bs_delta` | yes | ×4.80 |
 | `cfg_rescale` | yes | ×0.58 |
 | `nf4_dequant` | — | ×2.50 |
 | `edit_distance` | — | — |
-| `polyblep_saw` | — | ×0.50 |
+| `polyblep_saw` | — | — |
 | `chacha_qr` | — | — |
-| `gini` | — | ×2.14 |
+| `gini` | — | — |
 | `gae_advantage` | — | — |
 | `h2o_score` | yes | ×0.57 |
 | `roc_auc` | — | ×2.67 |
@@ -212,11 +212,11 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `montgomery_red` | — | — |
 | `moe_aux_loss` | — | — |
 | `radix_hit` | — | ×1.00 |
-| `ece` | — | ×1.40 |
-| `rounded_box_sdf` | — | — |
+| `ece` | — | — |
+| `rounded_box_sdf` | yes | — |
 | `colebrook_f` | yes | — |
 | `minp_renorm` | — | ×1.22 |
-| `jaro_winkler` | — | ×2.00 |
+| `jaro_winkler` | — | — |
 | `goertzel_mag` | — | — |
 | `simplex_noise` | — | ×2.13 |
 | `karplus_gain` | yes | — |

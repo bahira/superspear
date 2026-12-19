@@ -2,16 +2,13 @@
   "taskId": "ece",
   "title": "Stats · ECE (2 bins)",
   "direction": "min",
-  "metric": 0.013927251335759156,
-  "holdout": 0.014177789674934386,
+  "metric": 0.013266015660109131,
   "level": 0,
-  "formula": "((0.585444 * sqrt(|(c2 - a2)|)) + 0.021527)",
-  "seed": 4242,
-  "iteration": 156,
+  "formula": "((0.555578 * (relu(sqrt(|(c2 - a2)|)))²) + 0.145877)",
+  "seed": 18,
+  "iteration": 0,
   "speed": {
-    "formulaCost": 5,
-    "exactCost": 7,
-    "speedup": 1.4
+    "formulaCost": 7
   },
   "tree": {
     "o": "add",
@@ -21,21 +18,31 @@
         "c": [
           {
             "o": "const",
-            "v": 0.5854443548857035
+            "v": 0.5555778244991654
           },
           {
-            "o": "sqrt",
+            "o": "sq",
             "c": [
               {
-                "o": "sub",
+                "o": "relu",
                 "c": [
                   {
-                    "o": "var",
-                    "n": "c2"
-                  },
-                  {
-                    "o": "var",
-                    "n": "a2"
+                    "o": "sqrt",
+                    "c": [
+                      {
+                        "o": "sub",
+                        "c": [
+                          {
+                            "o": "var",
+                            "n": "c2"
+                          },
+                          {
+                            "o": "var",
+                            "n": "a2"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }
@@ -45,8 +52,9 @@
       },
       {
         "o": "const",
-        "v": 0.02152711035588968
+        "v": 0.1458772157349841
       }
     ]
-  }
+  },
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }
