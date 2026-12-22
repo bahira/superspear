@@ -18,7 +18,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno/",
     repo: "bahira/xeno",
     group: "Core",
-    desc: "Bit-exact BF16 compression and XPv4 runtime hub",
+    desc: "Bit-exact BF16, XNF8 O_DIRECT, DFlash2, PrefixKV, SAM LOOK & XPv4 hub",
   },
   {
     id: "xeno-lang",
@@ -26,7 +26,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-lang/",
     repo: "bahira/xeno-lang",
     group: "Core",
-    desc: "Statically shaped AI-native language compiling to C99",
+    desc: "XL C99/CUDA/WGSL compiler, Persistent Mode v2.0 (@persistent) & XVM v5",
   },
   {
     id: "xeno-osfs",
@@ -34,7 +34,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-osfs/",
     repo: "bahira/xeno-osfs",
     group: "Runtime",
-    desc: "XVM transparent compressed virtual memory",
+    desc: "XVM v3/v4 compressed VFS & bytecode VM (unified XVM v1-v5 taxonomy)",
   },
   {
     id: "SpearVM",
@@ -42,7 +42,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/SpearVM/",
     repo: "bahira/SpearVM",
     group: "Runtime",
-    desc: "Zero-framework CPU SIMD math and neural-network kernels",
+    desc: "SPUR-64 CPU SIMD math, W^X JIT & speculative tree decode",
   },
   {
     id: "xeno-browser",
@@ -114,7 +114,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/superspear/",
     repo: "bahira/superspear",
     group: "Core",
-    desc: "Symbolic regression and closed-form math kernels",
+    desc: "143 symbolic SPEAR kernels & PULSE v2 live ecosystem observatory",
   },
   {
     id: "experiments",
