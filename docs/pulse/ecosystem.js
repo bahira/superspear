@@ -18,7 +18,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno/",
     repo: "bahira/xeno",
     group: "Core",
-    desc: "Bit-exact BF16, XNF8 O_DIRECT, DFlash2, PrefixKV, SAM LOOK & XPv4 hub",
+    desc: "Bit-exact BF16, XNF8 UE8M0/O_DIRECT, DFlash2, DS41-Fast & SimpleLoop LoopKV hub",
   },
   {
     id: "xeno-lang",
@@ -26,7 +26,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-lang/",
     repo: "bahira/xeno-lang",
     group: "Core",
-    desc: "XL C99/CUDA/WGSL compiler, Persistent Mode v2.0 (@persistent) & XVM v5",
+    desc: "XL C99/CUDA/WGSL, Persistent Mode v2.0, Specializer & SimpleLoop autotuner",
   },
   {
     id: "xeno-osfs",
@@ -42,7 +42,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/SpearVM/",
     repo: "bahira/SpearVM",
     group: "Runtime",
-    desc: "SPUR-64 CPU SIMD math, W^X JIT & speculative tree decode",
+    desc: "SPUR-64 SIMD, W^X JIT, DFlash2 tree & lossless 2-stage LFlash",
   },
   {
     id: "xeno-browser",
@@ -138,7 +138,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-audit-cli/",
     repo: "bahira/xeno-audit-cli",
     group: "Tooling",
-    desc: "Automated verification and claim audit CLI",
+    desc: "Automated verification, receipt-grounding hard-veto & claim audit CLI",
   },
 ];
 

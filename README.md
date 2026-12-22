@@ -98,6 +98,7 @@ formulas rely on those rails; do not swap in a bare `/`.
 ## Links
 
 - [Project site](https://bahira.github.io/superspear/)
+- [PULSE v2 Live Observatory Dashboard](https://bahira.github.io/superspear/dashboard.html)
 - [npm package](https://www.npmjs.com/package/spear-kernels)
 - [Full research reference](RESEARCH-REFERENCE.md)
 - [Paper source](PAPER.md)
