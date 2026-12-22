@@ -1,683 +1,499 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex">
-<title>PULSE — live commits &amp; pushes · bahira</title>
-<meta name="description" content="Live dashboard of commits and pushes across the bahira GitHub account, refreshed from the GitHub public-events API.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0d0f'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23e9a23b' font-family='Georgia'%3E%E2%88%91%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#0b0d0f; --bg-2:#101317; --panel:#14181d; --panel-2:#0f1216;
-  --line:#232a31; --line-hi:#33404a;
-  --ink:#e6e9ec; --ink-dim:#98a1ab; --ink-faint:#5c6670;
-  --amber:#e9a23b; --amber-hi:#f4c170; --amber-dim:#8a6423;
-  --teal:#5fb7b2; --red:#c0554a; --green:#6fbf73;
-  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --serif:'Fraunces',Georgia,serif;
-  --sans:'Figtree',system-ui,sans-serif;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-  mix-blend-mode:overlay}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
-  background:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
-  background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 78%)}
-.wrap{max-width:1180px;margin:0 auto;padding:0 28px;position:relative;z-index:2}
-a{color:var(--amber-hi);text-decoration:none}
-a:hover{text-decoration:underline}
-.mono{font-family:var(--mono);font-size:.82rem}
-
-.bracket{position:relative;border:1px solid var(--line);background:var(--panel)}
-.bracket::before,.bracket::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
-.bracket::before{top:-1px;left:-1px;border-top:2px solid var(--amber-dim);border-left:2px solid var(--amber-dim)}
-.bracket::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--amber-dim);border-right:2px solid var(--amber-dim)}
-
-.nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(10px);background:rgba(11,13,15,.78);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:28px;height:58px}
-.brand{font-family:var(--mono);letter-spacing:.18em;font-size:.82rem;color:var(--ink);text-transform:uppercase}
-.brand b{color:var(--amber-hi);font-weight:500}
-.nav-links{margin-left:auto;display:flex;gap:24px;align-items:center}
-.nav-links a{color:var(--ink-dim);font-size:.82rem;font-family:var(--mono);letter-spacing:.04em}
-.nav-links a:hover{color:var(--amber-hi);text-decoration:none}
-
-.dash-head{padding:64px 0 34px}
-.kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.32em;color:var(--amber-dim);text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:14px}
-.kicker::before{content:"";width:34px;height:1px;background:var(--amber-dim)}
-h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.05;letter-spacing:-.015em}
-h1 .amp{font-style:italic;color:var(--amber-hi);font-weight:400}
-.lede{margin-top:18px;max-width:62ch;color:var(--ink-dim)}
-.lede b{color:var(--ink);font-weight:600}
-
-.status-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px;font-family:var(--mono);font-size:.76rem}
-.live-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line-hi);border-radius:999px;color:var(--green);letter-spacing:.12em}
-.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);position:relative}
-.live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--green);animation:ping 1.6s ease-out infinite}
-@keyframes ping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.6);opacity:0}}
-.live-chip.err{color:var(--red)}
-.live-chip.err .live-dot{background:var(--red)}
-.live-chip.err .live-dot::after{animation:none;border-color:var(--red)}
-.status-meta{color:var(--ink-faint)}
-.status-meta b{color:var(--ink-dim);font-weight:500}
-.btn{font-family:var(--mono);font-size:.76rem;letter-spacing:.06em;padding:8px 16px;border:1px solid var(--line-hi);border-radius:3px;color:var(--ink);transition:.18s;cursor:pointer;background:none}
-.btn:hover{border-color:var(--amber-hi);color:var(--amber-hi)}
-
-.banner{margin-top:18px;padding:12px 16px;border:1px solid var(--red);border-radius:4px;background:rgba(192,85,74,.08);color:var(--ink-dim);font-family:var(--mono);font-size:.78rem;display:none}
-.banner.show{display:block}
-
-.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-2);margin-top:8px}
-.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}
-.stat{background:var(--bg-2);padding:26px}
-.stat .n{font-family:var(--serif);font-weight:600;font-size:2.1rem;color:var(--amber-hi);line-height:1}
-.stat .n small{font-size:.95rem;color:var(--ink-faint)}
-.stat .l{margin-top:9px;font-size:.8rem;color:var(--ink-dim);line-height:1.45}
-@media(max-width:820px){.stats .wrap{grid-template-columns:repeat(2,1fr)}}
-
-.dash-grid{display:grid;grid-template-columns:1fr 340px;gap:22px;padding:44px 0 90px;align-items:start}
-@media(max-width:900px){.dash-grid{grid-template-columns:1fr}}
-
-.panel-bar{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--panel-2);font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);letter-spacing:.08em}
-.panel-bar .dot{width:9px;height:9px;border-radius:50%}
-.panel-bar .fname{margin-left:8px;color:var(--ink-dim)}
-.panel-bar .count{margin-left:auto;color:var(--amber-hi)}
-
-.feed{overflow:hidden}
-.feed-list{max-height:760px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
-.push{padding:16px 18px;border-bottom:1px solid var(--line)}
-.push:last-child{border-bottom:none}
-.push-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:.8rem}
-.push-head .repo{color:var(--amber-hi);font-weight:500}
-.push-head .branch{color:var(--teal)}
-.push-head .when{margin-left:auto;color:var(--ink-faint);font-size:.72rem}
-.push-head .ev{font-family:var(--mono);font-size:.64rem;color:var(--amber);border:1px solid var(--amber-dim);border-radius:999px;padding:1px 8px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.push-head .actor{font-family:var(--mono);font-size:.7rem;color:var(--teal)}
-.ev-text{margin-top:8px;font-size:.84rem;color:var(--ink-dim);word-break:break-word}
-.ev-text b{color:var(--teal);font-weight:500;font-family:var(--mono);font-size:.78rem}
-.push-head .cmp{font-family:var(--mono);font-size:.7rem;color:var(--teal);border:1px solid var(--line);border-radius:3px;padding:2px 8px;background:none;cursor:pointer}
-.push-head .cmp:hover{border-color:var(--teal);text-decoration:none}
-.push-head .cmp:disabled{opacity:.5;cursor:wait}
-.loaded-commits{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
-.push-commits{margin-top:10px;display:flex;flex-direction:column;gap:8px}
-.commit{display:flex;gap:10px;align-items:baseline;font-size:.84rem}
-.commit .sha{font-family:var(--mono);font-size:.72rem;color:var(--teal);flex-shrink:0}
-.commit .msg{color:var(--ink-dim);word-break:break-word}
-.commit .msg:hover{color:var(--ink)}
-.commit .author{font-family:var(--mono);font-size:.68rem;color:var(--ink-faint);flex-shrink:0}
-.push-more{margin-top:8px;font-family:var(--mono);font-size:.7rem;color:var(--ink-faint)}
-.empty{padding:40px 20px;text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:.8rem}
-
-.repos{overflow:hidden}
-.repo-list{max-height:760px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
-.repo{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--ink)}
-.repo-search{width:100%;font-family:var(--mono);font-size:.76rem;padding:9px 14px;background:var(--panel-2);border:0;border-bottom:1px solid var(--line);color:var(--ink);outline:none}
-.repo-search:focus{background:var(--panel)}
-.repo:last-child{border-bottom:none}
-.repo:hover{background:var(--panel-2);text-decoration:none}
-.repo-top{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:.8rem}
-.repo-top .name{color:var(--amber-hi);font-weight:500}
-.repo-top .meta{margin-left:auto;color:var(--ink-faint);font-size:.7rem;white-space:nowrap}
-.repo-desc{margin-top:4px;font-size:.76rem;color:var(--ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.repo-lang{color:var(--teal)}
-
-/* stats extras */
-.stats-extra{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding:20px 28px 24px;border-top:1px solid var(--line)}
-@media(max-width:820px){.stats-extra{grid-template-columns:1fr}}
-.breakdown{display:flex;gap:10px;flex-wrap:wrap;align-items:center;align-content:center}
-.bd-item{font-family:var(--mono);font-size:.72rem;color:var(--ink-dim);border:1px solid var(--line);border-radius:999px;padding:4px 10px;display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
-.bd-item b{color:var(--amber-hi);font-weight:500}
-.bd-item .sw{width:8px;height:8px;border-radius:2px;flex-shrink:0}
-.heatmap-box{display:flex;flex-direction:column;gap:8px}
-.hm-label{font-size:.66rem;color:var(--ink-faint);letter-spacing:.08em;text-transform:uppercase}
-.heatmap{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:56px}
-.hm{background:var(--amber-dim);border-radius:2px 2px 0 0;min-height:2px;transition:height .3s}
-.hm.now{background:var(--amber-hi)}
-
-/* feed tools */
-.feed-tools{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel-2);flex-wrap:wrap;align-items:center}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-family:var(--mono);font-size:.68rem;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink-dim);cursor:pointer;transition:.15s}
-.chip:hover{border-color:var(--line-hi);color:var(--ink)}
-.chip.on{border-color:var(--amber-hi);color:var(--amber-hi)}
-.chip .c{color:var(--ink-faint);margin-left:5px}
-.chip.on .c{color:var(--amber)}
-.feed-search{flex:1;min-width:160px;font-family:var(--mono);font-size:.76rem;padding:7px 12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--ink);outline:none}
-.feed-search:focus{border-color:var(--amber-hi)}
-
-/* repo sparkline */
-.spark{display:inline-flex;gap:1px;height:10px;align-items:flex-end;margin-left:8px}
-.spark i{display:block;width:3px;background:var(--amber-dim);border-radius:1px}
-.spark i.on{background:var(--amber)}
-
-/* narrow screens */
-@media(max-width:600px){
-  .wrap{padding:0 16px}
-  .dash-head{padding:40px 0 24px}
-  .feed-tools{padding:8px}
-  .feed-search{min-width:100%}
-  .push{padding:13px 14px}
-  .push-head{row-gap:4px}
-  .push-head .when{margin-left:0;width:100%}
-  .commit{flex-wrap:wrap}
-  .stat{padding:20px 16px}
-  .stat .n{font-size:1.7rem}
-  .stats-extra{padding:16px}
-  .nav-links{gap:14px}
-  .nav-links a:last-child{display:none}
-}
-
-footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--ink-faint);font-family:var(--mono);font-size:.72rem}
-footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>PULSE — Bahira Ecosystem Observatory</title>
+  <meta name="description" content="Live scientific observatory for bahira's GitHub repositories, ecosystem constellation, GitHub Pages probes, zero-import WASM32 verification, audited claims, and SPEAR Pareto kernels.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0d0f' stroke='%238a6423' stroke-width='1.5'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23f4c170' font-family='Georgia'%3E%E2%88%91%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./pulse/pulse.css">
+  <script defer src="./kernel-data.js"></script>
+  <script defer src="./spear-wasm.js"></script>
+  <script type="module" src="./pulse/app.js"></script>
 </head>
 <body>
 
 <header class="nav">
-  <div class="wrap">
-    <a class="brand" href="./index.html"><b>SPEAR</b>&nbsp;· Pulse</a>
-    <nav class="nav-links">
-      <a href="./index.html">← Lab</a>
-      <a href="https://github.com/bahira" target="_blank" rel="noopener">github.com/bahira</a>
+  <div class="wrap nav-inner">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark" aria-hidden="true">∑</span>
+      <span><b>PULSE</b> <span class="sep">·</span> <span class="brand-sub">Observatory</span></span>
+    </a>
+
+    <nav class="view-tabs" id="viewTabs" aria-label="Observatory views">
+      <button type="button" class="tab-btn active" data-view="pulse" aria-selected="true">Pulse <kbd>1</kbd></button>
+      <button type="button" class="tab-btn" data-view="ecosystem" aria-selected="false">Ecosystem <kbd>2</kbd></button>
+      <button type="button" class="tab-btn" data-view="observatory" aria-selected="false">Observatory <kbd>3</kbd></button>
+      <button type="button" class="tab-btn" data-view="truth" aria-selected="false">Truth <kbd>4</kbd></button>
+      <button type="button" class="tab-btn" data-view="kernels" aria-selected="false">Kernels <kbd>5</kbd></button>
     </nav>
+
+    <div class="nav-actions">
+      <button type="button" class="btn btn-sm btn-kbd" id="cmdKBtn" title="Open command palette (⌘K / Ctrl+K)">Commands <kbd>⌘K</kbd></button>
+      <button type="button" class="btn btn-sm" id="patBtn" title="Configure GitHub Personal Access Token (optional, stored locally)">PAT</button>
+      <a class="nav-link hide-md" href="./index.html">← Lab</a>
+      <a class="nav-link" href="https://github.com/bahira" target="_blank" rel="noopener noreferrer">github/bahira</a>
+    </div>
   </div>
 </header>
 
-<main class="wrap">
-  <div class="dash-head">
-    <div class="kicker">Live · GitHub public events</div>
-    <h1>Commits &amp; pushes,<br><span class="amp">as they happen.</span></h1>
-    <p class="lede">Every action on <b>bahira's GitHub repos</b> — pushes, issues, pull requests, stars, forks, collaborator activity — merged from the account feed and the per-repo event feeds, refreshed every 60 seconds. No build step, no server.</p>
-    <div class="status-row">
-      <span class="live-chip" id="liveChip"><span class="live-dot"></span><span id="liveLabel">CONNECTING</span></span>
-      <span class="status-meta">next refresh in <b id="countdown">—</b></span>
-      <span class="status-meta">rate limit <b id="rateLimit">—</b></span>
-      <button class="btn" id="refreshBtn">↻ refresh now</button>
-      <button class="btn" id="pauseBtn">⏸ pause</button>
+<section class="obs-head">
+  <div class="wrap">
+    <div class="obs-head-top">
+      <div>
+        <div class="kicker">Live telemetry · GitHub · Pages · WASM32 · Proofs</div>
+        <h1>Bahira ecosystem,<br><span class="amp">measured live.</span></h1>
+        <p class="lede">Unified client-side observatory across <b>all public repositories</b>, live event streams, 17 GitHub Pages endpoints, zero-import WASM32 kernels, audited claims, and the SPEAR Pareto frontier. Zero build step, zero server, zero fabricated metrics.</p>
+      </div>
     </div>
-    <div class="banner" id="banner"></div>
+
+    <div class="status-row">
+      <span class="live-chip" id="liveChip">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="liveLabel">CONNECTING</span>
+      </span>
+      <span class="status-meta">next refresh <b id="countdown">—</b></span>
+      <span class="status-meta">rate limit <b id="rateLimit">—</b></span>
+      <span class="cache-badge" id="cacheBadge">cache: —</span>
+
+      <div class="status-controls">
+        <button type="button" class="btn btn-primary" id="refreshBtn">↻ Refresh</button>
+        <button type="button" class="btn" id="pauseBtn">⏸ Pause</button>
+      </div>
+    </div>
+
+    <div class="banner" id="banner" role="status" aria-live="polite"></div>
   </div>
+</section>
+
+<section class="kpi-band" aria-label="Ecosystem key indicators">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <button type="button" class="kpi-card" data-kpi-view="pulse" data-accent="amber">
+        <span class="kpi-label"><span>Repositories</span><span class="kpi-jump" aria-hidden="true">↗</span></span>
+        <span class="kpi-val" id="kpiRepos">—</span>
+        <span class="kpi-sub" id="kpiReposSub">paginated public repos</span>
+      </button>
+
+      <button type="button" class="kpi-card" data-kpi-view="pulse" data-accent="amber">
+        <span class="kpi-label"><span>Live Events</span><span class="kpi-jump" aria-hidden="true">↗</span></span>
+        <span class="kpi-val" id="kpiEvents">—</span>
+        <span class="kpi-sub" id="kpiEventsSub">last 24h / 90d feed</span>
+      </button>
+
+      <button type="button" class="kpi-card" data-kpi-view="ecosystem" data-accent="teal">
+        <span class="kpi-label"><span>Most Active</span><span class="kpi-jump" aria-hidden="true">↗</span></span>
+        <span class="kpi-val" id="kpiTop">—</span>
+        <span class="kpi-sub" id="kpiTopSub">top repository</span>
+      </button>
+
+      <button type="button" class="kpi-card" data-kpi-view="observatory" data-accent="teal">
+        <span class="kpi-label"><span>Live Pages</span><span class="kpi-jump" aria-hidden="true">↗</span></span>
+        <span class="kpi-val" id="kpiPages">—</span>
+        <span class="kpi-sub" id="kpiPagesSub">17 observatory probes</span>
+      </button>
+
+      <button type="button" class="kpi-card" data-kpi-view="truth" data-accent="green">
+        <span class="kpi-label"><span>Claims Truth</span><span class="kpi-jump" aria-hidden="true">↗</span></span>
+        <span class="kpi-val" id="kpiClaims">—</span>
+        <span class="kpi-sub" id="kpiClaimsSub">TRUE + MEASURED ratio</span>
+      </button>
+
+      <button type="button" class="kpi-card" data-kpi-view="kernels" data-accent="purple">
+        <span class="kpi-label"><span>SPEAR Kernels</span><span class="kpi-jump" aria-hidden="true">↗</span></span>
+        <span class="kpi-val" id="kpiKernels">—</span>
+        <span class="kpi-sub" id="kpiKernelsSub">Pareto frontier</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<main class="wrap obs-main">
+
+  <!-- ════════════════════════ VIEW 1: PULSE ════════════════════════ -->
+  <section class="view-section active" id="view-pulse" aria-label="Pulse activity view">
+    <div class="telemetry-strip">
+      <div class="bracket">
+        <div class="panel-bar">
+          <span class="dot" style="background:var(--amber)"></span>
+          <span class="fname">pulse://telemetry/events</span>
+        </div>
+        <div class="panel-body telemetry-stack">
+          <div>
+            <div class="viz-block-label">Event Kind Breakdown</div>
+            <div class="breakdown" id="breakdown"></div>
+          </div>
+          <div>
+            <div class="viz-block-label">Hourly Activity · Last 24 h</div>
+            <div class="heatmap" id="heatmap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bracket">
+        <div class="panel-bar">
+          <span class="dot" style="background:var(--teal)"></span>
+          <span class="fname">pulse://telemetry/matrix</span>
+        </div>
+        <div class="panel-body telemetry-stack">
+          <div>
+            <div class="viz-block-label">14-Day Activity Punchcard · Top Repos</div>
+            <div class="punchcard" id="punchcard"></div>
+          </div>
+          <div>
+            <div class="viz-block-label">Language Distribution (Click to filter)</div>
+            <div class="lang-bar" id="langBar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pulse-grid">
+      <section class="feed bracket" aria-label="Live event stream">
+        <div class="panel-bar">
+          <span class="dot" style="background:var(--green)"></span>
+          <span class="dot" style="background:var(--amber)"></span>
+          <span class="dot" style="background:var(--red)"></span>
+          <span class="fname">pulse://feed</span>
+          <span class="count" id="feedCount"></span>
+        </div>
+
+        <div class="feed-tools">
+          <div class="tabs" id="typeChips"></div>
+          <div class="active-repo-pill" id="activeRepoPill"></div>
+          <div class="search-row">
+            <input type="search" class="feed-search" id="feedSearch" placeholder="Search repo, actor, commit, or text… ( / )" autocomplete="off" spellcheck="false" aria-label="Search event feed">
+            <button type="button" class="btn btn-sm" id="exportFeedBtn" title="Export filtered feed as JSON">⤓ Export JSON</button>
+          </div>
+        </div>
+
+        <div class="feed-list" id="feedList">
+          <div class="empty">Connecting to GitHub public event stream…</div>
+        </div>
+      </section>
+
+      <aside class="repos bracket" aria-label="Repository catalog">
+        <div class="panel-bar">
+          <span class="dot" style="background:var(--amber)"></span>
+          <span class="fname">pulse://repos</span>
+          <span class="count" id="repoCount"></span>
+        </div>
+
+        <div class="repo-tools">
+          <div class="tabs" id="repoQuickFilters" role="group" aria-label="Repository quick filters">
+            <button type="button" class="chip on" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="core">Core</button>
+            <button type="button" class="chip" data-filter="pages">Pages</button>
+            <button type="button" class="chip" data-filter="active7d">Active 7d</button>
+          </div>
+
+          <div class="repo-tools-row">
+            <input type="search" class="repo-search" id="repoSearch" placeholder="Filter repos…" autocomplete="off" spellcheck="false" aria-label="Filter repositories">
+            <select class="control-select" id="repoSort" aria-label="Sort repositories">
+              <option value="pushed">Sort: Pushed</option>
+              <option value="stars">Sort: Stars</option>
+              <option value="name">Sort: Name</option>
+              <option value="size">Sort: Size</option>
+              <option value="issues">Sort: Issues</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="repo-list" id="repoList">
+          <div class="empty">Loading repository index…</div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ════════════════════════ VIEW 2: ECOSYSTEM ════════════════════════ -->
+  <section class="view-section" id="view-ecosystem" aria-label="Ecosystem constellation view" hidden>
+    <div class="view-intro">
+      <div>
+        <h2 class="view-title">Ecosystem Constellation</h2>
+        <p class="view-sub">Orbital graph built from real cross-repository mentions in <code>manifest.json</code>, core metadata in <code>ecosystem_status.json</code>, and live push/event recency. Click any node to inspect.</p>
+      </div>
+    </div>
+
+    <div class="eco-grid">
+      <div class="bracket">
+        <div class="panel-bar">
+          <span class="dot" style="background:var(--teal)"></span>
+          <span class="fname">pulse://ecosystem/constellation</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="constellationCanvas" aria-label="Interactive ecosystem constellation graph"></canvas>
+        </div>
+      </div>
+
+      <aside class="bracket eco-detail" aria-label="Selected repository node details">
+        <div class="panel-bar">
+          <span class="dot" style="background:var(--amber)"></span>
+          <span class="fname">pulse://ecosystem/inspector</span>
+        </div>
+        <div class="panel-body" id="constellationDetail">
+          <div class="empty">Select a node on the constellation graph to inspect links, activity, and metadata.</div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="bracket">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--green)"></span>
+        <span class="fname">pulse://ecosystem/matrix</span>
+      </div>
+      <div class="panel-body">
+        <div class="eco-matrix" id="ecosystemMatrix">
+          <div class="empty">Loading ecosystem status matrix…</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════ VIEW 3: OBSERVATORY ════════════════════════ -->
+  <section class="view-section" id="view-observatory" aria-label="Live observatory probes view" hidden>
+    <div class="view-intro">
+      <div>
+        <h2 class="view-title">Live Observatory &amp; WASM Lab</h2>
+        <p class="view-sub">Browser-executed HEAD/GET probes across 17 GitHub Pages sites, zero-import &amp; ABI <code>0x00040101</code> verification of deployed WASM32 modules, and interactive execution of embedded SPEAR kernels.</p>
+      </div>
+    </div>
+
+    <!-- GitHub Pages Probes -->
+    <div class="bracket obs-section">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--teal)"></span>
+        <span class="fname">pulse://observatory/pages</span>
+        <div class="bar-actions">
+          <button type="button" class="btn btn-sm btn-teal" id="probePagesBtn">↻ Probe 17 Sites</button>
+        </div>
+      </div>
+      <div class="summary-strip" id="pagesSummary">Click "Probe 17 Sites" to run live HTTP probes with measured RTT.</div>
+      <div class="card-grid" id="pagesGrid">
+        <div class="empty">Awaiting probe run.</div>
+      </div>
+    </div>
+
+    <!-- Deployed Zero-Import WASM32 Verification -->
+    <div class="bracket obs-section">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--green)"></span>
+        <span class="fname">pulse://observatory/wasm32-verify</span>
+        <div class="bar-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="verifyWasmBtn">✓ Verify 5 WASM32 Modules</button>
+        </div>
+      </div>
+      <div class="summary-strip" id="wasmSummary">Checks real byte size, <code>imports.length === 0</code>, export list, and <code>wasm_xpv4_abi() === 0x00040101</code>.</div>
+      <div class="card-grid" id="wasmGrid">
+        <div class="empty">Awaiting live WASM32 verification.</div>
+      </div>
+    </div>
+
+    <!-- Interactive SPEAR WASM Sandbox -->
+    <div class="bracket">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--amber)"></span>
+        <span class="fname">pulse://observatory/spear-wasm-sandbox</span>
+      </div>
+      <div class="wasm-lab-grid">
+        <div class="lab-controls">
+          <div>
+            <label class="field-label" for="spearWasmSelect"><span>Kernel Module</span></label>
+            <select class="control-select" id="spearWasmSelect" style="width:100%"></select>
+          </div>
+
+          <div>
+            <label class="field-label" for="spearWasmX">
+              <span>Input x</span>
+              <span class="mono tabular" id="spearWasmXVal">0.50</span>
+            </label>
+            <input type="range" class="range-input" id="spearWasmX" min="0" max="1" step="0.01" value="0.5">
+          </div>
+
+          <button type="button" class="btn btn-primary" id="spearWasmBenchBtn">⚡ Benchmark 100k Calls</button>
+
+          <div class="wasm-stats" id="spearWasmStats">Select a SPEAR WASM module to evaluate live output and run a browser timing benchmark.</div>
+        </div>
+
+        <div class="canvas-frame" style="border:1px solid var(--line);border-radius:var(--radius-sm)">
+          <canvas id="spearWasmCanvas" aria-label="Live SPEAR WASM function curve"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════ VIEW 4: TRUTH ════════════════════════ -->
+  <section class="view-section" id="view-truth" aria-label="Truth and audited claims view" hidden>
+    <div class="view-intro">
+      <div>
+        <h2 class="view-title">Truth, Claims &amp; Experiments</h2>
+        <p class="view-sub">Live audit feed from <code>claims.json</code>, <code>papers.json</code>, and <code>feed.json</code>. Unverified and FALSE entries are preserved openly alongside TRUE and MEASURED proofs.</p>
+      </div>
+    </div>
+
+    <div class="honesty-bar">
+      <div id="truthHonestyBar"></div>
+      <div class="truth-summary" id="truthSummary">Loading claim verification summary…</div>
+    </div>
+
+    <!-- Audited Claims -->
+    <div class="bracket obs-section">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--green)"></span>
+        <span class="fname">pulse://truth/claims</span>
+        <span class="count" id="claimsCount"></span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="tabs" id="claimsVerdictTabs" role="group" aria-label="Filter claims by verdict"></div>
+        <select class="control-select" id="claimsRepoSelect" aria-label="Filter claims by repository">
+          <option value="all">All repos</option>
+        </select>
+        <input type="search" class="control-input" id="claimsSearch" placeholder="Search claims, evidence, or IDs…" autocomplete="off" spellcheck="false" style="flex:1 1 200px" aria-label="Search audited claims">
+      </div>
+      <div class="claims-list" id="claimsList">
+        <div class="empty">Loading audited claims…</div>
+      </div>
+    </div>
+
+    <!-- Research Papers -->
+    <div class="bracket obs-section">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--amber)"></span>
+        <span class="fname">pulse://truth/papers</span>
+      </div>
+      <div class="papers-grid" id="papersGrid">
+        <div class="empty">Loading research papers…</div>
+      </div>
+    </div>
+
+    <!-- Experiment Feed -->
+    <div class="bracket">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--teal)"></span>
+        <span class="fname">pulse://truth/experiments</span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="tabs" id="expDomainTabs" role="group" aria-label="Filter experiments by domain"></div>
+        <input type="search" class="control-input" id="expSearch" placeholder="Search experiments…" autocomplete="off" spellcheck="false" style="flex:1 1 200px" aria-label="Search experiments">
+      </div>
+      <div class="exp-list" id="expList">
+        <div class="empty">Loading experiment feed…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════ VIEW 5: KERNELS ════════════════════════ -->
+  <section class="view-section" id="view-kernels" aria-label="SPEAR Pareto kernels view" hidden>
+    <div class="view-intro">
+      <div>
+        <h2 class="view-title">SPEAR Pareto Kernels</h2>
+        <p class="view-sub">Accuracy vs. ALU cost frontier from <code>kernel-data.js</code>. Lower cost to the left, lower MSE (higher precision) upward. Gold halos mark fast-slot accelerated kernels.</p>
+      </div>
+    </div>
+
+    <div class="bracket obs-section">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--purple)"></span>
+        <span class="fname">pulse://kernels/pareto-frontier</span>
+      </div>
+      <div class="canvas-frame">
+        <canvas id="paretoCanvas" aria-label="SPEAR kernel Pareto scatter plot"></canvas>
+      </div>
+    </div>
+
+    <div class="bracket">
+      <div class="panel-bar">
+        <span class="dot" style="background:var(--amber)"></span>
+        <span class="fname">pulse://kernels/registry</span>
+        <span class="count" id="kernelCount"></span>
+      </div>
+      <div class="filter-toolbar">
+        <div class="tabs" id="kernelFilterTabs" role="group" aria-label="Filter kernels"></div>
+        <input type="search" class="control-input" id="kernelSearch" placeholder="Search kernel ID, title, or formula…" autocomplete="off" spellcheck="false" style="flex:1 1 220px" aria-label="Search kernels">
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kernel</th>
+              <th>Level</th>
+              <th class="num">ALU Cost</th>
+              <th class="num">MSE</th>
+              <th>Fast Slot</th>
+              <th>Formula / Notes</th>
+            </tr>
+          </thead>
+          <tbody id="kernelTableBody">
+            <tr><td colspan="6" class="empty">Loading SPEAR kernel catalog…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
 </main>
 
-<div class="stats">
-  <div class="wrap">
-    <div class="stat"><div class="n" id="stRepos">—</div><div class="l">public repos on the account</div></div>
-    <div class="stat"><div class="n" id="stEvents">—</div><div class="l">events in the feed · last 90 days</div></div>
-    <div class="stat"><div class="n" id="stEvents24">—</div><div class="l">events in the last 24 h</div></div>
-    <div class="stat"><div class="n" id="stTop">—</div><div class="l" id="stTopLabel">most active repo (24 h)</div></div>
-  </div>
-  <div class="wrap stats-extra">
-    <div class="breakdown" id="breakdown"></div>
-    <div class="heatmap-box"><div class="hm-label">events per hour · last 24 h</div><div class="heatmap" id="heatmap"></div></div>
-  </div>
-</div>
-
-<div class="wrap">
-  <div class="dash-grid">
-    <section class="feed bracket">
-      <div class="panel-bar"><span class="dot" style="background:var(--green)"></span><span class="dot" style="background:var(--amber)"></span><span class="dot" style="background:var(--red)"></span><span class="fname">pulse://feed</span><span class="count" id="feedCount"></span></div>
-      <div class="feed-tools">
-        <div class="tabs" id="typeChips"></div>
-        <input class="feed-search" id="feedSearch" placeholder="search repo, actor, text…  ( / )" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="feed-list" id="feedList"><div class="empty">loading…</div></div>
-    </section>
-    <aside class="repos bracket">
-      <div class="panel-bar"><span class="dot" style="background:var(--amber)"></span><span class="fname">pulse://repos</span><span class="count" id="repoCount"></span></div>
-      <input class="repo-search" id="repoSearch" placeholder="filter repos…" autocomplete="off" spellcheck="false">
-      <div class="repo-list" id="repoList"><div class="empty">loading…</div></div>
-    </aside>
-  </div>
-</div>
-
 <footer>
-  <div class="wrap">
-    <span>source: /users/bahira/events/public + /repos/:repo/events (top 8 most recently active repos)</span>
-    <span>unauthenticated · 60 req/h · conditional requests (ETag) are free</span>
-    <span>per-repo events cover the last 90 days; activity on older repos is not polled</span>
-    <span>the API sometimes omits commit details — each push links its compare view</span>
+  <div class="wrap footer-inner">
+    <div class="footer-group">
+      <span>sources: GitHub REST API + bahira.github.io JSON endpoints + local WASM32 runtime</span>
+      <span>ETag conditional caching · localStorage persistence</span>
+    </div>
+    <div class="footer-group">
+      <span>0 external CDN · 0 telemetry tracking · optional PAT stays in browser</span>
+      <span>keys: 1–5 switch views · / search · ⌘K commands · Esc close</span>
+    </div>
   </div>
 </footer>
 
-<script>
-"use strict";
-const USER = "bahira";
-const API = "https://api.github.com";
-// 60 unauthenticated requests per hour is the real budget: the feed every 90 s
-// (~40/h worst case), the repo list every 10 min (1/h), 8 repo-event calls per
-// 30-min rotation (16/h). ETag 304s are free, so the typical cost is far lower.
-const REFRESH_MS = 90_000;
-const REPOS_MS = 600_000; // repos change far slower than the feed
-const ROTATE_MS = 1_800_000; // the repo-event window moves over the full list every 30 min
+<!-- ════════════════════════ REPO INSPECTOR DRAWER ════════════════════════ -->
+<div class="drawer-backdrop" id="repoDrawerBackdrop" aria-hidden="true"></div>
+<aside class="drawer" id="repoDrawer" role="dialog" aria-modal="true" aria-labelledby="repoDrawerTitle" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-title" id="repoDrawerTitle">Repository Inspector</div>
+    <button type="button" class="btn btn-sm" id="repoDrawerClose" aria-label="Close repository inspector">✕ Close</button>
+  </div>
+  <div class="drawer-body" id="repoDrawerBody">
+    <div class="empty">Select any repository to inspect metadata, recent events, and GitHub Actions runs.</div>
+  </div>
+</aside>
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+<!-- ════════════════════════ PAT MODAL ════════════════════════ -->
+<div class="modal" id="patModal" role="dialog" aria-modal="true" aria-label="GitHub Personal Access Token settings" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title">GitHub PAT · Optional Rate-Limit Boost</div>
+      <button type="button" class="btn btn-sm" id="patCloseBtn" aria-label="Close PAT modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.82rem;color:var(--ink-dim)">
+        Unauthenticated GitHub API requests are capped at <b>60 req/h</b>. Adding a read-only public token raises the limit to <b>5,000 req/h</b>. It is stored only in your browser's <code>localStorage</code> under <code>pulse_v2_gh_pat</code> and sent solely to <code>api.github.com</code>.
+      </p>
+      <label class="field-label" for="patInput"><span>Personal Access Token (classic or fine-grained)</span></label>
+      <input type="password" class="control-input" id="patInput" placeholder="github_pat_… or ghp_…" autocomplete="off" spellcheck="false">
+      <div class="pat-status" id="patStatus"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="patClearBtn">Clear Token</button>
+        <button type="button" class="btn btn-primary" id="patSaveBtn">Save &amp; Refresh</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-const feedCache = { etag: null, data: null };
-const reposCache = { etag: null, data: null };
-const commitCache = new Map(); // "repo:head" -> rendered commits html
-const repoEvCaches = new Map(); // "owner/name" -> { etag, data } for /repos/:repo/events
-let reposAll = [];
-let ownEvents = [];
-const repoEventMap = new Map(); // event id -> event, from the top repos
-const FEED_MAX = 150;
-const REPO_EVENTS_N = 8;
-let nextFeedAt = 0, nextReposAt = 0, lastRate = null;
-let paused = false; // user toggle (8)
-const filters = { type: "all", q: "" }; // 4 + 5, persisted in the URL (6)
+<!-- ════════════════════════ COMMAND PALETTE MODAL ════════════════════════ -->
+<div class="modal" id="cmdModal" role="dialog" aria-modal="true" aria-label="Command palette" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="modal-card">
+    <div class="cmd-input-wrap">
+      <span class="mono" style="color:var(--amber-hi)" aria-hidden="true">⌘K</span>
+      <input type="search" class="cmd-input" id="cmdInput" placeholder="Jump to view, repository, kernel, or action…" autocomplete="off" spellcheck="false" aria-label="Command palette search">
+      <button type="button" class="btn btn-sm" id="cmdCloseBtn" aria-label="Close command palette">Esc</button>
+    </div>
+    <div class="cmd-list" id="cmdList" role="listbox"></div>
+  </div>
+</div>
 
-function ago(iso) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (!isFinite(s)) return "?";
-  if (s < 60) return Math.max(1, Math.floor(s)) + "s";
-  if (s < 3600) return Math.floor(s / 60) + "m";
-  if (s < 86400) return Math.floor(s / 3600) + "h";
-  return Math.floor(s / 86400) + "d";
-}
-
-async function gh(path, cache) {
-  const headers = { Accept: "application/vnd.github+json" };
-  if (cache.etag) headers["If-None-Match"] = cache.etag;
-  const res = await fetch(API + path, { headers });
-  lastRate = res.headers.get("X-RateLimit-Remaining");
-  if (res.status === 304) return { data: cache.data, notModified: true };
-  if (res.status === 403 || res.status === 429) {
-    const reset = Number(res.headers.get("X-RateLimit-Reset") || 0);
-    const when = reset ? new Date(reset * 1000).toLocaleTimeString() : "a moment";
-    throw new Error("GitHub rate limit reached — retry after " + when);
-  }
-  if (!res.ok) throw new Error("GitHub API HTTP " + res.status);
-  const data = await res.json();
-  cache.etag = res.headers.get("ETag");
-  cache.data = data;
-  return { data, notModified: false };
-}
-
-function setLive(state, label) {
-  const chip = $("liveChip");
-  chip.classList.toggle("err", state === "err");
-  $("liveLabel").textContent = label;
-}
-
-function showError(msg) {
-  const b = $("banner");
-  b.textContent = "⚠ " + msg;
-  b.classList.add("show");
-}
-function clearError() { $("banner").classList.remove("show"); }
-
-const EVENT_LABEL = {
-  PushEvent: "push", IssueCommentEvent: "comment", IssuesEvent: "issue",
-  PullRequestEvent: "pull request", PullRequestReviewEvent: "review",
-  CreateEvent: "create", DeleteEvent: "delete", WatchEvent: "star",
-  ForkEvent: "fork", ReleaseEvent: "release", MemberEvent: "member",
-  PublicEvent: "public", GollumEvent: "wiki", CommitCommentEvent: "commit comment",
-};
-
-function eventText(e) {
-  const p = e.payload || {};
-  switch (e.type) {
-    case "PushEvent": return "pushed to " + (String(p.ref || "").replace(/^refs\/heads\//, "") || "?");
-    case "IssueCommentEvent": return "commented on #" + (p.issue ? p.issue.number : "?") + (p.issue && p.issue.title ? " · " + p.issue.title : "");
-    case "IssuesEvent": return (p.action || "opened") + " issue #" + (p.issue ? p.issue.number : "?") + (p.issue && p.issue.title ? " · " + p.issue.title : "");
-    case "PullRequestEvent": return (p.action || "opened") + " PR #" + (p.pull_request ? p.pull_request.number : "?") + (p.pull_request && p.pull_request.title ? " · " + p.pull_request.title : "");
-    case "PullRequestReviewEvent": return "reviewed PR #" + (p.pull_request ? p.pull_request.number : "?");
-    case "CreateEvent": return "created " + (p.ref_type || "ref") + (p.ref ? " " + p.ref : "");
-    case "DeleteEvent": return "deleted " + (p.ref_type || "ref") + (p.ref ? " " + p.ref : "");
-    case "WatchEvent": return "starred the repo";
-    case "ForkEvent": return "forked the repo";
-    case "ReleaseEvent": return "released " + (p.release && p.release.tag_name ? p.release.tag_name : "a version");
-    case "MemberEvent": return "added a collaborator";
-    case "PublicEvent": return "made the repo public";
-    case "GollumEvent": return "edited the wiki";
-    case "CommitCommentEvent": return "commented on a commit";
-    default: return e.type.replace(/Event$/, "").toLowerCase();
-  }
-}
-
-// Account events (own actions) + per-repo events (everything on your repos), deduped by id.
-function mergedEvents() {
-  const map = new Map();
-  for (const e of ownEvents) map.set(e.id, e);
-  for (const e of repoEventMap.values()) map.set(e.id, e);
-  return [...map.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, FEED_MAX);
-}
-
-function renderFeed(events) {
-  const visible = filterEvents(events);
-  $("feedCount").textContent = visible.length === events.length
-    ? events.length + " events"
-    : visible.length + " / " + events.length + " events";
-  const list = $("feedList");
-  if (!visible.length) {
-    list.innerHTML = '<div class="empty">' + (events.length ? "no event matches the filter" : "no public activity in the last 90 days") + "</div>";
-    return;
-  }
-  list.innerHTML = visible.map(renderEvent).join("");
-}
-
-function filterEvents(events) {
-  const q = filters.q.toLowerCase();
-  return events.filter((e) => {
-    if (filters.type !== "all" && eventKind(e.type) !== filters.type) return false;
-    if (!q) return true;
-    const hay = ((e.repo && e.repo.name) || "") + " " + ((e.actor && e.actor.login) || "") + " " + eventText(e) + " " + e.type;
-    return hay.toLowerCase().includes(q);
-  });
-}
-
-// Events collapse into a few kinds so the chips stay readable.
-const KIND = { PushEvent: "push", IssuesEvent: "issue", IssueCommentEvent: "issue", PullRequestEvent: "pr", PullRequestReviewEvent: "pr", WatchEvent: "social", ForkEvent: "social", ReleaseEvent: "release" };
-function eventKind(type) { return KIND[type] || "other"; }
-
-function renderEvent(e) {
-  const p = e.payload || {};
-  const repo = (e.repo && e.repo.name) || "?";
-  const actor = (e.actor && e.actor.login) || "?";
-  const when = '<span class="when" data-iso="' + esc(e.created_at) + '">' + esc(ago(e.created_at)) + " ago</span>";
-  const repoLink = '<a class="repo" href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener">' + esc(repo) + "</a>";
-  if (e.type !== "PushEvent") {
-    return '<div class="push"><div class="push-head">' + repoLink +
-      '<span class="ev">' + esc(EVENT_LABEL[e.type] || e.type) + "</span>" + when + "</div>" +
-      '<div class="ev-text"><b>' + esc(actor) + "</b> " + esc(eventText(e)) + "</div></div>";
-  }
-  const branch = String(p.ref || "").replace(/^refs\/heads\//, "") || "?";
-  const commits = Array.isArray(p.commits) ? p.commits : [];
-  const shown = commits.slice(0, 8).map((c) => {
-    const sha = String(c.sha || "").slice(0, 7);
-    const url = API + "/repos/" + repo + "/commits/" + c.sha;
-    const author = (c.author && (c.author.name || c.author.email)) || actor;
-    return '<div class="commit"><a class="sha" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(sha) + '</a>' +
-      '<span class="msg">' + esc(c.message || "").split("\n")[0] + '</span>' +
-      '<span class="author">' + esc(author) + "</span></div>";
-  }).join("");
-  const extra = (p.size || commits.length) - commits.length;
-  const more = extra > 0 ? '<div class="push-more">+' + extra + " more commit" + (extra > 1 ? "s" : "") + " in this push</div>" : "";
-  // The events API omits commit details for many pushes; offer the compare view instead.
-  const key = repo + ":" + (p.head || "");
-  const cached = p.head ? commitCache.get(key) : null;
-  const hasRange = p.before && p.head;
-  const cmpBtn = hasRange && !commits.length
-    ? '<button class="cmp" data-repo="' + esc(repo) + '" data-before="' + esc(p.before) + '" data-head="' + esc(p.head) + '">' + (cached ? "hide commits ▴" : "commits ▾") + "</button>"
-    : "";
-  const diff = hasRange
-    ? '<a class="cmp" href="https://github.com/' + esc(repo) + "/compare/" + esc(p.before) + "..." + esc(p.head) + '" target="_blank" rel="noopener">diff ↗</a>'
-    : "";
-  const by = actor !== USER ? '<span class="actor">by ' + esc(actor) + "</span>" : "";
-  return '<div class="push"><div class="push-head">' + repoLink +
-    '<span class="branch">→ ' + esc(branch) + "</span>" + by + cmpBtn + diff + when + "</div>" +
-    (shown ? '<div class="push-commits">' + shown + more + "</div>" : "") +
-    (cached ? '<div class="loaded-commits">' + cached + "</div>" : "") + "</div>";
-}
-
-// One compare request per expansion, cached: the events feed never repeats them.
-function renderCommits(cmp) {
-  const commits = Array.isArray(cmp.commits) ? cmp.commits : [];
-  if (!commits.length) return '<div class="push-more">no commits in this range</div>';
-  const rows = commits.slice(0, 20).map((c) => {
-    const sha = String(c.sha || "").slice(0, 7);
-    const msg = String((c.commit && c.commit.message) || "").split("\n")[0];
-    const author = (c.commit && c.commit.author && c.commit.author.name) || (c.author && c.author.login) || "?";
-    return '<div class="commit"><a class="sha" href="' + esc(c.html_url || "#") + '" target="_blank" rel="noopener">' + esc(sha) + '</a>' +
-      '<span class="msg">' + esc(msg) + '</span><span class="author">' + esc(author) + "</span></div>";
-  }).join("");
-  const extra = (cmp.total_commits || commits.length) - commits.length;
-  return rows + (extra > 0 ? '<div class="push-more">+' + extra + " more commits</div>" : "");
-}
-
-$("feedList").addEventListener("click", async (ev) => {
-  const btn = ev.target.closest("button.cmp");
-  if (!btn || !btn.dataset.repo) return;
-  const { repo, before, head } = btn.dataset;
-  const key = repo + ":" + head;
-  const card = btn.closest(".push");
-  let slot = card.querySelector(".loaded-commits");
-  if (commitCache.has(key)) {
-    if (slot) { slot.remove(); btn.textContent = "commits ▾"; }
-    else {
-      slot = document.createElement("div");
-      slot.className = "loaded-commits";
-      slot.innerHTML = commitCache.get(key);
-      card.appendChild(slot);
-      btn.textContent = "hide commits ▴";
-    }
-    return;
-  }
-  btn.disabled = true;
-  btn.textContent = "loading…";
-  try {
-    const { data } = await gh("/repos/" + repo + "/compare/" + before + "..." + head, { etag: null, data: null });
-    const html = renderCommits(data);
-    commitCache.set(key, html);
-    slot = document.createElement("div");
-    slot.className = "loaded-commits";
-    slot.innerHTML = html;
-    card.appendChild(slot);
-    btn.textContent = "hide commits ▴";
-  } catch (err) {
-    showError(err.message);
-    btn.textContent = "failed";
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-function renderStats(events) {
-  const cutoff = Date.now() - 86_400_000;
-  const recent = events.filter((e) => new Date(e.created_at).getTime() >= cutoff);
-  const byRepo = {};
-  for (const e of recent) {
-    const r = (e.repo && e.repo.name) || "?";
-    byRepo[r] = (byRepo[r] || 0) + 1;
-  }
-  let top = "—";
-  let best = 0;
-  for (const [r, n] of Object.entries(byRepo)) if (n > best) { best = n; top = r; }
-  $("stEvents").textContent = events.length;
-  $("stEvents24").textContent = recent.length;
-  $("stTop").textContent = top === "—" ? "—" : top.split("/")[1] || top;
-  $("stTopLabel").textContent = top === "—" ? "most active repo (24 h)" : "most active repo (24 h) · " + best + " events";
-  renderBreakdown(events);
-  renderHeatmap(events);
-}
-
-const KIND_COLOR = { push: "var(--amber)", issue: "var(--teal)", pr: "#9c8cf0", social: "#e0736b", release: "#6fbf73", other: "var(--ink-faint)" };
-const KIND_ORDER = ["push", "issue", "pr", "social", "release", "other"];
-
-// 2: what the feed is made of, so "150 events" is not just a number.
-function renderBreakdown(events) {
-  const counts = {};
-  for (const e of events) { const k = eventKind(e.type); counts[k] = (counts[k] || 0) + 1; }
-  $("breakdown").innerHTML = KIND_ORDER.filter((k) => counts[k]).map((k) =>
-    '<span class="bd-item"><span class="sw" style="background:' + KIND_COLOR[k] + '"></span>' + k + ' <b>' + counts[k] + "</b></span>"
-  ).join("");
-}
-
-// 3: one bar per hour over the last 24 h.
-function renderHeatmap(events) {
-  const hours = new Array(24).fill(0);
-  const now = Date.now();
-  for (const e of events) {
-    const hrs = Math.floor((now - new Date(e.created_at).getTime()) / 3_600_000);
-    if (hrs >= 0 && hrs < 24) hours[23 - hrs]++;
-  }
-  const max = Math.max(1, ...hours);
-  $("heatmap").innerHTML = hours.map((n, i) =>
-    '<div class="hm' + (i === 23 ? " now" : "") + '" style="height:' + (n ? Math.max(8, Math.round((n / max) * 100)) : 4) + "%" + (n ? "" : ";opacity:.25") + '" title="' + (23 - i) + 'h ago · ' + n + ' events"></div>'
-  ).join("");
-}
-
-function renderRepos(repos) {
-  reposAll = repos;
-  $("repoCount").textContent = repos.length + " repos";
-  $("stRepos").textContent = repos.length;
-  paintRepos(repos);
-}
-
-function paintRepos(repos) {
-  $("repoList").innerHTML = repos.length ? repos.map((r) => {
-    const desc = r.description ? esc(r.description) : "";
-    const lang = r.language ? ' <span class="repo-lang">· ' + esc(r.language) + "</span>" : "";
-    return '<a class="repo" href="' + esc(r.html_url || "#") + '" target="_blank" rel="noopener">' +
-      '<div class="repo-top"><span class="name">' + esc(r.name) + "</span>" + spark(r.name) +
-      '<span class="meta">★ ' + (r.stargazers_count || 0) + " · " + esc(ago(r.pushed_at)) + "</span></div>" +
-      (desc || lang ? '<div class="repo-desc">' + desc + lang + "</div>" : "") + "</a>";
-  }).join("") : '<div class="empty">no repo matches</div>';
-}
-
-// 10: a tiny 12-day activity sparkline per repo, from the events we already have.
-function spark(name) {
-  const full = USER + "/" + name;
-  const days = new Array(12).fill(0);
-  const now = Date.now();
-  for (const e of repoEventMap.values()) {
-    if (!e.repo || e.repo.name !== full) continue;
-    const d = Math.floor((now - new Date(e.created_at).getTime()) / 86_400_000);
-    if (d >= 0 && d < 12) days[11 - d]++;
-  }
-  if (!days.some(Boolean)) return "";
-  const max = Math.max(...days);
-  return '<span class="spark">' + days.map((n) =>
-    '<i class="' + (n ? "on" : "") + '" style="height:' + (n ? 3 + Math.round((n / max) * 7) : 2) + 'px" title="' + n + ' events"></i>'
-  ).join("") + "</span>";
-}
-
-async function refreshFeed() {
-  try {
-    const { data } = await gh("/users/" + USER + "/events/public?per_page=100", feedCache);
-    clearError();
-    setLive("ok", "LIVE");
-    ownEvents = data;
-    paintFeed();
-  } catch (err) {
-    setLive("err", "OFFLINE");
-    showError(err.message);
-  } finally {
-    nextFeedAt = Date.now() + REFRESH_MS;
-  }
-}
-
-async function refreshRepos() {
-  try {
-    const { data } = await gh("/users/" + USER + "/repos?per_page=100&sort=pushed", reposCache);
-    renderRepos(data);
-    await refreshRepoEvents();
-  } catch (err) {
-    showError(err.message);
-  } finally {
-    nextReposAt = Date.now() + REPOS_MS;
-  }
-}
-
-// Everything that happens ON the repos themselves: issues, PRs, stars, forks,
-// collaborator pushes. One request per repo, ETag-cached. The 4 most recently
-// active repos are always polled; 4 more rotate through the rest every 30 min,
-// so coverage of the whole account grows without blowing the rate limit.
-async function refreshRepoEvents() {
-  const fixed = reposAll.slice(0, 4);
-  const rest = reposAll.slice(4);
-  const offset = rest.length ? (Math.floor(Date.now() / ROTATE_MS) * 4) % rest.length : 0;
-  const rotating = rest.length ? rest.slice(offset, offset + 4).concat(rest.slice(0, Math.max(0, offset + 4 - rest.length))) : [];
-  const top = fixed.concat(rotating).slice(0, REPO_EVENTS_N);
-  const results = await Promise.allSettled(top.map((r) => {
-    const name = r.full_name;
-    if (!repoEvCaches.has(name)) repoEvCaches.set(name, { etag: null, data: null });
-    return gh("/repos/" + name + "/events?per_page=30", repoEvCaches.get(name));
-  }));
-  let failed = 0;
-  for (const res of results) {
-    if (res.status !== "fulfilled") { failed++; continue; }
-    for (const e of res.value.data) repoEventMap.set(e.id, e);
-  }
-  if (top.length && failed === top.length) showError("per-repo events unavailable (rate limit or API error)");
-  paintFeed();
-}
-
-function paintFeed() {
-  const events = mergedEvents();
-  renderFeed(events);
-  renderStats(events);
-  renderTypeChips(events);
-  paintRepos(reposAll.filter((r) => {
-    const q = $("repoSearch").value.trim().toLowerCase();
-    return !q || ((r.name || "") + " " + (r.description || "") + " " + (r.language || "")).toLowerCase().includes(q);
-  }));
-}
-
-// 4: chips per event kind, with live counts.
-function renderTypeChips(events) {
-  const counts = { all: events.length };
-  for (const e of events) { const k = eventKind(e.type); counts[k] = (counts[k] || 0) + 1; }
-  const kinds = ["all", ...KIND_ORDER.filter((k) => counts[k])];
-  $("typeChips").innerHTML = kinds.map((k) =>
-    '<button class="chip' + (filters.type === k ? " on" : "") + '" data-type="' + k + '">' + k + '<span class="c">' + counts[k] + "</span></button>"
-  ).join("");
-}
-
-// 6: keep the filters in the URL so a view can be shared or bookmarked.
-function syncUrl() {
-  const p = new URLSearchParams();
-  if (filters.type !== "all") p.set("type", filters.type);
-  if (filters.q) p.set("q", filters.q);
-  const s = p.toString();
-  history.replaceState(null, "", window.location.pathname + (s ? "?" + s : ""));
-}
-function readUrl() {
-  const p = new URLSearchParams(window.location.search);
-  filters.type = p.get("type") || "all";
-  filters.q = p.get("q") || "";
-  $("feedSearch").value = filters.q;
-}
-
-function tick() {
-  const now = Date.now();
-  // 9: keep the relative ages alive without re-rendering the whole feed.
-  document.querySelectorAll(".when[data-iso]").forEach((el) => { el.textContent = ago(el.dataset.iso) + " ago"; });
-  if (document.hidden || paused) { // 8: pause keeps the page from spending the rate limit
-    $("countdown").textContent = paused ? "paused" : "hidden";
-    return;
-  }
-  if (now >= nextFeedAt) refreshFeed();
-  if (now >= nextReposAt) refreshRepos();
-  const left = Math.max(0, Math.ceil((nextFeedAt - now) / 1000));
-  $("countdown").textContent = left + "s";
-  $("rateLimit").textContent = lastRate === null ? "—" : lastRate + "/60 left";
-}
-
-$("refreshBtn").addEventListener("click", () => { nextFeedAt = 0; nextReposAt = 0; });
-$("pauseBtn").addEventListener("click", () => {
-  paused = !paused;
-  $("pauseBtn").textContent = paused ? "▶ resume" : "⏸ pause";
-  if (!paused) nextFeedAt = 0;
-});
-$("repoSearch").addEventListener("input", () => paintFeed());
-$("feedSearch").addEventListener("input", () => { filters.q = $("feedSearch").value.trim(); syncUrl(); paintFeed(); });
-$("typeChips").addEventListener("click", (ev) => {
-  const chip = ev.target.closest("button.chip");
-  if (!chip) return;
-  filters.type = chip.dataset.type;
-  syncUrl();
-  paintFeed();
-});
-// 7: keyboard shortcuts.
-document.addEventListener("keydown", (ev) => {
-  const inField = ev.target && ev.target.closest && ev.target.closest("input, textarea");
-  if (inField) { if (ev.key === "Escape") ev.target.blur(); return; }
-  if (ev.key === "/") { ev.preventDefault(); $("feedSearch").focus(); }
-  else if (ev.key === "r") { nextFeedAt = 0; nextReposAt = 0; }
-  else if (ev.key === "p") { $("pauseBtn").click(); }
-  else if (ev.key === "Escape") { filters.type = "all"; filters.q = ""; $("feedSearch").value = ""; syncUrl(); paintFeed(); }
-});
-document.addEventListener("visibilitychange", () => { if (!document.hidden) nextFeedAt = 0; });
-
-readUrl();
-refreshRepos();
-refreshFeed();
-setInterval(tick, 1000);
-</script>
 </body>
 </html>
