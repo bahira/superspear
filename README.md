@@ -47,7 +47,7 @@ is the one in [`packages/spear-kernels/package.json`](packages/spear-kernels/pac
 | Metric | Value |
 |---|---|
 | Benchmark tasks registered | **114** |
-| Audited kernels in the ledger | **92** |
+| Audited kernels in the ledger (`ledger/`) | **143** (`92` published in `spear-kernels` 1.11.3) |
 | Solved to MSE < 1e-30 | **61** |
 | Solved at exactly zero MSE | **44** |
 | Solved to MSE ≤ 1e-12 / ≤ 1e-8 | **75** / **78** |
@@ -85,6 +85,13 @@ formulas rely on those rails; do not swap in a bare `/`.
 | [`integrations/`](integrations) | 3DSPEAR shader kit, PySR comparison harness, quantum baselines |
 | [`scripts/`](scripts) | Discovery, audits, exports and package generation |
 | [`docs/`](docs), [`paper/`](paper) | Site pages, reference docs and the paper source |
+
+## Standard SR head-to-head: SPEAR vs PySR (`#62`)
+
+14 canonical tasks (Nguyen-1/5/7/9, Vladislavleva-1/2/6/7, Korns-1/4, Feynman I.8.14, I.27.6, I.29.16, II.11.28) × 5 seeds, budgets `500–16000` evals, success = held-out test `NMSE <= 1e-3` ([report](REPORTS/standard-sr-head-to-head.md) · [protocol](integrations/pysr-comparison/standard/README.md)):
+
+- **Final tier (`16000` evals) success rate:** SPEAR strictly higher on **5** tasks (`korns_4` `1.00 vs 0.40`, `nguyen_5` `1.00 vs 0.20`, `nguyen_9` `0.80 vs 0.40`, `vlad_6` `1.00 vs 0.40`, `feynman_II_11_28` `1.00 vs 0.80`); PySR higher on **1** (`nguyen_1` `1.00 vs 0.60`); ties on **8** (`korns_1` and `nguyen_7` at `1.00`; 6 tasks at `0.00` for both).
+- **Caveats:** PySR `max_evals` includes constant-optimization evals (`should_optimize_constants=True`), whereas SPEAR uses Keijzer affine scaling on train (`pdiv` protected vs PySR unprotected `/`). Wall-clock includes Julia JIT per run (`2–10 s/run` SPEAR vs `1–4 s/run` PySR).
 
 ## Limits
 

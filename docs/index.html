@@ -461,6 +461,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
   </div>
 </section>
 
+<!-- PYSR HEAD-TO-HEAD -->
+<section id="pysr" style="border-top:1px solid var(--line);background:var(--bg-2)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">External baseline · #62</div>
+      <h2>Standard SR head-to-head: SPEAR vs PySR.</h2>
+      <p>14 canonical tasks (Nguyen, Vladislavleva, Korns, Feynman) × 5 seeds, budgets 500–16,000 evals, success = held-out test <span class="mono">NMSE ≤ 1e-3</span>. Caveat: PySR <span class="mono">max_evals</span> includes constant-optimization evals (<span class="mono">should_optimize_constants=True</span>) and unprotected <span class="mono">/</span>; SPEAR uses Keijzer affine scaling and protected <span class="mono">pdiv</span>.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket"><div class="top"><h3>Success rate @ 16k evals</h3><div class="mult">5 / 1 / 8<small>&nbsp;W / L / T</small></div></div><p>SPEAR ahead on <span class="mono">korns_4</span> (1.00 vs 0.40), <span class="mono">nguyen_5</span> (1.00 vs 0.20), <span class="mono">nguyen_9</span> (0.80 vs 0.40), <span class="mono">vlad_6</span> (1.00 vs 0.40), <span class="mono">II_11_28</span> (1.00 vs 0.80); PySR ahead on <span class="mono">nguyen_1</span> (1.00 vs 0.60).</p><div class="f"><span class="amber">0 non-finite</span> (SPEAR) vs 8 (PySR)</div></div>
+      <div class="card bracket"><div class="top"><h3>Full reproducible report</h3><div class="mult">14 × 5<small>&nbsp;seeds</small></div></div><p>Deterministic datasets, mirror runners, cumulative success-rate-vs-budget curves, mean±std <span class="mono">log10 NMSE</span>, and honest wall-clock reporting.</p><div class="f"><a href="https://github.com/bahira/superspear/blob/main/REPORTS/standard-sr-head-to-head.md" target="_blank" rel="noopener">REPORTS/standard-sr-head-to-head.md ↗</a></div></div>
+    </div>
+  </div>
+</section>
+
 <!-- CTA -->
 <section class="cta-band" id="cta">
   <div class="wrap">
