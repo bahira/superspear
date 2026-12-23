@@ -1,0 +1,4407 @@
+{
+  "engine": "pysr",
+  "createdAt": "2026-12-23T00:53:52",
+  "protocol": {
+    "metric": "NMSE = MSE / variance(y_test) via model.predict of the selected equation",
+    "successCriterion": "test NMSE <= 1e-3",
+    "budgetUnit": "PySR max_evals (candidate evals incl. constant optimization)",
+    "budgets": [
+      500,
+      1000,
+      2000,
+      4000,
+      8000,
+      16000
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "pysr": {
+      "binary_operators": [
+        "+",
+        "-",
+        "*",
+        "/"
+      ],
+      "unary_operators": [
+        "exp",
+        "sin",
+        "cos",
+        "sqrt",
+        "log",
+        "atan"
+      ],
+      "model_selection": "accuracy",
+      "maxdepth": 5,
+      "ncycles_per_iteration": 10,
+      "populations": 31,
+      "population_size": 27,
+      "deterministic": true,
+      "parallelism": "serial",
+      "warm_start": "tiered refits carrying search state"
+    },
+    "tasks": [
+      "nguyen_1",
+      "nguyen_5",
+      "nguyen_7",
+      "nguyen_9",
+      "vlad_1",
+      "vlad_2",
+      "vlad_6",
+      "vlad_7",
+      "korns_1",
+      "korns_4",
+      "feynman_I_8_14",
+      "feynman_I_27_6",
+      "feynman_I_29_16",
+      "feynman_II_11_28"
+    ]
+  },
+  "wallMs": 82872,
+  "runs": [
+    {
+      "task": "nguyen_1",
+      "family": "Nguyen",
+      "seed": 1,
+      "wallMs": 14797,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.05864017,
+          "formula": "x1 + x1*(x1 + 0.39020506)*(x1 + 0.39020506)/x1",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9975062344139651
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.00065130414,
+          "formula": "x1*(x1 + 0.03467601)*(x1 + 0.89958286) + x1 + 0.020791396",
+          "testMse": 0.0007155059567838136,
+          "testNmse": 0.000734762539999493,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 1.7985821e-12,
+          "formula": "x1*(x1 + 2.7574606e-7)*(x1 + 0.9999972) + x1 - 3.3920514e-7",
+          "testMse": 2.0013492408783653e-12,
+          "testNmse": 2.0552120324249845e-12,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1*x1 + x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1*x1 + x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1*x1 + x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_1",
+      "family": "Nguyen",
+      "seed": 2,
+      "wallMs": 687,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.10087864,
+          "formula": "(x1 + 0.21361509)/exp(-0.3379932)",
+          "testMse": 0.12775357586218364,
+          "testNmse": 0.13119183845296462,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.02075701,
+          "formula": "x1*(x1 - 1*(-1.5170557))*1.0167097",
+          "testMse": 0.024486356795687874,
+          "testNmse": 0.02514536398188164,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_1",
+      "family": "Nguyen",
+      "seed": 3,
+      "wallMs": 929,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.13518003,
+          "formula": "x1 + atan(exp(x1)/1.8654166)",
+          "testMse": 0.14862732663929837,
+          "testNmse": 0.1526273694850889,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.04812612,
+          "formula": "x1*exp(atan(x1))",
+          "testMse": 0.0630956731598046,
+          "testNmse": 0.06479378212623797,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0061952984,
+          "formula": "x1*(exp(x1) + 0.26028922)",
+          "testMse": 0.008332909107277268,
+          "testNmse": 0.008557174686244992,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 8.444633700000001e-16,
+          "formula": "x1*(x1 + x1*x1) + x1",
+          "testMse": 1.5297289930239268e-32,
+          "testNmse": 1.5708989558625493e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_1",
+      "family": "Nguyen",
+      "seed": 4,
+      "wallMs": 864,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.020710306,
+          "formula": "-(-1.2708025)*0.81567895*x1*(x1 - 1*(-0.52307343)) + x1 - 1*0.010055352",
+          "testMse": 0.024563138911819448,
+          "testNmse": 0.02522421255349796,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0061952975,
+          "formula": "x1*(exp(x1) + 0.26028302)",
+          "testMse": 0.00833300339802482,
+          "testNmse": 0.00855727151466202,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0061952975,
+          "formula": "x1*(exp(x1) + 0.26028302)",
+          "testMse": 0.00833300339802482,
+          "testNmse": 0.00855727151466202,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0061952975,
+          "formula": "x1*(exp(x1) + 0.26028302)",
+          "testMse": 0.00833300339802482,
+          "testNmse": 0.00855727151466202,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 1.6153745e-15,
+          "formula": "x1*(x1*(x1 + 1.0) + 0.99999994)",
+          "testMse": 1.2059999994768492e-15,
+          "testNmse": 1.2384573663622684e-15,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 8.000545e-16,
+          "formula": "x1*(x1*x1 + x1 + 0.49999842 + 0.50000155)",
+          "testMse": 3.015000009304468e-16,
+          "testNmse": 3.0961434268036286e-16,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_1",
+      "family": "Nguyen",
+      "seed": 5,
+      "wallMs": 958,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.027547795,
+          "formula": "x1*exp(x1)",
+          "testMse": 0.03498730526709484,
+          "testNmse": 0.035928926995020934,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.016541751,
+          "formula": "(exp(x1) - 0.9442846)/0.695914",
+          "testMse": 0.01774309758926349,
+          "testNmse": 0.01822062182507472,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.016541751,
+          "formula": "(exp(x1) - 0.9442846)/0.695914",
+          "testMse": 0.01774309758926349,
+          "testNmse": 0.01822062182507472,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.016541744,
+          "formula": "(exp(x1) - 0.94425124)/0.69594353",
+          "testMse": 0.017745425025797918,
+          "testNmse": 0.018223011900466136,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 3.3712027e-08,
+          "formula": "x1*(x1 + 0.00031294534)*(x1 + 0.99959236) + x1",
+          "testMse": 3.4592790572151046e-08,
+          "testNmse": 3.55237946315854e-08,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 8.881784e-16,
+          "formula": "x1 + (x1 + 1.0)*(x1*x1 - 1.943718e-9)",
+          "testMse": 5.043683004540586e-18,
+          "testNmse": 5.179424853465246e-18,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_5",
+      "family": "Nguyen",
+      "seed": 1,
+      "wallMs": 862,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0073103854,
+          "formula": "sin(x1 - 1.5628037)",
+          "testMse": 0.0062536196360752985,
+          "testNmse": 0.23257259699331492,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0073103854,
+          "formula": "sin(x1 - 1.5628037)",
+          "testMse": 0.0062536196360752985,
+          "testNmse": 0.23257259699331492,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.003771405,
+          "formula": "sin((cos(x1) - 0.23921716)*(-1.4882615))",
+          "testMse": 0.003317641522752709,
+          "testNmse": 0.12338334432563862,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0026689696,
+          "formula": "sin(x1 - 1.5738037)/1.0910797",
+          "testMse": 0.002541015971495173,
+          "testNmse": 0.09450058012530645,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 4.3716653e-05,
+          "formula": "sin(sin(x1/0.66033095) - 1.5709345)",
+          "testMse": 4.985118878319474e-05,
+          "testNmse": 0.0018539695589461671,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 4.3716514e-05,
+          "formula": "sin(sin(x1/0.6603286) - 1.570934)",
+          "testMse": 4.985392623517478e-05,
+          "testNmse": 0.0018540713649966135,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_5",
+      "family": "Nguyen",
+      "seed": 2,
+      "wallMs": 799,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.011000609,
+          "formula": "atan(sin(-x1 - 2.1244354 + 0.5607461))",
+          "testMse": 0.014070898322164961,
+          "testNmse": 0.5232977947582003,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0026714357,
+          "formula": "cos(x1)*(-0.9166752)",
+          "testMse": 0.0025364109433123963,
+          "testNmse": 0.09432931877171892,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0026714357,
+          "formula": "cos(x1)*(-0.9166752)",
+          "testMse": 0.0025364109433123963,
+          "testNmse": 0.09432931877171892,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.001038131,
+          "formula": "sin(x1)*sin(x1)*0.70082915 - 0.9654671",
+          "testMse": 0.0007705666358445487,
+          "testNmse": 0.02865743266842506,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0010381307,
+          "formula": "sin(x1)*sin(x1)*0.7008294 - 0.9654671",
+          "testMse": 0.0007705662740814432,
+          "testNmse": 0.02865741921442724,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 7.3145848e-06,
+          "formula": "sin(x1*0.53568524)*sin(x1 + x1) - 1.00271",
+          "testMse": 5.769222268633053e-06,
+          "testNmse": 0.0002145578215066704,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_5",
+      "family": "Nguyen",
+      "seed": 3,
+      "wallMs": 698,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.007310386,
+          "formula": "sin(x1 - 1.5627713)",
+          "testMse": 0.006253734483528907,
+          "testNmse": 0.2325768681789799,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.00606924,
+          "formula": "sin(cos(x1) - 3.1252353)",
+          "testMse": 0.006851249616415359,
+          "testNmse": 0.25479850209424965,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0057943314,
+          "formula": "sin(cos(x1)*(-1.0370415))",
+          "testMse": 0.006246179596298416,
+          "testNmse": 0.23229590133970318,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0022086955,
+          "formula": "0.07154725 - cos(x1)",
+          "testMse": 0.0019552573158552796,
+          "testNmse": 0.07271617050633893,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.00065696094,
+          "formula": "cos(sin(x1))*(-1.1617997)*sin(cos(sin(x1)))",
+          "testMse": 0.0004542114331234289,
+          "testNmse": 0.016892158259223442,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.00035716605,
+          "formula": "cos(sin(x1))*(-0.99487746)*cos(sin(sin(x1)))",
+          "testMse": 0.00020699854619874114,
+          "testNmse": 0.0076982919117056185,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_5",
+      "family": "Nguyen",
+      "seed": 4,
+      "wallMs": 639,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0022086955,
+          "formula": "0.07155457 - cos(x1)",
+          "testMse": 0.0019553427761218544,
+          "testNmse": 0.07271934878024967,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0022086955,
+          "formula": "0.07155457 - cos(x1)",
+          "testMse": 0.0019553427761218544,
+          "testNmse": 0.07271934878024967,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0022086955,
+          "formula": "0.07155457 - cos(x1)",
+          "testMse": 0.0019553427761218544,
+          "testNmse": 0.07271934878024967,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0022086955,
+          "formula": "0.07155457 - cos(x1)",
+          "testMse": 0.0019553427761218544,
+          "testNmse": 0.07271934878024967,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0020147925,
+          "formula": "-0.3086857*x1 + (-x1 - 0.49021178)*(-0.29890272) - 1.0916574*cos(x1)",
+          "testMse": 0.0016230049525961384,
+          "testNmse": 0.06035967946959909,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.0002016518,
+          "formula": "atan(atan(x1*1.5306729))/((x1*(-1.5072947)))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9975062344139651
+        }
+      ]
+    },
+    {
+      "task": "nguyen_5",
+      "family": "Nguyen",
+      "seed": 5,
+      "wallMs": 773,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.02273266,
+          "formula": "-1.7205229 + (x1 - 1*(-0.0002628503))/x1",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9975062344139651
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.021608204,
+          "formula": "sin(cos(x1/(-9.219465))*(-13.4208765))",
+          "testMse": 0.02354832363886488,
+          "testNmse": 0.8757639738650599,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0026714357,
+          "formula": "cos(x1)*(-0.9166777)",
+          "testMse": 0.002536370767574798,
+          "testNmse": 0.0943278246329364,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0026714357,
+          "formula": "cos(x1)*(-0.9166777)",
+          "testMse": 0.002536370767574798,
+          "testNmse": 0.0943278246329364,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.001991839,
+          "formula": "cos(x1/(-0.92363906))*(-0.9477114)",
+          "testMse": 0.0015277418849230142,
+          "testNmse": 0.05681683862931527,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.0015615784,
+          "formula": "-x1*(x1*(-1.2848327) + x1 + 1.7355039) + x1 + atan(x1 - 1*0.5711972) - 0.43421477",
+          "testMse": 0.001347838694003177,
+          "testNmse": 0.050126225071969246,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_7",
+      "family": "Nguyen",
+      "seed": 1,
+      "wallMs": 731,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0010711416,
+          "formula": "x1/0.7260668",
+          "testMse": 0.001315380717795784,
+          "testNmse": 0.001963669734307549,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0010711383,
+          "formula": "1.37733372862208*sqrt(x1**2)",
+          "testMse": 0.0013154577046386865,
+          "testNmse": 0.0019637846643284183,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0006944798,
+          "formula": "x1 + (x1 + x1)*0.2029946 - 0.036829963",
+          "testMse": 0.0007565339943849474,
+          "testNmse": 0.0011293938611461071,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.00069447944,
+          "formula": "1.40598577517698*sqrt(x1**2) - 0.03683846",
+          "testMse": 0.0007564393408795871,
+          "testNmse": 0.001129252557399437,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0006708412,
+          "formula": "(0.6167792 - x1/7.664745)*(2.223542 - (-0.39138275)*x1/0.48431516)*(x1 - 0.05023656)",
+          "testMse": 0.000433559728326175,
+          "testNmse": 0.0006472408368243164,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.3587536e-05,
+          "formula": "1.03709816011328*x1**(3/2) - 0.30330858*x1**2 + sin(0.7060666*x1)",
+          "testMse": 1.6304245134806495e-05,
+          "testNmse": 2.433983734047803e-05,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_7",
+      "family": "Nguyen",
+      "seed": 2,
+      "wallMs": 694,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0006944832,
+          "formula": "((x1 + 0.059699174)/0.6488535 - 0.13226376)/1.0962203",
+          "testMse": 0.0007571552959891666,
+          "testNmse": 0.0011303213729604255,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0006944832,
+          "formula": "((x1 + 0.059699174)/0.6488535 - 0.13226376)/1.0962203",
+          "testMse": 0.0007571552959891666,
+          "testNmse": 0.0011303213729604255,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0006944795,
+          "formula": "x1*0.40599066 + x1 - 0.036831405",
+          "testMse": 0.0007565270048473,
+          "testNmse": 0.0011293834267955428,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0006628792,
+          "formula": "0.8247075/(0.008131104 + 0.57178694/(x1 - 0.03314824))",
+          "testMse": 0.000658312028045267,
+          "testNmse": 0.0009827629276559073,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.00066199934,
+          "formula": "2.4870515/(0.02118251 + 1.7305781/(x1 - 0.032065064))",
+          "testMse": 0.0006686381030634413,
+          "testNmse": 0.0009981782372412238,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 6.747731e-05,
+          "formula": "sqrt(x1)/(0.30532736 + 0.4343241/(x1 + 0.041081518))",
+          "testMse": 7.064689895344505e-05,
+          "testNmse": 0.00010546541805024501,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_7",
+      "family": "Nguyen",
+      "seed": 3,
+      "wallMs": 703,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.001071139,
+          "formula": "-(-0.3773348)*x1 + x1",
+          "testMse": 0.001315459427780772,
+          "testNmse": 0.001963787236725836,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.00069447974,
+          "formula": "-(-1.4059894)*x1 - 0.036830116",
+          "testMse": 0.0007565334536874537,
+          "testNmse": 0.0011293930539643616,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0006944793,
+          "formula": "x1*1.4059908 - 0.03683154",
+          "testMse": 0.0007565263653383718,
+          "testNmse": 0.0011293824721028748,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0006944793,
+          "formula": "x1*1.4059908 - 0.03683154",
+          "testMse": 0.0007565263653383718,
+          "testNmse": 0.0011293824721028748,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0006821915,
+          "formula": "(x1 - 2.8025331)*1.4125258 + cos(x1*(-0.08490064)) + 2.9201436",
+          "testMse": 0.0007348507896753999,
+          "testNmse": 0.0010970240291614303,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 6.250425e-06,
+          "formula": "(x1*(-0.97295374) - 0.85153025)*(x1*(-0.90726423) + x1 - 1*1.0607358)*atan(x1)",
+          "testMse": 6.806992469190096e-06,
+          "testNmse": 1.0161837491283047e-05,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_7",
+      "family": "Nguyen",
+      "seed": 4,
+      "wallMs": 852,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0006944785,
+          "formula": "x1 - (-1.0428584)*x1 - (-0.36313087*x1 + x1 - 1*(-0.036829915))",
+          "testMse": 0.0007565347556934137,
+          "testNmse": 0.0011293949976675518,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0006944785,
+          "formula": "x1 - (-1.0428584)*x1 - (-0.36313087*x1 + x1 - 1*(-0.036829915))",
+          "testMse": 0.0007565347556934137,
+          "testNmse": 0.0011293949976675518,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.00069447845,
+          "formula": "x1 - (-1.0428584)*x1 - (-0.36313087*x1 + x1 - 1*(-0.036829937))",
+          "testMse": 0.0007565345497612348,
+          "testNmse": 0.0011293946902411305,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0006609465,
+          "formula": "-0.019358285*x1*x1 + x1 - (-1.4433292*x1 + x1 - 1*(-0.048720837))",
+          "testMse": 0.0006495452172062062,
+          "testNmse": 0.0009696753699031138,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.00034850824,
+          "formula": "-0.07229777*x1**2 + 1.5994987*x1 - 0.027210861*log(x1) + cos(1.4015919e-5*x1) - 1.1466491",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9975062344139651
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.0399434e-05,
+          "formula": "0.14688464*x1*log(x1) + 0.2944186*x1*cos(x1) + 0.9363253*x1 - 0.6076905*cos(x1) + 0.6167545",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9975062344139651
+        }
+      ]
+    },
+    {
+      "task": "nguyen_7",
+      "family": "Nguyen",
+      "seed": 5,
+      "wallMs": 817,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.001071139,
+          "formula": "x1/0.7260452",
+          "testMse": 0.0013154433330024393,
+          "testNmse": 0.0019637632095915888,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.001071139,
+          "formula": "x1/0.7260452",
+          "testMse": 0.0013154433330024393,
+          "testNmse": 0.0019637632095915888,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0006944792,
+          "formula": "x1*1.4059908 - 1*0.03683179",
+          "testMse": 0.0007565240253044718,
+          "testNmse": 0.00112937897877681,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0006944792,
+          "formula": "x1*1.4059908 - 1*0.03683179",
+          "testMse": 0.0007565240253044718,
+          "testNmse": 0.00112937897877681,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.00014954535,
+          "formula": "x1*atan(exp(x1/0.6167768))/(0.8930312*atan(x1 + 1.0429723))",
+          "testMse": 0.00017578404918992555,
+          "testNmse": 0.0002624197029029861,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 6.171458e-05,
+          "formula": "x1*atan(exp(x1/0.48092097))/(0.88316876*atan(x1 + 1.4454286))",
+          "testMse": 6.217503878920832e-05,
+          "testNmse": 9.281817822626864e-05,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_9",
+      "family": "Nguyen",
+      "seed": 1,
+      "wallMs": 863,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.05640612,
+          "formula": "sqrt(x1 + x2)",
+          "testMse": 0.06610781653949854,
+          "testNmse": 0.46226709544927524,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008764392,
+          "formula": "exp(x1 - (1.3271827 - x2))",
+          "testMse": 0.010533469075577073,
+          "testNmse": 0.07365658721555941,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0074072294,
+          "formula": "exp(-(-0.8560602)*x1 - (1.8922694 - x2) + 0.6582723)",
+          "testMse": 0.011069679764757097,
+          "testNmse": 0.0774061068761884,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0045276005,
+          "formula": "(x1 - (0.048105717 - x2))*0.8405946",
+          "testMse": 0.004759812341892655,
+          "testNmse": 0.0332835773641938,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0010843573,
+          "formula": "0.863134457214842*x1 + 0.9171901*x2*sqrt(sin(x2))",
+          "testMse": 0.0011689360120627592,
+          "testNmse": 0.008173929851993408,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.00077152613,
+          "formula": "0.873223757552942*x1 + 0.85431087*x2**(3/2)",
+          "testMse": 0.0008732304011076664,
+          "testNmse": 0.006106171740475828,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_9",
+      "family": "Nguyen",
+      "seed": 2,
+      "wallMs": 721,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.021579428,
+          "formula": "x2 + sin(sin(sin(x1)))",
+          "testMse": 0.02456833203006309,
+          "testNmse": 0.17179710482171082,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.021579428,
+          "formula": "x2 + sin(sin(sin(x1)))",
+          "testMse": 0.02456833203006309,
+          "testNmse": 0.17179710482171082,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.00931369,
+          "formula": "x1 + x2*x2",
+          "testMse": 0.008855870440110856,
+          "testNmse": 0.06192577096505921,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0020000949,
+          "formula": "x1 + x2*(x2 - 0.13363515)",
+          "testMse": 0.003116289898368186,
+          "testNmse": 0.02179104310661757,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0020000949,
+          "formula": "x1 + x2*(x2 - 0.13363515)",
+          "testMse": 0.003116289898368186,
+          "testNmse": 0.02179104310661757,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.0002647989,
+          "formula": "x1/1.1569154 + sin(x2*x2) + 0.028995262",
+          "testMse": 0.0004006449912849213,
+          "testNmse": 0.0028015597265555314,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_9",
+      "family": "Nguyen",
+      "seed": 3,
+      "wallMs": 770,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0099098515,
+          "formula": "x1 + x2 - 0.20064299",
+          "testMse": 0.007590753545800663,
+          "testNmse": 0.05307928438072077,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.009909849,
+          "formula": "x1 + x2 - 0.20064324",
+          "testMse": 0.007590740614511462,
+          "testNmse": 0.05307919395707933,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0018299023,
+          "formula": "x1 + x2*0.90146136*x2*0.90146136",
+          "testMse": 0.0031065984771600024,
+          "testNmse": 0.021723274643413133,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0016655885,
+          "formula": "x1 + x2*0.6243868*x2*1.3398505",
+          "testMse": 0.0029997064639552097,
+          "testNmse": 0.02097581900113849,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.00066461804,
+          "formula": "x1*x2*(-0.14577422) + x1 + x2*0.8657583*x2*1.059628",
+          "testMse": 0.0016889296468847468,
+          "testNmse": 0.011810049751334657,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.5543122e-15,
+          "formula": "sin(x1) + sin(x2*x2)*0.99999994",
+          "testMse": 6.318261423513266e-16,
+          "testNmse": 4.418122560123562e-15,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_9",
+      "family": "Nguyen",
+      "seed": 4,
+      "wallMs": 926,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0016655887,
+          "formula": "x1 + x2*0.836585*x2",
+          "testMse": 0.002999706487260981,
+          "testNmse": 0.02097581916410698,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0014389629,
+          "formula": "x2*x2*0.8365853 + sin(x1)",
+          "testMse": 0.0014029758663372223,
+          "testNmse": 0.00981048252183066,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.00042313556,
+          "formula": "x2*x2*0.8961419 + sin(x1)",
+          "testMse": 0.00048749812611621773,
+          "testNmse": 0.003408891029732652,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.00042313556,
+          "formula": "x2*x2*0.8961419 + sin(x1)",
+          "testMse": 0.00048749812611621773,
+          "testNmse": 0.003408891029732652,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 2.0872192e-15,
+          "formula": "sin(x1) + sin(x2*x2)",
+          "testMse": 4.861107245528846e-33,
+          "testNmse": 3.399189452453654e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.0872192e-15,
+          "formula": "sin(x1) + sin(x2*x2)",
+          "testMse": 4.861107245528846e-33,
+          "testNmse": 3.399189452453654e-32,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "nguyen_9",
+      "family": "Nguyen",
+      "seed": 5,
+      "wallMs": 739,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.013078417,
+          "formula": "atan(x1) + atan(x2)",
+          "testMse": 0.017821666440532725,
+          "testNmse": 0.12462021002627684,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008340794,
+          "formula": "atan(x1) + atan(x2) - 0.068829946",
+          "testMse": 0.008853329778918343,
+          "testNmse": 0.06190800507697725,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0078730155,
+          "formula": "atan(x1) + atan(x2 - 0.068829946)",
+          "testMse": 0.009115495327615018,
+          "testNmse": 0.06374123014878805,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.004811677,
+          "formula": "(-(-0.99666494)*x1 + x2)*0.8085626",
+          "testMse": 0.005755857880748204,
+          "testNmse": 0.04024854916759403,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0016655887,
+          "formula": "x1 + x2*x2*0.836585",
+          "testMse": 0.002999706487260981,
+          "testNmse": 0.02097581916410698,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.0004905561,
+          "formula": "(-1.0285324*x1 - x2*x2 - 0.05489015)*(-0.8532807)",
+          "testMse": 0.0008509709597297372,
+          "testNmse": 0.005950519839524739,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_1",
+      "family": "Vladislavleva",
+      "seed": 1,
+      "wallMs": 892,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.029460872,
+          "formula": "exp(x2 - (x1 + x2))",
+          "testMse": 0.10897331042549052,
+          "testNmse": 8.580027977898643,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.016556209,
+          "formula": "(x1 - 4.3674555)*(-0.07674387)",
+          "testMse": 0.05932088882725109,
+          "testNmse": 4.670638010576326,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0135135865,
+          "formula": "(x1 - 3.4181554)*(-0.11653145)",
+          "testMse": 0.17136410620356257,
+          "testNmse": 13.492375517393054,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.011850293,
+          "formula": "sin(x1)*0.39326838/x1",
+          "testMse": 0.019757959547888285,
+          "testNmse": 1.5556455525225277,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.009902702,
+          "formula": "sin(x1)/(x1 + 0.76878923 + x2/(x2*((x2*x2))))",
+          "testMse": 0.04236391787318853,
+          "testNmse": 3.335528664643867,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.007430596,
+          "formula": "sin(x1)*0.71821505/(x1 + x1/(x2*((x2*x2))) + 0.30779842)",
+          "testMse": 0.62060159080241,
+          "testNmse": 48.86314815455525,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_1",
+      "family": "Vladislavleva",
+      "seed": 2,
+      "wallMs": 1341,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.02205122,
+          "formula": "atan(0.22459884/sqrt(x1))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.955
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.020139566,
+          "formula": "atan(x1)*0.32290792/x1",
+          "testMse": 0.0187139561919075,
+          "testNmse": 1.4734458105090016,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.016024314,
+          "formula": "cos(atan(exp(x1) + 0.7380443))",
+          "testMse": 0.025909691678116766,
+          "testNmse": 2.0400029936593427,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.013698093,
+          "formula": "x1*x1/(-32.59666) + 0.33564955",
+          "testMse": 1.6515752025227852,
+          "testNmse": 130.03699153416198,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.012220663,
+          "formula": "x1*9.949361/(-76.82325) + x2*0.025322512 + 0.38503596",
+          "testMse": 0.19214756445808812,
+          "testNmse": 15.128763845920927,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.009952011,
+          "formula": "exp(-0.777881408867692*x1)*sin(log(exp(x1)))",
+          "testMse": 0.017895938770815946,
+          "testNmse": 1.4090391009030478,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_1",
+      "family": "Vladislavleva",
+      "seed": 3,
+      "wallMs": 1908,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.022887444,
+          "formula": "atan(exp(x1*(-1.0865463)))",
+          "testMse": 0.060436137993251496,
+          "testNmse": 4.758447300844279,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.019787578,
+          "formula": "atan(atan(exp(x1*(-1.0865463))))",
+          "testMse": 0.04295190667072968,
+          "testNmse": 3.381824040216985,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.017036557,
+          "formula": "1.5085765*exp(-sqrt(exp(x1)))",
+          "testMse": 0.03121306788903918,
+          "testNmse": 2.457565019529418,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.011919537,
+          "formula": "sqrt(exp(x1))*exp(-sqrt(exp(x1)))",
+          "testMse": 0.016979422515206437,
+          "testNmse": 1.3368770725621244,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.011919537,
+          "formula": "sqrt(exp(x1))*exp(-sqrt(exp(x1)))",
+          "testMse": 0.016979422515206437,
+          "testNmse": 1.3368770725621244,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.010062281,
+          "formula": "0.563152288462011*sqrt(x1)*exp(-0.377148539801541*x1**2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.955
+        }
+      ]
+    },
+    {
+      "task": "vlad_1",
+      "family": "Vladislavleva",
+      "seed": 4,
+      "wallMs": 1114,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.014523411,
+          "formula": "0.6209503 - 0.327790913452316*sqrt(x1)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.955
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.013008353,
+          "formula": "atan(0.4607343 + x1*(-0.13797045))",
+          "testMse": 0.18406234042395808,
+          "testNmse": 14.492172664561467,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0129725365,
+          "formula": "atan(atan(0.4607343 + x1*(-0.13797045)))",
+          "testMse": 0.1497648737345071,
+          "testNmse": 11.791757098423895,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.012771909,
+          "formula": "atan(0.40445626 + x1*(-0.124433585))*atan(x1*x1 + 1.2388556)",
+          "testMse": 0.36337551809540325,
+          "testNmse": 28.61041937304201,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.011015625,
+          "formula": "(atan(x1*(-1.1347065)) + 1.3124328)*atan(x1*0.44141248 + x1*0.5622202)",
+          "testMse": 0.0441844269353752,
+          "testNmse": 3.478866685913393,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.008467468,
+          "formula": "x2*(x1*0.09151913 - 0.29104492)*atan(x1*x2 + x1*(-4.145158))",
+          "testMse": 8.259783544752334,
+          "testNmse": 650.3351474654704,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_1",
+      "family": "Vladislavleva",
+      "seed": 5,
+      "wallMs": 931,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.023458768,
+          "formula": "exp(-x1 - 0.7376662)",
+          "testMse": 0.027643275941851616,
+          "testNmse": 2.176496979451028,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.023458768,
+          "formula": "exp(-x1 - 0.7376662)",
+          "testMse": 0.027643275941851616,
+          "testNmse": 2.176496979451028,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.013058833,
+          "formula": "sin((x1 - 3.3491442)*(-0.13484435))",
+          "testMse": 0.19553588823184687,
+          "testNmse": 15.395543965415479,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.012953713,
+          "formula": "atan(sin((x1 - 3.3268077)*(-0.14170225)))",
+          "testMse": 0.16770689036986283,
+          "testNmse": 13.204424146072524,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.012953708,
+          "formula": "atan(sin(0.47130927 + x1*(-0.1416455)))",
+          "testMse": 0.16760099153603597,
+          "testNmse": 13.196086187415366,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.010880045,
+          "formula": "x1*(-0.041323535) + (x1 + 0.104205616)/exp(x1)",
+          "testMse": 0.07062740895827116,
+          "testNmse": 5.560858365248916,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_2",
+      "family": "Vladislavleva",
+      "seed": 1,
+      "wallMs": 829,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.100760825,
+          "formula": "0.0122733250000000",
+          "testMse": 0.09176828369301628,
+          "testNmse": 1.0000951698185543,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.08930697,
+          "formula": "sin(x1)*0.15608533",
+          "testMse": 0.08164747700981788,
+          "testNmse": 0.8897981317656964,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.08930697,
+          "formula": "sin(x1)*0.15608533",
+          "testMse": 0.08164747700981788,
+          "testNmse": 0.8897981317656964,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.08816518,
+          "formula": "sin(sin(sin(x1)))*0.20314936",
+          "testMse": 0.08072024864943836,
+          "testNmse": 0.8796931524938121,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.08807456,
+          "formula": "sin(atan(sin(x1)))*0.2137841",
+          "testMse": 0.08064652562272506,
+          "testNmse": 0.8788897154025507,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.028925827,
+          "formula": "-sin(1.98786892686998*x1)*sin(sqrt(x1) - 0.341846157264615*x1)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9547511312217195
+        }
+      ]
+    },
+    {
+      "task": "vlad_2",
+      "family": "Vladislavleva",
+      "seed": 2,
+      "wallMs": 975,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.100712344,
+          "formula": "atan(atan(0.017524011/sqrt(x1)))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9547511312217195
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.09645318,
+          "formula": "cos(atan(x1 - 2.1230128))*0.13196063",
+          "testMse": 0.08803811750173572,
+          "testNmse": 0.95944363924183,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.08927028,
+          "formula": "cos(x1 - 1*1.6242672)*0.15661626",
+          "testMse": 0.08159588350414966,
+          "testNmse": 0.889235863259233,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.08904886,
+          "formula": "(sin(x1) - 0.08347053)*0.16223222",
+          "testMse": 0.08161794727449243,
+          "testNmse": 0.8894763152897145,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.047992162,
+          "formula": "cos(x1 + x1 - 1*1.6147146)*(-0.32844272)",
+          "testMse": 0.04941031496217275,
+          "testNmse": 0.5384759891356993,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.03776561,
+          "formula": "(-x1 + x1 + cos(x1 - 1*3.2180972) + 0.44489494/x1)*cos(sin(x1) - 1.6224132)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.995475113122172
+        }
+      ]
+    },
+    {
+      "task": "vlad_2",
+      "family": "Vladislavleva",
+      "seed": 3,
+      "wallMs": 1573,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.09397889,
+          "formula": "-0.027924819/atan(x1 - 2.7906456)",
+          "testMse": 0.13663209519429162,
+          "testNmse": 1.4890231455467318,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.09397889,
+          "formula": "-0.027924819/atan(x1 - 2.7906456)",
+          "testMse": 0.13663209519429162,
+          "testNmse": 1.4890231455467318,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.09397889,
+          "formula": "-0.027924819/atan(x1 - 2.7906456)",
+          "testMse": 0.13663209519429162,
+          "testNmse": 1.4890231455467318,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.09379608,
+          "formula": "cos(x1/sin(x1))*(-0.1412194)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.995475113122172
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.06851502,
+          "formula": "cos(x1/(-0.6136262))*(-0.2099685)",
+          "testMse": 0.06449658733242011,
+          "testNmse": 0.702886911089116,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.026149943,
+          "formula": "sin(x1*(-0.36589292))*sin(x1*(-0.36589295))*sin(x1*(-0.61418))*sin(x1)*(-1.0580059)",
+          "testMse": 0.023866879860445972,
+          "testNmse": 0.260102404736248,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_2",
+      "family": "Vladislavleva",
+      "seed": 4,
+      "wallMs": 1203,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0978687,
+          "formula": "-0.2008068*(-0.10963617)*sin(x1)",
+          "testMse": 0.0890439620835444,
+          "testNmse": 0.970405381876356,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0978687,
+          "formula": "-0.2008068*(-0.10963617)*sin(x1)",
+          "testMse": 0.0890439620835444,
+          "testNmse": 0.970405381876356,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.08930697,
+          "formula": "sin(x1)*0.15608121",
+          "testMse": 0.08164744907979853,
+          "testNmse": 0.8897978273830022,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.087208636,
+          "formula": "sin(x1)*1.2042248/(x1 + 4.0383005)",
+          "testMse": 0.07964955811254959,
+          "testNmse": 0.8680247155216779,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.0800941,
+          "formula": "sin(x1*(x1 - 1*4.379065))/4.7819495",
+          "testMse": 0.07550308696404238,
+          "testNmse": 0.822836273496477,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.04076462,
+          "formula": "(x1*(-0.15867539) + cos(x1))*sin(x1 + 3.0632093)/(x1 + cos(x1))",
+          "testMse": 0.06297155715807572,
+          "testNmse": 0.6862670588938695,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_2",
+      "family": "Vladislavleva",
+      "seed": 5,
+      "wallMs": 972,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.10076081,
+          "formula": "sin(x1 - (x1 + 0.5092347) + 0.5215081)",
+          "testMse": 0.09176828231519005,
+          "testNmse": 1.0000951548029378,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.09583511,
+          "formula": "(x1 - 0.5759939)/(exp(x1) + 1.3456855)",
+          "testMse": 0.09442347464310774,
+          "testNmse": 1.0290315685095814,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.09558459,
+          "formula": "(x1 - 0.49160522)/(exp(x1) + 1.9040581)",
+          "testMse": 0.09047599685083563,
+          "testNmse": 0.9860117656523794,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0674742,
+          "formula": "cos(x1*1.6343069)*(-0.25476894)",
+          "testMse": 0.06443562013283412,
+          "testNmse": 0.7022224876154539,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.06462131,
+          "formula": "sin(x1 - sin(x1))/(x1 + 2.7423272)",
+          "testMse": 0.058914346794682985,
+          "testNmse": 0.6420513851983655,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.04291183,
+          "formula": "sin(x1 - sin(x1))/(log(x1) + 1.167186)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.9547511312217195
+        }
+      ]
+    },
+    {
+      "task": "vlad_6",
+      "family": "Vladislavleva",
+      "seed": 1,
+      "wallMs": 1026,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 5.267619,
+          "formula": "x1*sin(x1 + x2 - 1*0.663581)",
+          "testMse": 6.634500970765317,
+          "testNmse": 0.7081809908531611,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 5.267619,
+          "formula": "x1*sin(x1 + x2 - 1*0.663581)",
+          "testMse": 6.634500970765317,
+          "testNmse": 0.7081809908531611,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 4.2197766,
+          "formula": "x1*sin(x1 + x2 - 1*0.28864256)",
+          "testMse": 5.378474109533332,
+          "testNmse": 0.5741099656102714,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 4.2197766,
+          "formula": "x1*sin(x1 + x2 - 1*0.28864256)",
+          "testMse": 5.378474109533332,
+          "testNmse": 0.5741099656102714,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 3.920281,
+          "formula": "(3.6637495 - 1.1062183/x1)*sin(x1 + x2 - 1*0.16442655)",
+          "testMse": 798.7319234446984,
+          "testNmse": 85.25837398526569,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 3.400685,
+          "formula": "(x2*0.10404699 - (-0.40291104)*x2 - 4.8363533)*sin(-x1 + x2*(-1.2713097) + 0.69975483)",
+          "testMse": 4.782110312845336,
+          "testNmse": 0.5104528034049367,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_6",
+      "family": "Vladislavleva",
+      "seed": 2,
+      "wallMs": 852,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 8.529163,
+          "formula": "-cos(x2) + atan(log(atan(x1)))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.99
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 2.2888262,
+          "formula": "x1*log(x1)*sin(x1)*cos(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.99
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 1.7466491,
+          "formula": "x1*sin(x1)*cos(x2)",
+          "testMse": 2.8359125862682513,
+          "testNmse": 0.30271144644730236,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 1.1552976,
+          "formula": "x1*cos(x2)*sin(x1)*1.5637078",
+          "testMse": 2.079771708290676,
+          "testNmse": 0.22199933282333403,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.41197693,
+          "formula": "(x2 - 1*(-4.519332))*sin(sin(x1))*cos(x2)*0.91498864",
+          "testMse": 0.6065348165178929,
+          "testNmse": 0.06474283887233086,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.5508485e-13,
+          "formula": "sin(x1)*2.369873*cos(x2)*2.5317812",
+          "testMse": 2.2128933555871245e-15,
+          "testNmse": 2.362090255344844e-16,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_6",
+      "family": "Vladislavleva",
+      "seed": 3,
+      "wallMs": 747,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 7.3498225,
+          "formula": "0.17988053 - x1*cos(x2)",
+          "testMse": 9.196116461505763,
+          "testNmse": 0.9816133717377347,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 4.888153,
+          "formula": "(2.2722528 - x1)*cos(x2)",
+          "testMse": 5.001264054240767,
+          "testNmse": 0.5338457480159149,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 2.8938322,
+          "formula": "(2.7191737 - x1)*(7.046866 - x1)*cos(x2)",
+          "testMse": 17.09523315174246,
+          "testNmse": 1.8247821811487723,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 2.8938322,
+          "formula": "(2.7191737 - x1)*(7.046866 - x1)*cos(x2)",
+          "testMse": 17.09523315174246,
+          "testNmse": 1.8247821811487723,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.2195705,
+          "formula": "cos(x2)*(12.567752 - x1)*(-x2 + x2 - sin(x1))*(-0.65861404)",
+          "testMse": 0.3267829319895903,
+          "testNmse": 0.03488151732738292,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 4.4127666e-12,
+          "formula": "sin(x1)*cos(x2)/(0.09619816*1.7325338)",
+          "testMse": 3.5760137008055915e-12,
+          "testNmse": 3.817114410111923e-13,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_6",
+      "family": "Vladislavleva",
+      "seed": 4,
+      "wallMs": 695,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 8.413317,
+          "formula": "sin(sqrt(x1/x2) - cos(sqrt(x1)))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.983
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 6.0419865,
+          "formula": "sqrt(x1)*atan(sin(x1 - x2))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.99
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 4.569567,
+          "formula": "x1*sin(x1 + x2 - 1*0.06070178)",
+          "testMse": 5.336173927940218,
+          "testNmse": 0.5695947526883227,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 4.219777,
+          "formula": "x1*sin(x1 + x2 - 1*0.28879797)",
+          "testMse": 5.378690732332069,
+          "testNmse": 0.574133088396586,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 4.2197766,
+          "formula": "x1*sin(x1 + x2 - 1*0.28880227)",
+          "testMse": 5.378696729664065,
+          "testNmse": 0.5741337285647816,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 3.9403305,
+          "formula": "log(x1*(x1 + 5.170216))*sin(x1 + x2 - 0.2051903884)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.99
+        }
+      ]
+    },
+    {
+      "task": "vlad_6",
+      "family": "Vladislavleva",
+      "seed": 5,
+      "wallMs": 744,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 8.190576,
+          "formula": "sin(x1/(-0.8358137))",
+          "testMse": 9.716751086279954,
+          "testNmse": 1.0371870382530806,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 6.7005987,
+          "formula": "sin(x1 + x2)",
+          "testMse": 6.751699879768775,
+          "testNmse": 0.7206910560216954,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 6.7005987,
+          "formula": "sin(x1 + x2)",
+          "testMse": 6.751699879768775,
+          "testNmse": 0.7206910560216954,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 6.7005987,
+          "formula": "sin(x1 + x2)",
+          "testMse": 6.751699879768775,
+          "testNmse": 0.7206910560216954,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 6.4798703,
+          "formula": "sin(x1/(-0.76935834) - sin(-x2 - 4.7635674))",
+          "testMse": 8.154283907033506,
+          "testNmse": 0.8704059103204619,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 5.029848,
+          "formula": "-(sin(x1)*(-0.020793248) - sin(x1 + x2)) + sin(x1 + x2)",
+          "testMse": 5.123139598054588,
+          "testNmse": 0.5468550073044675,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_7",
+      "family": "Vladislavleva",
+      "seed": 1,
+      "wallMs": 1372,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 21.802803,
+          "formula": "sin(x1 - 1.0645851)",
+          "testMse": 26.920761453958054,
+          "testNmse": 0.9400372725431062,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 18.613304,
+          "formula": "x1*cos(-x1 + x2) - 0.3549401",
+          "testMse": 27.39334693067065,
+          "testNmse": 0.956539330381707,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 18.382397,
+          "formula": "x1*(cos(-x1 + x2) - 0.1501733)",
+          "testMse": 27.020389245490566,
+          "testNmse": 0.9435161428411062,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 17.474422,
+          "formula": "x2*(cos(-x1 + x2) - 0.1501733)",
+          "testMse": 25.51795905421647,
+          "testNmse": 0.8910532739283077,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 15.16705,
+          "formula": "cos(-x1 + x2 + 0.7239239)*x1*1.1008567",
+          "testMse": 22.38935363266044,
+          "testNmse": 0.7818065235207073,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.6275692,
+          "formula": "(x1 + cos(-x1 + x1) - 0.15877184)*(x1 - 3.8017275)*(x2 - 3.3605714)*0.4250805",
+          "testMse": 2.6980648697974337,
+          "testNmse": 0.09421284556480668,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_7",
+      "family": "Vladislavleva",
+      "seed": 2,
+      "wallMs": 1682,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 19.209297,
+          "formula": "3.13194246972256*sin(x1)/sqrt(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.964
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 19.209297,
+          "formula": "3.13194246972256*sin(x1)/sqrt(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.964
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 19.19635,
+          "formula": "3.69276218611521*sin(sin(x1))/sqrt(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.964
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 15.097359,
+          "formula": "-(x1 - 2.8834445) + (x2 - 1*2.358271)*cos(x1 - 4.933643)",
+          "testMse": 19.731721117363765,
+          "testNmse": 0.6890055221309769,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 6.916907,
+          "formula": "(x1 - 2.8901703)*(x2 - 1*2.313458) - (x1 - 2.8166265)",
+          "testMse": 8.920379096972013,
+          "testNmse": 0.31148780285095623,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 4.703891,
+          "formula": "(x1 - 3.3269646)*(x2 - 3.1657414) - 0.0168860912308268*(x1 - sqrt(x2) - 3.7362874)*exp(x1) - 0.48532033",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.964
+        }
+      ]
+    },
+    {
+      "task": "vlad_7",
+      "family": "Vladislavleva",
+      "seed": 3,
+      "wallMs": 1581,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 20.638979,
+          "formula": "log(x1)*log(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.923
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 20.638979,
+          "formula": "log(x1)*log(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.923
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 20.638979,
+          "formula": "log(x1)*log(x2)",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.923
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 20.075354,
+          "formula": "sin(x1)/x2",
+          "testMse": 171.82580447262944,
+          "testNmse": 5.999929120326855,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 16.436928,
+          "formula": "(x2 - 3.9586618)*log(x1)*atan(cos(x1))",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.955
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 12.764099,
+          "formula": "(x1*2.7594626 - cos(x1))*(x1*0.9537113/(-3.9884636) - cos(x1))/(exp(x2) + cos(x1))",
+          "testMse": 19.889287369471518,
+          "testNmse": 0.694507526601747,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_7",
+      "family": "Vladislavleva",
+      "seed": 4,
+      "wallMs": 1361,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 19.996284,
+          "formula": "sin(x1 - (x2 - 1.1608479))",
+          "testMse": 26.21198151385681,
+          "testNmse": 0.9152876174166877,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 19.996284,
+          "formula": "sin(x1 - (x2 - 1.1608479))",
+          "testMse": 26.21198151385681,
+          "testNmse": 0.9152876174166877,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 14.461806,
+          "formula": "x1*atan(-x1 + x2 + 2.0460305)",
+          "testMse": 19.215550741525412,
+          "testNmse": 0.6709815374416696,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 14.461767,
+          "formula": "x1*atan(-x1 + x2 + 2.041688)",
+          "testMse": 19.220395982052054,
+          "testNmse": 0.6711507268123814,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 12.521364,
+          "formula": "x1*(3.3439994 - x2)*0.15499467*x1/(-1.4500976)",
+          "testMse": 16.983105627144223,
+          "testNmse": 0.5930275159696458,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 6.06158,
+          "formula": "(x1 - 0.030147044*x2 - 1*2.8545926)*(3.2290363 - x2)*(-2.7366662)*0.47191027",
+          "testMse": 8.299453724657695,
+          "testNmse": 0.28980591266960154,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "vlad_7",
+      "family": "Vladislavleva",
+      "seed": 5,
+      "wallMs": 1316,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 22.06567,
+          "formula": "(x2 + atan(x1))*exp(x1/(-0.8896375))/(-1.0708802)",
+          "testMse": 27.208219011260596,
+          "testNmse": 0.9500749090564989,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 21.540142,
+          "formula": "sin(x1 - sin(x2) - sin(x2))",
+          "testMse": 27.032340332778652,
+          "testNmse": 0.9439334589529639,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 18.804808,
+          "formula": "cos(sqrt(x1) - x1)/x2",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.955
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 18.053404,
+          "formula": "1.63675470170064*cos(sqrt(x1) - x1)/x2",
+          "testMse": null,
+          "testNmse": null,
+          "success": false,
+          "finiteFrac": 0.955
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 10.346712,
+          "formula": "(x2 - 3.2510226)*exp(x1/1.6190653)*exp(x1/5.7500763)/18.690126",
+          "testMse": 15.428104977534991,
+          "testNmse": 0.5387289564002431,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 9.632619,
+          "formula": "x1*(x2 - 3.3238273)*exp(x1/1.512917)/(18.83726*2.63515)",
+          "testMse": 14.66700472624509,
+          "testNmse": 0.5121523454236899,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_1",
+      "family": "Korns",
+      "seed": 1,
+      "wallMs": 581,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 428652.75,
+          "formula": "x4/0.37907505",
+          "testMse": 400016.59054282797,
+          "testNmse": 0.7947134796036909,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 2.4459047,
+          "formula": "x4/(0.3073629*0.34954277*0.3829893)",
+          "testMse": 2.4715750648461503,
+          "testNmse": 4.9102813891297955e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 2.4431396,
+          "formula": "x4/(0.3140677*0.36167035*0.36221024)",
+          "testMse": 2.487311728621593,
+          "testNmse": 4.941545439476718e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 2.4429078,
+          "formula": "x4/(0.31417266*0.3618554*0.36191112)",
+          "testMse": 2.483353217515438,
+          "testNmse": 4.93368106032446e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 2.4429057,
+          "formula": "x4/(0.3141727*0.36185542*0.36191115)",
+          "testMse": 2.483301975061615,
+          "testNmse": 4.933579256874944e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.5574915e-09,
+          "formula": "x4 + x4 + x4*22.3 + x5 - (x5 - 1*1.5700064)",
+          "testMse": 4.095999991781813e-11,
+          "testNmse": 8.137528499776311e-17,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_1",
+      "family": "Korns",
+      "seed": 2,
+      "wallMs": 671,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 1.6221747e-09,
+          "formula": "(x4 + 0.064609155)*24.3",
+          "testMse": 6.0836221592732305e-12,
+          "testNmse": 1.2086340039620219e-17,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 1.5870774e-09,
+          "formula": "(x4 + x4 - 1*2.4856384 - 1*(-2.6148565))*12.15",
+          "testMse": 7.224996970594665e-15,
+          "testNmse": 1.4353910858636407e-20,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 1.5870774e-09,
+          "formula": "(x4 + x4 - 1*2.4856384 - 1*(-2.6148565))*12.15",
+          "testMse": 7.224996970594665e-15,
+          "testNmse": 1.4353910858636407e-20,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 1.5870774e-09,
+          "formula": "(x4 + x4 - 1*2.4856384 - 1*(-2.6148565))*12.15",
+          "testMse": 7.224996970594665e-15,
+          "testNmse": 1.4353910858636407e-20,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 1.5870774e-09,
+          "formula": "(x4 + x4 - 1*2.4856384 - 1*(-2.6148565))*12.15",
+          "testMse": 7.224996970594665e-15,
+          "testNmse": 1.4353910858636407e-20,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.3261888e-09,
+          "formula": "x4 + (x4 + x4 - 1*0.13999073 - 1*(-0.2610409))*11.65 - 1*(-0.15976696)",
+          "testMse": 2.0750402202898132e-12,
+          "testNmse": 4.122485098796343e-18,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_1",
+      "family": "Korns",
+      "seed": 3,
+      "wallMs": 719,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 412685.3,
+          "formula": "x4 + x4 - (-x4 + x5 + 0.32235447)",
+          "testMse": 389164.9805392002,
+          "testNmse": 0.7731545719254306,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 2.4429235,
+          "formula": "x4*24.304905",
+          "testMse": 2.483044242357547,
+          "testNmse": 4.9330672189772665e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 1.6216746e-09,
+          "formula": "(x4 - 1*(-0.06460907))*24.3",
+          "testMse": 1.608010017901404e-13,
+          "testNmse": 3.1946355895636236e-19,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 1.6216746e-09,
+          "formula": "(x4 - 1*(-0.06460907))*24.3",
+          "testMse": 1.608010017901404e-13,
+          "testNmse": 3.1946355895636236e-19,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 7.395647e-10,
+          "formula": "-(-10.333059)*x4 - (-13.966941)*x4 + 1.57",
+          "testMse": 4.629182519965268e-27,
+          "testNmse": 9.196802920523617e-33,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 6.981281e-10,
+          "formula": "-(-13.703042)*x4 - (-10.596958*x4 - (-1.9525928e-9)*x4*x4 + 1.526677) + 3.0966845",
+          "testMse": 3.610404255093343e-11,
+          "testNmse": 7.172794819453884e-17,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_1",
+      "family": "Korns",
+      "seed": 4,
+      "wallMs": 866,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 2.8187623,
+          "formula": "-(-24.303532)*x4 + cos(x4)",
+          "testMse": 2.9731840958801445,
+          "testNmse": 5.9068287021117584e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.48918465,
+          "formula": "-(-24.298723)*x4 + cos(x4) + 1.5332989",
+          "testMse": 0.5052165822280087,
+          "testNmse": 1.0037144396212684e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.48917902,
+          "formula": "-(x4*(-24.298727) - 1.5325127) + cos(x4)",
+          "testMse": 0.5052661999162034,
+          "testNmse": 1.0038130151468024e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 1.9600066e-09,
+          "formula": "0.35488912 - (x4*(-24.3) - 1.2151139)",
+          "testMse": 9.120400117743673e-12,
+          "testNmse": 1.8119510751077122e-17,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 1.448243e-09,
+          "formula": "188.65057 - (187.08058 + x4*(-24.3))",
+          "testMse": 1.0000000085886427e-10,
+          "testNmse": 1.9867013149398727e-16,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 7.154085e-10,
+          "formula": "-(-12.149947)*x4 - (187.08058 + x4*(-12.150053)) + 188.65057",
+          "testMse": 1.000000001909541e-10,
+          "testNmse": 1.9867013016704927e-16,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_1",
+      "family": "Korns",
+      "seed": 5,
+      "wallMs": 595,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 454123.03,
+          "formula": "x4 + x4 - 1*(-1.1239897)",
+          "testMse": 423916.1349698199,
+          "testNmse": 0.8421947355354601,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 322466.4,
+          "formula": "x4 + (x4 + sin(x2))/0.22217909",
+          "testMse": 301049.15362678777,
+          "testNmse": 0.5980947442350529,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 2.442915,
+          "formula": "x4*24.304903",
+          "testMse": 2.4830284850078868,
+          "testNmse": 4.933035913830246e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 1.0706028,
+          "formula": "x4/0.082395576 + x4/0.082395576 + 1.0",
+          "testMse": 0.9442451499443223,
+          "testNmse": 1.8759330649082635e-06,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.004149992,
+          "formula": "x4/0.08303979 + (x4 + 0.14598344)/0.081594594 - 0.18220717",
+          "testMse": 0.004311787244472132,
+          "testNmse": 8.566233314761437e-09,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 5.4560223e-09,
+          "formula": "(x2*1.0482711 - (x2 - x4))*24.300001 - (x2*1.1729877 - 1*1.5700173)",
+          "testMse": 1.1593469151057864e-09,
+          "testNmse": 2.303276020930136e-15,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_4",
+      "family": "Korns",
+      "seed": 1,
+      "wallMs": 731,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30647470000000",
+          "testMse": 0.008389449980141225,
+          "testNmse": 1.0033651282384812,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30647470000000",
+          "testMse": 0.008389449980141225,
+          "testNmse": 1.0033651282384812,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30647470000000",
+          "testMse": 0.008389449980141225,
+          "testNmse": 1.0033651282384812,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.008347403,
+          "formula": "-1*2.3079357 - 0.066952184/(x4 - 1*(-1.8318632))",
+          "testMse": 0.020210964774649173,
+          "testNmse": 2.4171998534995645,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.008092183,
+          "formula": "-(-1*0.23814999 + 0.0027868995/x4) - 1*2.5458581 - 0.06263849/(x4 - 1*(-1.8314581))",
+          "testMse": 0.01848175641785149,
+          "testNmse": 2.210389231971769,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.007865532,
+          "formula": "-(2.306545 - (-1)*0.025185857/(x1 + 0.2397396)) - 0.0647051/(x4 - sin(x2))",
+          "testMse": 0.020798691676048028,
+          "testNmse": 2.4874910739236884,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_4",
+      "family": "Korns",
+      "seed": 2,
+      "wallMs": 680,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0084605515,
+          "formula": "-2.30648060000000",
+          "testMse": 0.00838951260712864,
+          "testNmse": 1.0033726183284644,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30647470000000",
+          "testMse": 0.008389449980141225,
+          "testNmse": 1.0033651282384812,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30647470000000",
+          "testMse": 0.008389449980141225,
+          "testNmse": 1.0033651282384812,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.008447648,
+          "formula": "-(x3*x5 + x5 - 1*(-12.373411)) + (x3*x5 + x5 - 1*(-24.568817))*1.0000046 - 14.50177",
+          "testMse": 0.00837268255770773,
+          "testNmse": 1.0013597706763007,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.008381971,
+          "formula": "-x1 + x1/1.0003173 - (x1 - (x1 - 1*2.3058033))",
+          "testMse": 0.00832779165561952,
+          "testNmse": 0.9959908888262272,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.364242e-14,
+          "formula": "sin(x3)*0.13000003 - 2.566315 - 1*(-0.26631492)",
+          "testMse": 6.888560225736163e-15,
+          "testNmse": 8.238610553296268e-13,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_4",
+      "family": "Korns",
+      "seed": 3,
+      "wallMs": 738,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0084605515,
+          "formula": "-2.30648060000000",
+          "testMse": 0.00838951260712864,
+          "testNmse": 1.0033726183284644,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30647900000000",
+          "testMse": 0.008389495616658832,
+          "testNmse": 1.003370586294784,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.008191088,
+          "formula": "-2.3063445 - 0.002858763/x4",
+          "testMse": 0.008363695633193351,
+          "testNmse": 1.0002849485259588,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.008191088,
+          "formula": "-2.3063445 - 0.002858763/x4",
+          "testMse": 0.008363695633193351,
+          "testNmse": 1.0002849485259588,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.008176828,
+          "formula": "-2.3065512 - 0.002916113/atan(x4)",
+          "testMse": 0.008383556519826219,
+          "testNmse": 1.0026602795799002,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.00811347,
+          "formula": "-2.306961 - 0.008601218/(atan(x1) - 1*(-0.57382745)) - 0.002858763/x4",
+          "testMse": 0.008312981265073639,
+          "testNmse": 0.9942195892244052,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_4",
+      "family": "Korns",
+      "seed": 4,
+      "wallMs": 872,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.008460549,
+          "formula": "x1/((x1*(-0.7598722))) - 0.99049556",
+          "testMse": 0.00838978655203536,
+          "testNmse": 1.0034053817118935,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008460549,
+          "formula": "x1/((x1*(-0.7598722))) - 0.99049556",
+          "testMse": 0.00838978655203536,
+          "testNmse": 1.0034053817118935,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.008460549,
+          "formula": "x1/((x1*(-0.7598722))) - 0.99049556",
+          "testMse": 0.00838978655203536,
+          "testNmse": 1.0034053817118935,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.008381877,
+          "formula": "x1*(-0.00030599418) + x1*(-2.305919)/x1",
+          "testMse": 0.008328166635397235,
+          "testNmse": 0.9960357358225911,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.008292084,
+          "formula": "0.00070519175/sin(x1) + x1*(-2.3059218)/x1",
+          "testMse": 0.008948984941515697,
+          "testNmse": 1.0702846366213132,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.008184068,
+          "formula": "x1/((x1*(-1.2440021))) + x1*(-1.5056012)/x1 + x1*1.1517491/(x1*((x1 - 1*(-1.3997391))*(x2 - 1.7535421)))",
+          "testMse": 1.4313718475907775,
+          "testNmse": 171.18983971708428,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "korns_4",
+      "family": "Korns",
+      "seed": 5,
+      "wallMs": 880,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30648200000000",
+          "testMse": 0.00838952747798972,
+          "testNmse": 1.0033743968602475,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30648200000000",
+          "testMse": 0.00838952747798972,
+          "testNmse": 1.0033743968602475,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.008460551,
+          "formula": "-2.30648200000000",
+          "testMse": 0.00838952747798972,
+          "testNmse": 1.0033743968602475,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.008381879,
+          "formula": "x1*(-0.0003057144) - 2.3059013",
+          "testMse": 0.008327977441795802,
+          "testNmse": 0.9960131085630433,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.008381876,
+          "formula": "x1*(-0.00030540308) - 2.3059409",
+          "testMse": 0.008328347736482026,
+          "testNmse": 0.9960573952297747,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.4779288e-14,
+          "formula": "-(-0.13000004)*sin(x3) + sin(x5)*1.05305045e-8 - 2.3",
+          "testMse": 8.484791168929707e-16,
+          "testNmse": 1.0147677856643683e-13,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_8_14",
+      "family": "Feynman",
+      "seed": 1,
+      "wallMs": 847,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 1.0401943,
+          "formula": "2.14851000000000",
+          "testMse": 1.0087553766874684,
+          "testNmse": 1.0021208134082897,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 1.0401943,
+          "formula": "2.14851000000000",
+          "testMse": 1.0087553766874684,
+          "testNmse": 1.0021208134082897,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.9473709,
+          "formula": "exp(sin(cos(cos(y2))))",
+          "testMse": 0.9899052738898716,
+          "testNmse": 0.9833946873474915,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.9473709,
+          "formula": "exp(sin(cos(cos(y2))))",
+          "testMse": 0.9899052738898716,
+          "testNmse": 0.9833946873474915,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.9232914,
+          "formula": "x1*y2*0.37458614/(x1*y1) + 1.6645362",
+          "testMse": 0.9769641676075762,
+          "testNmse": 0.9705386944539488,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.8788246,
+          "formula": "1.7339524*y2*y2*0.09009168/(x1*y1) + 1.7339524",
+          "testMse": 0.9603120244912468,
+          "testNmse": 0.9539960721389875,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_8_14",
+      "family": "Feynman",
+      "seed": 2,
+      "wallMs": 1088,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) - 1*(-2.5364685)",
+          "testMse": 1.050687175815238,
+          "testNmse": 1.0437768279591915,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) - 1*(-2.5364685)",
+          "testMse": 1.050687175815238,
+          "testNmse": 1.0437768279591915,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) - 1*(-2.5364685)",
+          "testMse": 1.050687175815238,
+          "testNmse": 1.0437768279591915,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) - 1*(-2.5364685)",
+          "testMse": 1.050687175815238,
+          "testNmse": 1.0437768279591915,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.9041549,
+          "formula": "cos(-0.1625111*y1 + cos(y2)) - 1*(-1.5767386)",
+          "testMse": 0.9855542621010189,
+          "testNmse": 0.9790722920733149,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.9041549,
+          "formula": "cos(-0.1625111*y1 + cos(y2)) - 1*(-1.5767386)",
+          "testMse": 0.9855542621010189,
+          "testNmse": 0.9790722920733149,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_8_14",
+      "family": "Feynman",
+      "seed": 3,
+      "wallMs": 1168,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 1.0365237,
+          "formula": "2.0276186 + 0.2930715/y2",
+          "testMse": 0.9965704264022176,
+          "testNmse": 0.9900160032894156,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 1.0307641,
+          "formula": "2.0534766 + 0.4458462/(y2*y2)",
+          "testMse": 0.9902053342916317,
+          "testNmse": 0.9836927742581861,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.98892003,
+          "formula": "exp(cos(cos(y1)))",
+          "testMse": 1.001496754985443,
+          "testNmse": 0.99490993151129,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.98892003,
+          "formula": "exp(cos(cos(y1)))",
+          "testMse": 1.001496754985443,
+          "testNmse": 0.99490993151129,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.9313758,
+          "formula": "exp(cos(cos(y2) - 0.15698022))",
+          "testMse": 1.0647543986215708,
+          "testNmse": 1.0577515309316499,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.90050673,
+          "formula": "exp(cos(cos(y1) + cos(y2)))",
+          "testMse": 1.0400808411704272,
+          "testNmse": 1.0332402509582925,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_8_14",
+      "family": "Feynman",
+      "seed": 4,
+      "wallMs": 1026,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 1.0401943,
+          "formula": "2.14856740000000",
+          "testMse": 1.008760684256941,
+          "testNmse": 1.0021260860699874,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 1.0401943,
+          "formula": "2.14856740000000",
+          "testMse": 1.008760684256941,
+          "testNmse": 1.0021260860699874,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 1.0401943,
+          "formula": "2.14856740000000",
+          "testMse": 1.008760684256941,
+          "testNmse": 1.0021260860699874,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.9890636,
+          "formula": "x2/(x1 - 1*(-1.4253404)) - 1*(-1.4137015)",
+          "testMse": 1.0389656129240084,
+          "testNmse": 1.032132357545018,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.9721841,
+          "formula": "exp(atan(y2*0.16080062)) + 3.4320078/(y2*2.1103878 - (-1)*1.622068/y1)",
+          "testMse": 0.971775622517456,
+          "testNmse": 0.96538427431773,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.71038485,
+          "formula": "exp(y2*0.30693743/y1) + 3.245168/(y2*1.2178918 - (-1)*4.0756826/y1)",
+          "testMse": 0.793407830004639,
+          "testNmse": 0.7881896030925335,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_8_14",
+      "family": "Feynman",
+      "seed": 5,
+      "wallMs": 961,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 1.0199634,
+          "formula": "exp(cos(sin(x2 + 1.5884833)))",
+          "testMse": 1.0079555017045563,
+          "testNmse": 1.001326199186621,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) + 2.5364707",
+          "testMse": 1.0506871375262683,
+          "testNmse": 1.0437767899220474,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) + 2.5364707",
+          "testMse": 1.0506871375262683,
+          "testNmse": 1.0437767899220474,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.948177,
+          "formula": "cos(y2) + 2.5364707",
+          "testMse": 1.0506871375262683,
+          "testNmse": 1.0437767899220474,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.8218556,
+          "formula": "cos(y1)*0.6708966 + cos(y2 - 1*(-0.16388196)) + 2.821377",
+          "testMse": 0.9418605922057788,
+          "testNmse": 0.9356659945425934,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.8218556,
+          "formula": "cos(y1)*0.6708966 + cos(y2 - 1*(-0.16388196)) + 2.821377",
+          "testMse": 0.9418605922057788,
+          "testNmse": 0.9356659945425934,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_27_6",
+      "family": "Feynman",
+      "seed": 1,
+      "wallMs": 1161,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.08481723,
+          "formula": "atan(d2) - 0.41531608",
+          "testMse": 0.09280411957618612,
+          "testNmse": 0.7151647365383351,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.08284341,
+          "formula": "1/sqrt(log(n)**2 + 1)",
+          "testMse": 0.08000819635470291,
+          "testNmse": 0.6165571197509762,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0803484,
+          "formula": "(d2 + d1/d1)/5.0984488",
+          "testMse": 0.09030424403188132,
+          "testNmse": 0.6959002594527712,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.079614855,
+          "formula": "sin(d2*0.32824835)",
+          "testMse": 0.08925503532736737,
+          "testNmse": 0.6878148741254372,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.04029984,
+          "formula": "(d1 + d1/d2 + d2 - 1.3334916 - 1.1585748)/(d1 + n)",
+          "testMse": 0.04280458504153401,
+          "testNmse": 0.3298596002382277,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.004198757,
+          "formula": "(d2 - 0.052890792 + (d2 - 2.454779)/(-d2 - 1.0690929))/(n + 3.245366/d1)",
+          "testMse": 0.0046719126832051325,
+          "testNmse": 0.0360025742227058,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_27_6",
+      "family": "Feynman",
+      "seed": 2,
+      "wallMs": 1015,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.0828399,
+          "formula": "0.469725749773205*sqrt(d2)",
+          "testMse": 0.09132949913970992,
+          "testNmse": 0.7038010541849802,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.046674903,
+          "formula": "sqrt(log(d2)/sqrt(n))",
+          "testMse": 0.051555684130500705,
+          "testNmse": 0.39729709657958273,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.046674903,
+          "formula": "sqrt(log(d2)/sqrt(n))",
+          "testMse": 0.051555684130500705,
+          "testNmse": 0.39729709657958273,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.04002219,
+          "formula": "sqrt(sqrt(d2)/n)",
+          "testMse": 0.0421739926997574,
+          "testNmse": 0.3250001456361123,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.012570005,
+          "formula": "0.763545850476581*sqrt(d1*log(d2))/sqrt(n)",
+          "testMse": 0.010710809356930409,
+          "testNmse": 0.08253936556742092,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.012570003,
+          "formula": "0.763566884634123*sqrt(d1*log(d2))/sqrt(n)",
+          "testMse": 0.010710923688519803,
+          "testNmse": 0.08254024662659566,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_27_6",
+      "family": "Feynman",
+      "seed": 3,
+      "wallMs": 1180,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.08249727,
+          "formula": "(-0.23450413*d2 - 0.28401446)/(-1.3301584)",
+          "testMse": 0.08990132043757162,
+          "testNmse": 0.6927952599388971,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.06705025,
+          "formula": "(sqrt(n) + 0.41135874)/n",
+          "testMse": 0.06545003893853035,
+          "testNmse": 0.5043694188108954,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.06705025,
+          "formula": "(sqrt(n) + 0.41135874)/n",
+          "testMse": 0.06545003893853035,
+          "testNmse": 0.5043694188108954,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.021633197,
+          "formula": "d2/((n*2.4279978)) + 0.27546623",
+          "testMse": 0.03303587410217263,
+          "testNmse": 0.25458020943993137,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.010290999,
+          "formula": "d2/(n*1.0653008 + 0.85196066*3.3311822/d1)",
+          "testMse": 0.012937757991546315,
+          "testNmse": 0.09970062027068913,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.008142215,
+          "formula": "d2/(n*1.0153749 + 0.5722541*6.159921/d1)",
+          "testMse": 0.009168462558891111,
+          "testNmse": 0.07065377205597123,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_27_6",
+      "family": "Feynman",
+      "seed": 4,
+      "wallMs": 977,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.052497935,
+          "formula": "atan(sqrt(d2/n))",
+          "testMse": 0.05563463121009805,
+          "testNmse": 0.4287301744090565,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.052497935,
+          "formula": "atan(sqrt(d2/n))",
+          "testMse": 0.05563463121009805,
+          "testNmse": 0.4287301744090565,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.024318123,
+          "formula": "atan(d2/n)",
+          "testMse": 0.0290860472216882,
+          "testNmse": 0.2241421543917961,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.024318123,
+          "formula": "atan(d2/n)",
+          "testMse": 0.0290860472216882,
+          "testNmse": 0.2241421543917961,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.024318123,
+          "formula": "atan(d2/n)",
+          "testMse": 0.0290860472216882,
+          "testNmse": 0.2241421543917961,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.021859461,
+          "formula": "atan(d2/(1.2937254*(n - 1*0.47138068)))",
+          "testMse": 0.026157945315407084,
+          "testNmse": 0.20157769025026806,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_27_6",
+      "family": "Feynman",
+      "seed": 5,
+      "wallMs": 995,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.08610405,
+          "formula": "atan(log(d2))",
+          "testMse": 0.09400098200848947,
+          "testNmse": 0.7243879672524434,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.08493457,
+          "formula": "sin(log(d2/atan(d2)))",
+          "testMse": 0.0917424911170788,
+          "testNmse": 0.7069836424152903,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.07936388,
+          "formula": "atan(d2*0.3610066)",
+          "testMse": 0.08898237170894635,
+          "testNmse": 0.6857136807115869,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.07936388,
+          "formula": "atan(d2*0.3610066)",
+          "testMse": 0.08898237170894635,
+          "testNmse": 0.6857136807115869,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.03525351,
+          "formula": "atan((d2 - 1*0.76567066)*atan(1.5761582/n))",
+          "testMse": 0.04189946189268357,
+          "testNmse": 0.3228845633407441,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 0.020310132,
+          "formula": "0.37974054*(-1*(-1.5921248) - 0.14273416*(d2 - 1*(-0.61535966))/n)*(d2 - 1*(-0.78264))/n",
+          "testMse": 0.027403056879836286,
+          "testNmse": 0.21117273719433002,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_29_16",
+      "family": "Feynman",
+      "seed": 1,
+      "wallMs": 1235,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 3.6942587,
+          "formula": "exp(atan(x2))",
+          "testMse": 3.2765192781114365,
+          "testNmse": 0.9235198090759084,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 3.2218738,
+          "formula": "sqrt(sqrt(x1)*(x2 + 5.729211))",
+          "testMse": 3.0823754393197147,
+          "testNmse": 0.8687984216169767,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 3.2218738,
+          "formula": "sqrt(sqrt(x1)*(x2 + 5.729211))",
+          "testMse": 3.0823754393197147,
+          "testNmse": 0.8687984216169767,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 3.112883,
+          "formula": "x2 + x2/((x2/(0.8825364*((x1/x2)))))",
+          "testMse": 2.9703940728067004,
+          "testNmse": 0.8372353507347059,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 2.945364,
+          "formula": "x1/(x2 + 0.8787941) + x2 - (cos(x1/x2) + 0.9065171) + atan(x2)",
+          "testMse": 2.726512251620086,
+          "testNmse": 0.7684948142623651,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.9430392,
+          "formula": "x1/(x2 + 0.8800302) + x2 - (cos(x1/x2) + 1.0154688 - 0.2650999/theta2) + atan(x2)",
+          "testMse": 2.721787538589953,
+          "testNmse": 0.7671631065246216,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_29_16",
+      "family": "Feynman",
+      "seed": 2,
+      "wallMs": 1345,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 3.5937848,
+          "formula": "x1 + 0.81512827",
+          "testMse": 3.6142739018924157,
+          "testNmse": 1.018719336132714,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 3.097539,
+          "formula": "x1 - cos(x2 - atan(x2)) + cos(log(x1))",
+          "testMse": 2.904924303522503,
+          "testNmse": 0.8187820398588925,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 3.0050585,
+          "formula": "(x1 + x2)/1.588451",
+          "testMse": 2.8553755827092844,
+          "testNmse": 0.804816236119824,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 2.9915915,
+          "formula": "(x1 + x2 + 0.79921204)/(1.339117*1.3392541)",
+          "testMse": 2.836038493525132,
+          "testNmse": 0.7993658836586826,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 2.8668706,
+          "formula": "theta1 - theta2/(theta1*(-0.683079)) + cos(theta2)*atan(x2)*atan(exp(x1))",
+          "testMse": 3.378928414065364,
+          "testNmse": 0.9523848508034557,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.7702918,
+          "formula": "theta1 - theta2/(theta1*(-0.683079)) + cos(theta2)*atan(x2)*atan(exp(theta1))",
+          "testMse": 3.281739471831817,
+          "testNmse": 0.9249911730139115,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_29_16",
+      "family": "Feynman",
+      "seed": 3,
+      "wallMs": 1212,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 3.3802218,
+          "formula": "x2 + log(x1) - 0.23205607",
+          "testMse": 3.176068025031288,
+          "testNmse": 0.8952066162661637,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 3.3802218,
+          "formula": "x2 + log(x1) - 0.23205607",
+          "testMse": 3.176068025031288,
+          "testNmse": 0.8952066162661637,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 3.1022646,
+          "formula": "log(x1 - 0.51788896) + log(x2 - 0.5618844) + 2.246555",
+          "testMse": 2.9250801198354037,
+          "testNmse": 0.8244631587698694,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 3.1022646,
+          "formula": "log(x1 - 0.51788896) + log(x2 - 0.5618844) + 2.246555",
+          "testMse": 2.9250801198354037,
+          "testNmse": 0.8244631587698694,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 2.996365,
+          "formula": "log(x1*x2 + 5.081867) + log(x1 + x2 - 2.1632473)",
+          "testMse": 2.8179500976627425,
+          "testNmse": 0.7942674879297392,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.97103,
+          "formula": "log(2.2690902*x1 + 2.2690902*x2) + log(x1 + x2 - 2.1472635)",
+          "testMse": 2.7668775788778572,
+          "testNmse": 0.7798721864546845,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_29_16",
+      "family": "Feynman",
+      "seed": 4,
+      "wallMs": 1214,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 3.4049966,
+          "formula": "exp(x1**(1/4))",
+          "testMse": 3.2554805749322324,
+          "testNmse": 0.9175898396497977,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 3.4049966,
+          "formula": "exp(x1**(1/4))",
+          "testMse": 3.2554805749322324,
+          "testNmse": 0.9175898396497977,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 3.3802218,
+          "formula": "log(0.792978341362179*x1*exp(x2))",
+          "testMse": 3.1760883609798003,
+          "testNmse": 0.8952123481571411,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 3.2784042,
+          "formula": "log(0.792978341362179*(x2 - 0.23195937)*exp(x1))",
+          "testMse": 3.1730835821151517,
+          "testNmse": 0.8943654211080823,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 3.1171453,
+          "formula": "log((x2 + exp(x1))*(x2 + cos(x2)))",
+          "testMse": 3.140659440608036,
+          "testNmse": 0.8852263517382962,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.9726868,
+          "formula": "log((2*x2 + exp(x1))*(x2 + cos(x2) - 0.6634155))",
+          "testMse": 2.867885725939792,
+          "testNmse": 0.8083423454166415,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_I_29_16",
+      "family": "Feynman",
+      "seed": 5,
+      "wallMs": 1483,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 3.2241518,
+          "formula": "x1 + (1.554073 - x2)*(-0.54410523)",
+          "testMse": 3.1523443216811846,
+          "testNmse": 0.8885198526219439,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 3.22408,
+          "formula": "x1 + (1.5281994 - x2)*(-0.538179)",
+          "testMse": 3.154331548852023,
+          "testNmse": 0.8890799725240801,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 3.1341584,
+          "formula": "log((theta2 + x1*x2)*(x1 + 1.2951554))",
+          "testMse": 3.0205500457208827,
+          "testNmse": 0.85137231456677,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 3.0574386,
+          "formula": "log(x2*(theta2 + x1)*(x1 + 0.1257929))",
+          "testMse": 2.9609559300178208,
+          "testNmse": 0.8345751155623857,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 3.0574384,
+          "formula": "log(x2*(theta2 + x1)*(x1 + 0.12635776))",
+          "testMse": 2.961017346834423,
+          "testNmse": 0.834592426507913,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.899756,
+          "formula": "x1 + sqrt(x2) - 1.8956486 + x2*(0.84458995 - 0.0095829999999999*x2)/x1",
+          "testMse": 2.7217505987500425,
+          "testNmse": 0.7671526946603822,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_II_11_28",
+      "family": "Feynman",
+      "seed": 1,
+      "wallMs": 1162,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.055392977,
+          "formula": "exp(alpha*0.51571906)",
+          "testMse": 0.04477320535887503,
+          "testNmse": 0.6065823658211772,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.010893929,
+          "formula": "sqrt(-alpha - n + exp(alpha + n))",
+          "testMse": 0.00986083852549759,
+          "testNmse": 0.13359353465613089,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.010893929,
+          "formula": "sqrt(-alpha - n + exp(alpha + n))",
+          "testMse": 0.00986083852549759,
+          "testNmse": 0.13359353465613089,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.0014365593,
+          "formula": "exp(atan(alpha*n))",
+          "testMse": 0.0006857749126701097,
+          "testNmse": 0.009290801621505756,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 6.920796e-05,
+          "formula": "exp(alpha*n*0.9315373)",
+          "testMse": 5.912373367685164e-05,
+          "testNmse": 0.0008010017143607736,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 1.0305057e-06,
+          "formula": "-0.25041202*alpha*alpha*n*n + exp(alpha*n*1.0149769)",
+          "testMse": 7.69430141714888e-07,
+          "testNmse": 1.0424153284415804e-05,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_II_11_28",
+      "family": "Feynman",
+      "seed": 2,
+      "wallMs": 1336,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.03195412,
+          "formula": "sqrt(alpha) + sqrt(n)",
+          "testMse": 0.026285594552048167,
+          "testNmse": 0.35611428761012526,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.011147794,
+          "formula": "sqrt(exp(alpha*(n + 0.5235292)))",
+          "testMse": 0.009178171243203621,
+          "testNmse": 0.12434483486250518,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 0.0014365593,
+          "formula": "exp(atan(alpha*n))",
+          "testMse": 0.0006857749126701097,
+          "testNmse": 0.009290801621505756,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 0.00038529697,
+          "formula": "alpha*n*atan(alpha)*atan(n) + atan(alpha*n) + 0.9807326",
+          "testMse": 0.000345533143071034,
+          "testNmse": 0.004681244277993353,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 0.00020655732,
+          "formula": "alpha*n*atan(n)*atan(alpha*n) + atan(alpha*n) + 0.999542",
+          "testMse": 0.0001840828757303469,
+          "testNmse": 0.002493934159340813,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 8.352993e-05,
+          "formula": "alpha*n*sin(n*n)*atan(alpha) + alpha*atan(n) + 1.011083",
+          "testMse": 8.170304989996673e-05,
+          "testNmse": 0.0011069037587523028,
+          "success": false,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_II_11_28",
+      "family": "Feynman",
+      "seed": 3,
+      "wallMs": 1095,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.059537664,
+          "formula": "alpha - (-n - 0.4220106) - 1*0.26420707",
+          "testMse": 0.05709263037735451,
+          "testNmse": 0.7734845546050458,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.0014365593,
+          "formula": "exp(atan(alpha*n))",
+          "testMse": 0.0006857749126701097,
+          "testNmse": 0.009290801621505756,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 6.920801e-05,
+          "formula": "exp(n*alpha*0.9315368)",
+          "testMse": 5.9124863792045383e-05,
+          "testNmse": 0.0008010170250346996,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 2.9137913e-05,
+          "formula": "exp(0.008193132 - (-0.91710603)*alpha*n)",
+          "testMse": 2.5496480490230145e-05,
+          "testNmse": 0.0003454234587832931,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 2.9137904e-05,
+          "formula": "exp(0.008193121 - (-0.91710603)*alpha*n)",
+          "testMse": 2.5496497304645764e-05,
+          "testNmse": 0.0003454236865831106,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.9137876e-05,
+          "formula": "exp(0.008192443 - (-0.917106)*alpha*n)",
+          "testMse": 2.5497572308879016e-05,
+          "testNmse": 0.00034543825061992336,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_II_11_28",
+      "family": "Feynman",
+      "seed": 4,
+      "wallMs": 956,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.031760775,
+          "formula": "n - (cos(alpha) - 1*1.6363429)",
+          "testMse": 0.028787653867175862,
+          "testNmse": 0.3900119066577244,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.008055197,
+          "formula": "exp(0.790271326823895*alpha*sqrt(n))",
+          "testMse": 0.0064119644028239366,
+          "testNmse": 0.08686857476142601,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 6.920799e-05,
+          "formula": "exp(alpha*n*0.9315234)",
+          "testMse": 5.915520629328045e-05,
+          "testNmse": 0.0008014281018391538,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 6.92079e-05,
+          "formula": "exp(alpha*n*0.9315218)",
+          "testMse": 5.9158836418654415e-05,
+          "testNmse": 0.0008014772823706775,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 6.92079e-05,
+          "formula": "exp(alpha*n*0.9315218)",
+          "testMse": 5.9158836418654415e-05,
+          "testNmse": 0.0008014772823706775,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 2.9137771e-05,
+          "formula": "exp(alpha*n*0.91710234)*1.0082338",
+          "testMse": 2.549055514228888e-05,
+          "testNmse": 0.00034534318283378903,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    },
+    {
+      "task": "feynman_II_11_28",
+      "family": "Feynman",
+      "seed": 5,
+      "wallMs": 1027,
+      "checkpoints": [
+        {
+          "budget": 500,
+          "trainLoss": 0.03363958,
+          "formula": "exp(sqrt(alpha)*n)",
+          "testMse": 0.033811047365095194,
+          "testNmse": 0.4580682784987596,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 1000,
+          "trainLoss": 0.00994703,
+          "formula": "exp(sqrt(alpha)*atan(n))",
+          "testMse": 0.010228319899641954,
+          "testNmse": 0.13857213110766953,
+          "success": false,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 2000,
+          "trainLoss": 6.920798e-05,
+          "formula": "exp(alpha*0.9315232*n)",
+          "testMse": 5.9155659975651114e-05,
+          "testNmse": 0.0008014342482770406,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 4000,
+          "trainLoss": 6.920792e-05,
+          "formula": "sqrt(exp(1.8630455*alpha*n))",
+          "testMse": 5.915668084800504e-05,
+          "testNmse": 0.000801448078941222,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 8000,
+          "trainLoss": 6.920787e-05,
+          "formula": "sqrt(exp(1.8630455*alpha*n))",
+          "testMse": 5.915668084800504e-05,
+          "testNmse": 0.000801448078941222,
+          "success": true,
+          "finiteFrac": 1.0
+        },
+        {
+          "budget": 16000,
+          "trainLoss": 4.0009432e-05,
+          "formula": "exp(-0.0992252295625299*alpha*n*(-sqrt(alpha) + alpha - 9.300806))",
+          "testMse": 3.341448646730954e-05,
+          "testNmse": 0.0004526957159215906,
+          "success": true,
+          "finiteFrac": 1.0
+        }
+      ]
+    }
+  ]
+}

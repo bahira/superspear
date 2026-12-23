@@ -1,0 +1,779 @@
+{
+  "description": "14 standard SR benchmarks (Nguyen, Vladislavleva, Korns, Feynman) for the SPEAR vs PySR head-to-head. Deterministic regenerated datasets; see benchmarks.ts for canonical sources.",
+  "generatedAt": "2026-12-22T23:20:46.434Z",
+  "successCriterion": "test NMSE <= 1e-3 (equivalently R^2 >= 0.999 on the held-out test split)",
+  "successNmseThreshold": 0.001,
+  "tasks": [
+    {
+      "id": "nguyen_1",
+      "family": "Nguyen",
+      "name": "Nguyen-1",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Nguyen-1 (Koza set)",
+      "formula": "x1^3 + x1^2 + x1",
+      "variables": [
+        "x1"
+      ],
+      "trainDomain": {
+        "x1": [
+          -1,
+          1
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -1,
+          1
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 20,
+        "seed": 6201
+      },
+      "testSpec": {
+        "mode": "grid",
+        "perVar": 401
+      },
+      "nTrain": 20,
+      "nTest": 401,
+      "trainFile": "datasets/nguyen_1.train.csv",
+      "testFile": "datasets/nguyen_1.test.csv",
+      "trainVar": 0.8137832042023453,
+      "testVar": 0.9737920999406251,
+      "targetRange": [
+        -1,
+        3
+      ]
+    },
+    {
+      "id": "nguyen_5",
+      "family": "Nguyen",
+      "name": "Nguyen-5",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Nguyen-5 (Koza set)",
+      "formula": "sin(x1^2) * cos(x1) - 1",
+      "variables": [
+        "x1"
+      ],
+      "trainDomain": {
+        "x1": [
+          -1,
+          1
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -1,
+          1
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 20,
+        "seed": 6205
+      },
+      "testSpec": {
+        "mode": "grid",
+        "perVar": 401
+      },
+      "nTrain": 20,
+      "nTest": 401,
+      "trainFile": "datasets/nguyen_5.train.csv",
+      "testFile": "datasets/nguyen_5.test.csv",
+      "trainVar": 0.02649870757303614,
+      "testVar": 0.026888892831407194,
+      "targetRange": [
+        -1,
+        -0.543127409331496
+      ]
+    },
+    {
+      "id": "nguyen_7",
+      "family": "Nguyen",
+      "name": "Nguyen-7",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Nguyen-7 (Koza set)",
+      "formula": "log(x1 + 1) + log(x1^2 + 1)",
+      "variables": [
+        "x1"
+      ],
+      "trainDomain": {
+        "x1": [
+          0,
+          2
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          0,
+          2
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 20,
+        "seed": 6207
+      },
+      "testSpec": {
+        "mode": "grid",
+        "perVar": 401
+      },
+      "nTrain": 20,
+      "nTest": 401,
+      "trainFile": "datasets/nguyen_7.train.csv",
+      "testFile": "datasets/nguyen_7.test.csv",
+      "trainVar": 0.6554726825856739,
+      "testVar": 0.6698584261979416,
+      "targetRange": [
+        0,
+        2.7080502011022096
+      ]
+    },
+    {
+      "id": "nguyen_9",
+      "family": "Nguyen",
+      "name": "Nguyen-9",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Nguyen-9 (Koza set)",
+      "formula": "sin(x1) + sin(x2^2)",
+      "variables": [
+        "x1",
+        "x2"
+      ],
+      "trainDomain": {
+        "x1": [
+          0,
+          1
+        ],
+        "x2": [
+          0,
+          1
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          0,
+          1
+        ],
+        "x2": [
+          0,
+          1
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 20,
+        "seed": 6209
+      },
+      "testSpec": {
+        "mode": "grid",
+        "perVar": 21
+      },
+      "nTrain": 20,
+      "nTest": 441,
+      "trainFile": "datasets/nguyen_9.train.csv",
+      "testFile": "datasets/nguyen_9.test.csv",
+      "trainVar": 0.15431240657839154,
+      "testVar": 0.14300783505961767,
+      "targetRange": [
+        0,
+        1.682941969615793
+      ]
+    },
+    {
+      "id": "vlad_1",
+      "family": "Vladislavleva",
+      "name": "Vladislavleva-1",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Vladislavleva-1 (train U[0.3,4,100]; test box [-0.5,10.5] x [-0.5,10.5])",
+      "formula": "exp(-(x1 - 1)^2) / (1.2 + (x2 - 2.5)^2)",
+      "variables": [
+        "x1",
+        "x2"
+      ],
+      "trainDomain": {
+        "x1": [
+          0.3,
+          4
+        ],
+        "x2": [
+          0.3,
+          4
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -0.5,
+          10.5
+        ],
+        "x2": [
+          -0.5,
+          10.5
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 100,
+        "seed": 6301
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 1000,
+        "seed": 6302
+      },
+      "nTrain": 100,
+      "nTest": 1000,
+      "trainFile": "datasets/vlad_1.train.csv",
+      "testFile": "datasets/vlad_1.test.csv",
+      "trainVar": 0.03252155629105225,
+      "testVar": 0.012700810615792474,
+      "targetRange": [
+        3.985023032438865e-41,
+        0.7831157539969402
+      ]
+    },
+    {
+      "id": "vlad_2",
+      "family": "Vladislavleva",
+      "name": "Vladislavleva-2",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Vladislavleva-2 (train E[0.05,10,0.1]; test E[-0.5,10.5,0.05])",
+      "formula": "exp(-x1) * x1^3 * cos(x1) * sin(x1) * (cos(x1) * sin(x1)^2 - 1)",
+      "variables": [
+        "x1"
+      ],
+      "trainDomain": {
+        "x1": [
+          0.05,
+          10
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -0.5,
+          10.5
+        ]
+      },
+      "trainSpec": {
+        "mode": "grid",
+        "perVar": 100
+      },
+      "testSpec": {
+        "mode": "grid",
+        "perVar": 221
+      },
+      "nTrain": 100,
+      "nTest": 221,
+      "trainFile": "datasets/vlad_2.train.csv",
+      "testFile": "datasets/vlad_2.test.csv",
+      "trainVar": 0.10076083244408643,
+      "testVar": 0.09175955095320146,
+      "targetRange": [
+        -0.8067957595201788,
+        0.8389089510601118
+      ]
+    },
+    {
+      "id": "vlad_6",
+      "family": "Vladislavleva",
+      "name": "Vladislavleva-6",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Vladislavleva-6 (train U[0.1,5.9,30]; test box [-0.05,6.05])",
+      "formula": "6 * sin(x1) * cos(x2)",
+      "variables": [
+        "x1",
+        "x2"
+      ],
+      "trainDomain": {
+        "x1": [
+          0.1,
+          5.9
+        ],
+        "x2": [
+          0.1,
+          5.9
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -0.05,
+          6.05
+        ],
+        "x2": [
+          -0.05,
+          6.05
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 30,
+        "seed": 6306
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 1000,
+        "seed": 6307
+      },
+      "nTrain": 30,
+      "nTest": 1000,
+      "trainFile": "datasets/vlad_6.train.csv",
+      "testFile": "datasets/vlad_6.test.csv",
+      "trainVar": 9.456841579854474,
+      "testVar": 9.368369183099066,
+      "targetRange": [
+        -5.9625487547468845,
+        5.907864209325418
+      ]
+    },
+    {
+      "id": "vlad_7",
+      "family": "Vladislavleva",
+      "name": "Vladislavleva-7",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Vladislavleva-7 (train U[0.05,6.05,300]; test U[-0.25,6.35,1000])",
+      "formula": "(x1 - 3) * (x2 - 3) + 2 * sin(x1 - 4) * (x2 - 4)",
+      "variables": [
+        "x1",
+        "x2"
+      ],
+      "trainDomain": {
+        "x1": [
+          0.05,
+          6.05
+        ],
+        "x2": [
+          0.05,
+          6.05
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -0.25,
+          6.35
+        ],
+        "x2": [
+          -0.25,
+          6.35
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 300,
+        "seed": 6308
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 1000,
+        "seed": 6309
+      },
+      "nTrain": 300,
+      "nTest": 1000,
+      "trainFile": "datasets/vlad_7.train.csv",
+      "testFile": "datasets/vlad_7.test.csv",
+      "trainVar": 22.93895542575486,
+      "testVar": 28.63797238712524,
+      "targetRange": [
+        -17.30245676583713,
+        14.021675725472623
+      ]
+    },
+    {
+      "id": "korns_1",
+      "family": "Korns",
+      "name": "Korns-1",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Korns-1 (5 vars U[-50,50,100] train; test regenerated U[-50,50,500])",
+      "formula": "1.57 + 24.3 * x4",
+      "variables": [
+        "x1",
+        "x2",
+        "x3",
+        "x4",
+        "x5"
+      ],
+      "trainDomain": {
+        "x1": [
+          -50,
+          50
+        ],
+        "x2": [
+          -50,
+          50
+        ],
+        "x3": [
+          -50,
+          50
+        ],
+        "x4": [
+          -50,
+          50
+        ],
+        "x5": [
+          -50,
+          50
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -50,
+          50
+        ],
+        "x2": [
+          -50,
+          50
+        ],
+        "x3": [
+          -50,
+          50
+        ],
+        "x4": [
+          -50,
+          50
+        ],
+        "x5": [
+          -50,
+          50
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 100,
+        "seed": 6401
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 500,
+        "seed": 6402
+      },
+      "nTrain": 100,
+      "nTest": 500,
+      "trainFile": "datasets/korns_1.train.csv",
+      "testFile": "datasets/korns_1.test.csv",
+      "trainVar": 534358.6237488164,
+      "testVar": 503346.93044631474,
+      "targetRange": [
+        -1207.0759893151187,
+        1216.5670726622268
+      ]
+    },
+    {
+      "id": "korns_4",
+      "family": "Korns",
+      "name": "Korns-4",
+      "source": "UDSO DSO benchmarks.csv (brendenpetersen/deep-symbolic-optimization) — Korns-4 (5 vars U[-50,50,100] train; test regenerated U[-50,50,500])",
+      "formula": "0.13 * sin(x3) - 2.3",
+      "variables": [
+        "x1",
+        "x2",
+        "x3",
+        "x4",
+        "x5"
+      ],
+      "trainDomain": {
+        "x1": [
+          -50,
+          50
+        ],
+        "x2": [
+          -50,
+          50
+        ],
+        "x3": [
+          -50,
+          50
+        ],
+        "x4": [
+          -50,
+          50
+        ],
+        "x5": [
+          -50,
+          50
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          -50,
+          50
+        ],
+        "x2": [
+          -50,
+          50
+        ],
+        "x3": [
+          -50,
+          50
+        ],
+        "x4": [
+          -50,
+          50
+        ],
+        "x5": [
+          -50,
+          50
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 100,
+        "seed": 6404
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 500,
+        "seed": 6405
+      },
+      "nTrain": 100,
+      "nTest": 500,
+      "trainFile": "datasets/korns_4.train.csv",
+      "testFile": "datasets/korns_4.test.csv",
+      "trainVar": 0.00846054935999595,
+      "testVar": 0.008361313089353459,
+      "targetRange": [
+        -2.4299496826072584,
+        -2.1700037349745496
+      ]
+    },
+    {
+      "id": "feynman_I_8_14",
+      "family": "Feynman",
+      "name": "Feynman I.8.14",
+      "source": "AI-Feynman FeynmanEquations.csv (SJ001/AI-Feynman) — I.8.14 (distance; ranges from CSV)",
+      "formula": "sqrt((x2 - x1)^2 + (y2 - y1)^2)",
+      "variables": [
+        "x1",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "trainDomain": {
+        "x1": [
+          1,
+          5
+        ],
+        "x2": [
+          1,
+          5
+        ],
+        "y1": [
+          1,
+          5
+        ],
+        "y2": [
+          1,
+          5
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          1,
+          5
+        ],
+        "x2": [
+          1,
+          5
+        ],
+        "y1": [
+          1,
+          5
+        ],
+        "y2": [
+          1,
+          5
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 200,
+        "seed": 6501
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 500,
+        "seed": 6502
+      },
+      "nTrain": 200,
+      "nTest": 500,
+      "trainFile": "datasets/feynman_I_8_14.train.csv",
+      "testFile": "datasets/feynman_I_8_14.test.csv",
+      "trainVar": 1.0401944021450154,
+      "testVar": 1.006620522386531,
+      "targetRange": [
+        0.05470232025047988,
+        5.233225791581638
+      ]
+    },
+    {
+      "id": "feynman_I_27_6",
+      "family": "Feynman",
+      "name": "Feynman I.27.6",
+      "source": "AI-Feynman FeynmanEquations.csv (SJ001/AI-Feynman) — I.27.6 (lens maker / series; ranges from CSV)",
+      "formula": "1 / (1/d1 + n/d2)",
+      "variables": [
+        "d1",
+        "d2",
+        "n"
+      ],
+      "trainDomain": {
+        "d1": [
+          1,
+          5
+        ],
+        "d2": [
+          1,
+          5
+        ],
+        "n": [
+          1,
+          5
+        ]
+      },
+      "testDomain": {
+        "d1": [
+          1,
+          5
+        ],
+        "d2": [
+          1,
+          5
+        ],
+        "n": [
+          1,
+          5
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 200,
+        "seed": 6503
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 500,
+        "seed": 6504
+      },
+      "nTrain": 200,
+      "nTest": 500,
+      "trainFile": "datasets/feynman_I_27_6.train.csv",
+      "testFile": "datasets/feynman_I_27_6.test.csv",
+      "trainVar": 0.12786139631479485,
+      "testVar": 0.12976607323424902,
+      "targetRange": [
+        0.21194852922111404,
+        2.1634924174623364
+      ]
+    },
+    {
+      "id": "feynman_I_29_16",
+      "family": "Feynman",
+      "name": "Feynman I.29.16",
+      "source": "AI-Feynman FeynmanEquations.csv (SJ001/AI-Feynman) — I.29.16 (wave interference; ranges from CSV)",
+      "formula": "sqrt(x1^2 + x2^2 - 2*x1*x2*cos(theta1 - theta2))",
+      "variables": [
+        "x1",
+        "x2",
+        "theta1",
+        "theta2"
+      ],
+      "trainDomain": {
+        "x1": [
+          1,
+          5
+        ],
+        "x2": [
+          1,
+          5
+        ],
+        "theta1": [
+          1,
+          5
+        ],
+        "theta2": [
+          1,
+          5
+        ]
+      },
+      "testDomain": {
+        "x1": [
+          1,
+          5
+        ],
+        "x2": [
+          1,
+          5
+        ],
+        "theta1": [
+          1,
+          5
+        ],
+        "theta2": [
+          1,
+          5
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 200,
+        "seed": 6505
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 500,
+        "seed": 6506
+      },
+      "nTrain": 200,
+      "nTest": 500,
+      "trainFile": "datasets/feynman_I_29_16.train.csv",
+      "testFile": "datasets/feynman_I_29_16.test.csv",
+      "trainVar": 3.794550642588318,
+      "testVar": 3.547860312157226,
+      "targetRange": [
+        0.10893704584484462,
+        8.682229628509049
+      ]
+    },
+    {
+      "id": "feynman_II_11_28",
+      "family": "Feynman",
+      "name": "Feynman II.11.28",
+      "source": "AI-Feynman FeynmanEquations.csv (SJ001/AI-Feynman) — II.11.28 (polarizability / Clausius-Mossotti; ranges from CSV n,alpha in [0,1])",
+      "formula": "1 + n*alpha / (1 - n*alpha/3)",
+      "variables": [
+        "n",
+        "alpha"
+      ],
+      "trainDomain": {
+        "n": [
+          0,
+          1
+        ],
+        "alpha": [
+          0,
+          1
+        ]
+      },
+      "testDomain": {
+        "n": [
+          0,
+          1
+        ],
+        "alpha": [
+          0,
+          1
+        ]
+      },
+      "trainSpec": {
+        "mode": "uniform",
+        "rows": 200,
+        "seed": 6507
+      },
+      "testSpec": {
+        "mode": "uniform",
+        "rows": 500,
+        "seed": 6508
+      },
+      "nTrain": 200,
+      "nTest": 500,
+      "trainFile": "datasets/feynman_II_11_28.train.csv",
+      "testFile": "datasets/feynman_II_11_28.test.csv",
+      "trainVar": 0.09523961077201877,
+      "testVar": 0.07381224361552628,
+      "targetRange": [
+        1.0003164402084548,
+        2.2774225469573266
+      ]
+    }
+  ]
+}

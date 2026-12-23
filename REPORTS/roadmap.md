@@ -13,7 +13,7 @@
 - [ ] Llama-3.2-1B multiscale : accepter licence HF + `$env:HF_TOKEN` puis
       `--models distilgpt2,Llama-3.2-1B` (~2.5 GB téléchargement)
 - [x] Adaptateur PySR exporté (12 datasets + manifest, runner prêt)
-- [ ] Exécuter PySR head-to-head (`pip install pysr pandas` puis run-pysr.py)
+- [x] Exécuter PySR head-to-head standard (`integrations/pysr-comparison/standard/`, 14 benchmarks SR canoniques ×5 seeds, budgets 500→16000 evals, courbes success-rate-vs-budget + mean±std log10 NMSE → `REPORTS/standard-sr-head-to-head.md`). L'ancien runner mono-seed `run-pysr.py` est remplacé par ce protocole multi-seed (issue #62)
 - [x] Audit de composition généralisé (REPORTS/composition-audit.md)
 - [x] Fix logit_ml wide-domain — réglé : metric 0 (retrain réussi)
 - [ ] Finaliser PAPER.md → LaTeX (paper/main.tex drafté) → arXiv cs.NE

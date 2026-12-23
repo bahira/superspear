@@ -11,6 +11,7 @@ MSE definition. Raw numbers only — no normalization tricks.
 | `export-datasets.ts` | Exports 12 registry tasks to `datasets/<id>.csv` (X columns + `y` column) and writes `datasets/manifest.json` (var names, domains, row counts, SPEAR champion formula / cost units / MSE). Data regenerates the engine's exact evaluation grids via each task's `exactFn`/generating AST; a self-check re-scores every ledger champion on the exported rows and prints the ratio vs the ledger metric (should be ×1.000). |
 | `run-pysr.py` | Fits `PySRRegressor(niterations=40, populations=15, binary_operators=[+,-,*,/], unary_operators=[exp,sin,cos,sqrt,log,atan], model_selection="best")` per CSV, records wall-clock time and best-equation MSE on the same rows, writes `results.json`, prints a comparison table. |
 | `datasets/` | The CSVs + `manifest.json`. |
+| `standard/` | **superspear#62**: 14 standard SR benchmarks (Nguyen/Vladislavleva/Korns/Feynman), 5 seeds, budget ladder 500→16000 evals, success-rate-vs-budget + mean±std log10 NMSE. See `standard/README.md` and `REPORTS/standard-sr-head-to-head.md`. |
 
 ## How to run
 
