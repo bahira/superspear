@@ -1,0 +1,21 @@
+{
+  "name": "spear-mcp",
+  "version": "1.12.0",
+  "description": "SPEAR MCP server: symbolic regression tools for LLM agents over stdio.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "spear-mcp": "dist/server.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bahira/superspear.git",
+    "directory": "packages/spear-mcp"
+  }
+}

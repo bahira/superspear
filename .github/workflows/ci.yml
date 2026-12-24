@@ -64,6 +64,16 @@ jobs:
       - name: MCP server smoke test
         run: node scripts/test-mcp.js
 
+      # The "MCP-native" pitch needs a bin, not a clone + npx tsx. The bundle is
+      # generated (like the kernels package), so regenerate and fail on drift,
+      # then run the same smoke test against the shippable artifact.
+      - name: MCP package is up to date
+        run: |
+          npx tsx scripts/gen-mcp-package.ts
+          git diff --exit-code packages/spear-mcp
+      - name: MCP package smoke test (bundled, plain node)
+        run: node scripts/test-mcp.js packages/spear-mcp/dist/server.mjs
+
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude
       # pattern), CI fails until the task is re-scaffolded and audited.

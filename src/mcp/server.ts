@@ -26,20 +26,34 @@ import {
 } from "../lib/spear/engine.js";
 import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // ---------------------------------------------------------------------------
 // Ledger access
 // ---------------------------------------------------------------------------
 
-const LEDGER_PATH = join(import.meta.dirname ?? ".", "..", "..", "spear-hall-of-fame.json");
+// The ledger sits at the repo root; the published spear-mcp package ships a
+// copy inside dist/, so try the known locations instead of one fixed path.
+function findLedger(): string {
+  const here = import.meta.dirname ?? ".";
+  const candidates = [
+    process.env.SPEAR_LEDGER,
+    join(here, "..", "..", "spear-hall-of-fame.json"),
+    join(here, "..", "spear-hall-of-fame.json"),
+    join(here, "spear-hall-of-fame.json"),
+  ].filter((p): p is string => typeof p === "string" && p.length > 0);
+  return candidates.find((p) => existsSync(p)) ?? candidates[1];
+}
+const LEDGER_PATH = findLedger();
 const PKG_VERSION = (() => {
-  try {
-    return JSON.parse(readFileSync(join(import.meta.dirname ?? ".", "..", "..", "package.json"), "utf8")).version as string;
-  } catch {
-    return "0.0.0";
+  const here = import.meta.dirname ?? ".";
+  for (const p of [join(here, "..", "..", "package.json"), join(here, "..", "package.json")]) {
+    try {
+      return JSON.parse(readFileSync(p, "utf8")).version as string;
+    } catch {}
   }
+  return "0.0.0";
 })();
 
 function loadLedger(): Record<string, any> {

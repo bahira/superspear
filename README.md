@@ -48,8 +48,10 @@ From a clone of this repo, add the stdio MCP server to any MCP client
 ```
 
 It exposes five tools: `discover`, `list_kernels`, `get_kernel`,
-`evaluate_kernel`, `run_benchmark`. Postgres is **only** needed by the
-dashboard below; everything on this page runs without it.
+`evaluate_kernel`, `run_benchmark`. Once the `spear-mcp` package is published,
+`{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config.
+Postgres is **only** needed by the dashboard below; everything on this page
+runs without it.
 
 ## Dashboard
 

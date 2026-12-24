@@ -1,12 +1,15 @@
 // MCP server smoke test — verifies tools/list returns all 5 tools.
+// usage: node scripts/test-mcp.js [built-server.mjs]
+// Without an argument it drives the TypeScript source through tsx; with one it
+// drives the bundled package entry with plain node (the shippable artifact).
 const { spawn } = require("child_process");
 const path = require("path");
 
+const entry = process.argv[2];
 const tsxCli = path.resolve(__dirname, "..", "node_modules", "tsx", "dist", "cli.mjs");
-const p = spawn(process.execPath, [tsxCli, "src/mcp/server.ts"], {
-  cwd: path.resolve(__dirname, ".."),
-  stdio: ["pipe", "pipe", "pipe"],
-});
+const p = entry
+  ? spawn(process.execPath, [path.resolve(entry)], { cwd: path.resolve(__dirname, ".."), stdio: ["pipe", "pipe", "pipe"] })
+  : spawn(process.execPath, [tsxCli, "src/mcp/server.ts"], { cwd: path.resolve(__dirname, ".."), stdio: ["pipe", "pipe", "pipe"] });
 
 let buf = "";
 let done = false;

@@ -1,0 +1,51 @@
+name: Publish spear-mcp
+
+on:
+  push:
+    tags:
+      - "spear-mcp-v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Regenerate the MCP package
+        run: npx tsx scripts/gen-mcp-package.ts
+
+      - name: Smoke test the bundled server
+        run: node scripts/test-mcp.js packages/spear-mcp/dist/server.mjs
+
+      - name: Version matches tag
+        working-directory: packages/spear-mcp
+        run: |
+          node -e "const v = require('./package.json').version; const tag = process.env.GITHUB_REF_NAME.replace(/^spear-mcp-v/, ''); if (v !== tag) { console.error('package.json ' + v + ' != tag ' + tag); process.exit(1); } console.log('version ' + v + ' matches tag ' + tag);"
+
+      - name: Publish dry run
+        working-directory: packages/spear-mcp
+        run: npm publish --dry-run
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish
+        working-directory: packages/spear-mcp
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
