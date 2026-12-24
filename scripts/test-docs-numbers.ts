@@ -46,6 +46,7 @@ function main(): void {
     { file: "README.md", needle: `| Kernels faster than their exact reference (ALU/SFU cost model) | **${faster}** |`, what: "faster than exact" },
     { file: "README.md", needle: `| Published package | \`spear-kernels\` ${pkgVersion},`, what: "published package version" },
     { file: "README.md", needle: `${n} tasks registered, ${n} audited as kernels`, what: "verified-claims row" },
+    { file: "README.md", needle: `${n} published kernels`, what: "quick-start kernel count" },
     { file: "RESEARCH-REFERENCE.md", needle: `kernels-${n}-brightgreen`, what: "kernels badge" },
     { file: "RESEARCH-REFERENCE.md", needle: `| Registered tasks | **${n}** (${n} audited kernels in the ledger) |`, what: "registered tasks" },
     { file: "RESEARCH-REFERENCE.md", needle: `${fast} of ${n} ledger kernels`, what: "fast-slot sentence" },

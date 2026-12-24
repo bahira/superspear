@@ -26,7 +26,7 @@ npm install spear-kernels
 ```js
 import { kernels, kernelIds } from "spear-kernels";
 
-kernelIds.length;                        // 92 published kernels
+kernelIds.length;                        // 143 published kernels
 kernels.silu.precise.eval(2);            // 1.7615941559557646
 kernels.sigmoid.fast?.eval(3);           // fast slot, when one exists
 kernels.gaussian_cdf.meta.speedupVsExact;
@@ -37,6 +37,19 @@ kernels.gelu.precise.py;                 // PyTorch source
 Every kernel exposes `precise.{js,eval,c,py,wasmBase64}`, an optional `fast` variant,
 and a `meta` block. A full WebAssembly example is in
 [`packages/spear-kernels/README.md`](packages/spear-kernels/README.md#webassembly-backend).
+
+### Drive it from an LLM (MCP, no server to host)
+
+From a clone of this repo, add the stdio MCP server to any MCP client
+(Claude Desktop, Cursor, Windsurf, ...):
+
+```json
+{ "mcpServers": { "spear": { "command": "npx", "args": ["tsx", "<repo>/src/mcp/server.ts"] } } }
+```
+
+It exposes five tools: `discover`, `list_kernels`, `get_kernel`,
+`evaluate_kernel`, `run_benchmark`. Postgres is **only** needed by the
+dashboard below; everything on this page runs without it.
 
 ## Dashboard
 
