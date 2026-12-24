@@ -6,6 +6,12 @@ import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { collectVarNames, lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
+import { buildTasks } from "../src/lib/spear/benchmarks";
+import { sampleGrid } from "./parity-shared";
+
+const PROBE_POINTS = 12;
+const PROBE_SEED = 9999;
+const shortHash = (s: string): string => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 type LedgerEntry = {
   taskId?: string;
@@ -56,8 +62,11 @@ const manifest: {
   slot: "champion" | "fast";
   variables: string[];
   astHash: string;
+  artifactHash: string;
   source: string;
 }[] = [];
+const corpusRows: { id: string; slot: string; points: number[][] }[] = [];
+const defs = new Map(buildTasks().map((t) => [t.id, t]));
 const outputNames = new Set<string>();
 let skipped = 0;
 
@@ -88,6 +97,12 @@ for (const file of files) {
   if (!lint.ok) throw new Error(`C99/MISRA lint failed for ${id}: ${lint.violations.join("; ")}`);
 
   writeFileSync(join(outDir, output), code, "utf8");
+  const dom = defs.get(id)?.domain;
+  corpusRows.push({
+    id,
+    slot: fast ? "fast" : "champion",
+    points: sampleGrid(variables.length, dom ? dom.lo : -1, dom ? dom.hi : 1, PROBE_POINTS, PROBE_SEED),
+  });
   manifest.push({
     id,
     file: output,
@@ -95,11 +110,13 @@ for (const file of files) {
     variables,
     // identifies exactly which AST produced the translation unit
     astHash: createHash("sha256").update(JSON.stringify(tree)).digest("hex").slice(0, 16),
+    // identifies the emitted artifact itself
+    artifactHash: shortHash(code),
     source: `ledger/${file}`,
   });
 }
 
-writeFileSync(join(outDir, "manifest.json"), JSON.stringify({
+const body = {
   standard: "C99",
   backend: "MISRA-C:2012 subset emitter (spear)",
   scalar: "float32_t (typedef emitted by the shared SPEAR backend)",
@@ -109,10 +126,24 @@ writeFileSync(join(outDir, "manifest.json"), JSON.stringify({
     division: "protected: denominator floored at ±1e-4 (sign-preserving), result clamped to ±1e4",
     precision: "float32_t arithmetic; f64 evaluate() is the reference used by the parity audits",
   },
+  // the exact probe corpus the C<->WASM parity audit executes: same generator,
+  // seed and points as scripts/test-c99-export.ts
+  corpus: {
+    generator: "scripts/parity-shared.ts sampleGrid",
+    points: PROBE_POINTS,
+    seed: PROBE_SEED,
+    hash: shortHash(JSON.stringify(corpusRows)),
+  },
+  // hashes establish artifact identity, not correctness: they tell you WHICH
+  // bytes you have, the parity audit tells you whether they are right
+  note: "hashes establish identity, not correctness (see CODEX-INTEGRATION.md §5)",
   slot: fast ? "fast" : "champion",
   count: manifest.length,
   skipped,
   kernels: manifest,
-}, null, 2) + "\n", "utf8");
+};
+const manifestHash = shortHash(JSON.stringify(body));
+
+writeFileSync(join(outDir, "manifest.json"), JSON.stringify({ ...body, manifestHash }, null, 2) + "\n", "utf8");
 
 console.log(`Exported ${manifest.length} ${fast ? "fast" : "champion"} kernels to ${outDir} (skipped ${skipped}).`);
