@@ -37,22 +37,22 @@ function main(): void {
 
   // 2. a single wrong entry is rejected
   const C1 = C.map((row) => [...row]);
-  C1[2][3] += 1n;
+  C1[2][3] += BigInt(1);
   check(!freivaldsCheck(A, B, C1, { trials: 1, rng }).pass, "one wrong entry rejected (1 trial)");
 
   // 3. a fifth of the entries wrong is rejected
   const C5 = C.map((row) => [...row]);
-  for (let i = 0; i < 4; i++) C5[Math.floor(rng() * 6)][Math.floor(rng() * 7)] += 7n;
+  for (let i = 0; i < 4; i++) C5[Math.floor(rng() * 6)][Math.floor(rng() * 7)] += BigInt(7);
   check(!freivaldsCheck(A, B, C5, { rng }).pass, "several wrong entries rejected");
 
   // 4. adversarial: A has a zero row, C is wrong only in that row.
   //    Binary vectors miss whenever r hits a zero coordinate pair; uniform F_p
   //    vectors miss with probability ~1/p.
   const A0 = A.map((row) => [...row]);
-  A0[1] = A0[1].map(() => 0n);
+  A0[1] = A0[1].map(() => BigInt(0));
   const C0 = matMulExact(A0, B);
   const Cw = C0.map((row) => [...row]);
-  Cw[1][3] += 1n; // one wrong entry, in the row A cannot see
+  Cw[1][3] += BigInt(1); // one wrong entry, in the row A cannot see
   let missBin = 0, missUni = 0;
   const N = 300;
   for (let i = 0; i < N; i++) {

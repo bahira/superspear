@@ -14,16 +14,16 @@
 
 export type IntMatrix = readonly (readonly bigint[])[];
 
-export const MERSENNE_61 = (1n << 61n) - 1n; // prime, the GF(2^61-1) modulus
+export const MERSENNE_61 = (BigInt(1) << BigInt(61)) - BigInt(1); // prime, the GF(2^61-1) modulus
 
 /** Exact reference product in BigInt. */
 export function matMulExact(A: IntMatrix, B: IntMatrix): bigint[][] {
   const m = A.length, k = B.length, n = B[0]?.length ?? 0;
   if (A[0]?.length !== k) throw new Error("matMulExact: A cols != B rows");
-  const C: bigint[][] = Array.from({ length: m }, () => Array<bigint>(n).fill(0n));
+  const C: bigint[][] = Array.from({ length: m }, () => Array<bigint>(n).fill(BigInt(0)));
   for (let i = 0; i < m; i++)
     for (let j = 0; j < n; j++) {
-      let s = 0n;
+      let s = BigInt(0);
       for (let l = 0; l < k; l++) s += A[i][l] * B[l][j];
       C[i][j] = s;
     }
@@ -32,13 +32,13 @@ export function matMulExact(A: IntMatrix, B: IntMatrix): bigint[][] {
 
 function mod(x: bigint, p: bigint): bigint {
   const r = x % p;
-  return r < 0n ? r + p : r;
+  return r < BigInt(0) ? r + p : r;
 }
 
 /** M·v mod p (v has M's column count). */
 export function matVecModP(M: IntMatrix, v: readonly bigint[], p: bigint): bigint[] {
   return M.map((row) => {
-    let s = 0n;
+    let s = BigInt(0);
     for (let j = 0; j < row.length; j++) s += row[j] * v[j];
     return mod(s, p);
   });
@@ -60,7 +60,7 @@ export function mulberry32(seed: number): () => number {
 export function randFp(rng: () => number, p: bigint): bigint {
   const hi = BigInt(Math.floor(rng() * 4294967296));
   const lo = BigInt(Math.floor(rng() * 4294967296));
-  return ((hi << 32n) | lo) % p;
+  return ((hi << BigInt(32)) | lo) % p;
 }
 
 export type FreivaldsResult = {
@@ -91,7 +91,7 @@ export function freivaldsCheck(A: IntMatrix, B: IntMatrix, C: IntMatrix, opts: F
 
   for (let t = 0; t < trials; t++) {
     const r: bigint[] = Array.from({ length: n }, () =>
-      vector === "binary" ? (rng() < 0.5 ? 0n : 1n) : randFp(rng, p),
+      vector === "binary" ? (rng() < 0.5 ? BigInt(0) : BigInt(1)) : randFp(rng, p),
     );
     const left = matVecModP(Am, matVecModP(Bm, r, p), p);
     const right = matVecModP(Cm, r, p);
