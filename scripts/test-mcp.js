@@ -50,6 +50,8 @@ setTimeout(() => {
   }, 300);
 }, 500);
 
+// 60 s, not 15: the smoke test only needs an upper bound, and tsx startup on a
+// 2-core machine can exceed 15 s (false TIMEOUT, measured locally).
 setTimeout(() => {
   if (!done) { console.error("TIMEOUT"); process.exit(1); }
-}, 15000);
+}, 60000);

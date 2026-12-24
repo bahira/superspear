@@ -82,10 +82,10 @@ server.tool(
     try {
       const target = parseFormula(formula);
       const vars = [...new Set(collectVarNames(target))];
-      if (vars.length === 0) return err("La formule doit contenir au moins une variable.");
+      if (vars.length === 0) return err("The formula must contain at least one variable.");
 
       const vName = varName ?? vars[0];
-      if (!vars.includes(vName)) return err(`Variable '${vName}' absente.`);
+      if (!vars.includes(vName)) return err(`Variable '${vName}' is not present in the formula.`);
 
       const loV = num(lo, -5);
       const hiV = num(hi, 5);
@@ -118,7 +118,7 @@ server.tool(
         const pt: Record<string, number> = {};
         for (const v of vars) pt[v] = varsMap[v][i];
         ys[i] = evaluateScalar(target, pt);
-        if (!Number.isFinite(ys[i])) return err(`Non-finite à ${JSON.stringify(pt)}.`);
+        if (!Number.isFinite(ys[i])) return err(`Non-finite value at ${JSON.stringify(pt)}.`);
       }
 
       // evolve
@@ -183,10 +183,10 @@ server.tool(
       const MIN_R2 = 0.9;
       if (!Number.isFinite(finalMse) || !Number.isFinite(finalR2) || finalR2 < MIN_R2) {
         return err(
-          `découverte rejetée par le gate de validité — R² ${Number.isFinite(finalR2) ? finalR2.toFixed(4) : "NaN"} < ${MIN_R2} ` +
-          `(MSE ${finalMse}, R² holdout ${Number.isFinite(r2Ho) ? r2Ho.toFixed(4) : "NaN"}). ` +
-          `Formule candidate : ${nodeToString(best)}. ` +
-          `Pistes : domaines par variable via 'domains' (ex. {age: [0, 40]}), plus de generations, une autre seed (le GP est stochastique : le meme probleme peut passer ou non selon le tirage), ou une cible mieux conditionnée.`,
+          `discovery rejected by the validity gate - R2 ${Number.isFinite(finalR2) ? finalR2.toFixed(4) : "NaN"} < ${MIN_R2} ` +
+          `(MSE ${finalMse}, holdout R2 ${Number.isFinite(r2Ho) ? r2Ho.toFixed(4) : "NaN"}). ` +
+          `Candidate formula: ${nodeToString(best)}. ` +
+          `Suggestions: per-variable domains via 'domains' (e.g. {age: [0, 40]}), more generations, another seed (the GP is stochastic: the same problem may pass or not depending on the draw), or a better-conditioned target.`,
         );
       }
 
@@ -247,7 +247,7 @@ server.tool(
   async ({ id }) => {
     const led = loadLedger();
     const e = led[id];
-    if (!e) return err(`Kernel '${id}' introuvable.`);
+    if (!e) return err(`Kernel '${id}' not found.`);
     const tree = e.tree ? parseNode(e.tree) : null;
     return ok(JSON.stringify({
       id,
@@ -282,9 +282,9 @@ server.tool(
   async ({ id, slot, inputs }) => {
     const led = loadLedger();
     const e = led[id];
-    if (!e) return err(`Kernel '${id}' introuvable.`);
+    if (!e) return err(`Kernel '${id}' not found.`);
     const treeSrc = slot === "fast" ? (e.fastTree ?? e.tree) : e.tree;
-    if (!treeSrc) return err(`Pas d'arbre pour '${id}'.`);
+    if (!treeSrc) return err(`No AST stored for '${id}'.`);
     const node = parseNode(treeSrc);
     const val = evaluateScalar(node, inputs as Record<string, number>);
     return ok(JSON.stringify({ id, slot, inputs, result: val }));
@@ -305,7 +305,7 @@ server.tool(
   async ({ budget: bud, taskIds }) => {
     // This would normally spawn the farm; for MCP simplicity we report status.
     return ok(JSON.stringify({
-      note: "Pour lancer une vraie passe, utilisez: npx tsx scripts/run-farm.ts <seed> <budget> <workers> [taskIds]",
+      note: "To launch a real pass, use: npx tsx scripts/run-farm.ts <seed> <budget> <workers> [taskIds]",
       total_tasks_in_registry: Object.keys(loadLedger()).length,
       suggested_command: taskIds?.length
         ? `npx tsx scripts/run-farm.ts $(date +%s) ${bud} ${taskIds.length} ${taskIds.join(",")}`
@@ -342,7 +342,7 @@ function ok(data: unknown) {
   return { content: [{ type: "text" as const, text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }] };
 }
 function err(msg: string) {
-  return { content: [{ type: "text" as const, text: `Erreur: ${msg}` }], isError: true };
+  return { content: [{ type: "text" as const, text: `Error: ${msg}` }], isError: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -352,7 +352,7 @@ function err(msg: string) {
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error("[SPEAR MCP] serveur démarré sur stdio");
+  console.error("[SPEAR MCP] server started on stdio");
 }
 
 main().catch((e) => {
