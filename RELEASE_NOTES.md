@@ -7,7 +7,7 @@ First tagged release of SPEAR Lab: a symbolic-regression engine (multi-objective
 - **48-task benchmark registry** spanning NN activations, LLM inference glue, physics, finance, shaders, and control.
 - **14 exact solutions** — tasks solved to machine precision (MSE ≤ 1e-8), including 7 records at *exactly* 0: Lorentz factor γ(β), Lambert W₀, RoPE rotation, optical-flow gradient, bilinear upsampling weight, LayerNorm rsqrt, atan unit.
 - **18 kernels faster than their exact reference kernel**, priced in GPU ALU/SFU units (`mul/add`=1, `div`=4, `exp/sin/cos/log`≈20).
-- **Iterative solvers replaced by O(1) formulas**: up to **×1840** vs Monte-Carlo estimation for the Gaussian CDF Φ(x); documented replacements span ×6–×1840 (RK4 geodesics, RKF45, Euler-Cromer, Jacobi sweeps, Newton-DLS IK).
+- **Iterative solvers replaced by O(1) formulas**: three solver replacements spanning **×1.7–×33** (Jacobi eigensolver, Newton-DLS IK, Euler-Cromer pendulum). The earlier ×1840 (Gaussian CDF vs Monte-Carlo) and ×185 (Kerr vs RK4) figures were withdrawn as strawman baselines (see `PAPER.md` §4.3).
 - **Edge CPU measurements (WASM, 200k elements)**: SiLU **×2.12** (864 → 409 ns/el), GELU ×2.32 vs industry tanh approximant. Slower variants are reported as measured, not hidden.
 - **Real LLM validation**: the 5-unit KV-cache eviction rule `4.5·S + A + R` validated on genuine distilgpt2 attention traces — **80.31 %** future attention mass retained vs **80.20 %** for H2O and 80.07 % for StreamingLLM.
 
