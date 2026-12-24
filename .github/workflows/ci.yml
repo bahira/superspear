@@ -140,6 +140,13 @@ jobs:
       - name: Headline numbers in the docs match the ledger
         run: npx tsx scripts/test-docs-numbers.ts
 
+      # Randomized modular spot checks as a fast independent verifier for
+      # integer matrix products: declared miss bound (<= p^-t, p = 2^61-1)
+      # plus an exact BigInt reference suite. Not a proof, and no substitute
+      # for differential testing.
+      - name: Freivalds verifier suite
+        run: npx tsx scripts/test-freivalds.ts
+
       - name: Reference laws reproduce their targets
         run: npx tsx scripts/verify-exact-laws.ts
 
