@@ -147,6 +147,12 @@ jobs:
       - name: Freivalds verifier suite
         run: npx tsx scripts/test-freivalds.ts
 
+      # The exported npm package is the only user-facing artifact. Corrupt it
+      # the way a bad upload or a partial copy would and record what is caught:
+      # 45 of 100 single-byte flips stay invisible without a manifest (#60).
+      - name: Exported package robustness
+        run: npx tsx scripts/test-package-robustness.ts
+
       - name: Reference laws reproduce their targets
         run: npx tsx scripts/verify-exact-laws.ts
 
