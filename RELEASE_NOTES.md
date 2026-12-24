@@ -76,4 +76,14 @@ const silu = kernels.silu.fast.eval; // JS closure; .c/.py carry CUDA/torch sour
 
 Records are measured on benchmark domains and flagged when they diverge outside them; every ledger entry carries its seed and iteration; same seed ⇒ same data, same formulas, same metrics. Speed multipliers marked as cost-model units are cross-checked by wall-clock benchmarks in `scripts/export-audit.ts`.
 
+What does not work, recorded so the dead ends are not retried (from the XENO
+side, `docs/XENO-TOP50.md` #40; not re-measured in this repository):
+
+| Attempt | Result | Reading |
+|---|---|---|
+| XENO codec mode `0x07` | 0.24–0.58x | a RAM-footprint tool, not a speed-up |
+| layer-skip | 0.25x | slower than the full pass |
+| `.xnt` container | no effect on generation | load-time only |
+| bit-exact weights | yes, but logits differ by ≤1–3 ULP | not bit-exact end to end |
+
 MIT licensed — free to use, modify, and ship; the discovered formulas are yours too.
