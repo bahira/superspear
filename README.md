@@ -46,14 +46,14 @@ is the one in [`packages/spear-kernels/package.json`](packages/spear-kernels/pac
 
 | Metric | Value |
 |---|---|
-| Benchmark tasks registered | **114** |
-| Audited kernels in the ledger (`ledger/`) | **143** (`92` published in `spear-kernels` 1.11.3) |
-| Solved to MSE < 1e-30 | **61** |
-| Solved at exactly zero MSE | **44** |
-| Solved to MSE ≤ 1e-12 / ≤ 1e-8 | **75** / **78** |
-| Validated fast slots | **56** |
-| Kernels faster than their exact reference (ALU/SFU cost model) | **36** |
-| Published package | `spear-kernels` 1.11.3, zero runtime dependencies |
+| Benchmark tasks registered | **143** |
+| Audited kernels in the ledger (`ledger/`) | **143** (all published in `spear-kernels` 1.12.0) |
+| Solved to MSE < 1e-30 | **68** |
+| Solved at exactly zero MSE | **46** |
+| Solved to MSE ≤ 1e-12 / ≤ 1e-8 | **84** / **88** |
+| Validated fast slots | **90** |
+| Kernels faster than their exact reference (ALU/SFU cost model) | **45** |
+| Published package | `spear-kernels` 1.12.0, zero runtime dependencies |
 
 Accuracy is measured on the benchmark domains in the ledger. Extrapolation outside
 them is not guaranteed.
@@ -62,7 +62,7 @@ them is not guaranteed.
 
 | Claim | How it is checked |
 |---|---|
-| Kernel accuracy | Per-task ledger with seeded replay; 114 tasks registered, 92 audited as kernels |
+| Kernel accuracy | Per-task ledger with seeded replay; 143 tasks registered, 143 audited as kernels |
 | Cross-runtime parity | WASM↔JS, C99↔WASM, and JS/WASM/C/PyTorch operator parity in CI |
 | C export is portable | MISRA-C export compiled with gcc, then compared against WASM output |
 | Rust runtime matches | `cargo test --release` VM and cost parity |

@@ -133,6 +133,13 @@ jobs:
       - name: Public site data matches the ledger
         run: npx tsx scripts/test-site-data-fresh.ts
 
+      # The site check above covers ledger<->site. README, RESEARCH-REFERENCE,
+      # llms.txt and the package README had drifted to four different counts
+      # (92/114, 89/36, 48/14, 9 exact): each froze the number of its own day.
+      # They now all have to repeat the ledger's numbers exactly.
+      - name: Headline numbers in the docs match the ledger
+        run: npx tsx scripts/test-docs-numbers.ts
+
       - name: Reference laws reproduce their targets
         run: npx tsx scripts/verify-exact-laws.ts
 
