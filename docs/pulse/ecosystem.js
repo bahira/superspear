@@ -74,7 +74,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/Vaektor/",
     repo: "bahira/Vaektor",
     group: "Runtime",
-    desc: "SE(3) Lie group & FP64 CUDA kernel (AGPL-3.0-only / Commercial)",
+    desc: "SE(3) Lie group & FP64 CUDA kernel (MIT)",
   },
   {
     id: "omega-inference",
