@@ -75,6 +75,8 @@ jobs:
         run: node scripts/test-mcp.js packages/spear-mcp/dist/server.mjs
       - name: parseFormula & normalized MCP discover regressions
         run: npx tsx scripts/test-parse-and-discover.ts
+      - name: Memory-bound axes (Roofline, codecs, CSE fusion, multi-budget policy, MCP tools)
+        run: npx tsx scripts/test-memory-bound.ts
 
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude

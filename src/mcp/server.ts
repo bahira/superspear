@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPEAR MCP Server — exposes the symbolic regression engine to LLM agents.
 //
-// Tools: discover, list_kernels, get_kernel, evaluate_kernel, run_benchmark
+// Tools: discover, discover_codec, fuse_kernels, discover_policy, list_kernels, get_kernel, evaluate_kernel, run_benchmark
 // Transport: stdio (standard for local MCP servers)
 //
 // Usage: npx tsx src/mcp/server.ts
@@ -24,6 +24,13 @@ import {
   setTranscendentalCost,
   resetTranscendentalCost,
 } from "../lib/spear/engine.js";
+import {
+  discoverMemoryAware,
+  discoverDequantizer,
+  discoverPredictor,
+  toFusedStreamC,
+  discoverMemoryPolicy,
+} from "../lib/spear/memory.js";
 import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -91,8 +98,12 @@ server.tool(
     populationSize: z.number().optional().describe("Population size (default: 120)"),
     transcendentals: z.boolean().optional().describe("Allow exp/sin/cos/log/atan/asin/tanh/acos/erf in search (default true)"),
     transcendentalCost: z.number().optional().describe("Cost in ALU/SFU units per transcendental op (default 20). Set to 1 for bandwidth-bound GPUs where SFU ops are effectively free — removes the anti-transcendental bias."),
+    profile: z.enum(["compute", "memory_bound"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99)."),
+    bytesPerVar: z.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
+    bandwidthGBs: z.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
+    peakGflops: z.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost }) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops }) => {
     try {
       const target = parseFormula(formula);
       const vars = [...new Set(collectVarNames(target))];
@@ -106,6 +117,52 @@ server.tool(
       const rows = clampInt(rowsIn ?? 400, 20, 4000);
       const gens = clampInt(generations ?? 60, 5, 200);
       const pop = clampInt(populationSize ?? 120, 20, 300);
+
+      if (profile === "memory_bound") {
+        const res = discoverMemoryAware(
+          { formula, lo: loV, hi: hiV, domains: domains as Record<string, [number, number]> | undefined, rows },
+          {
+            generations: gens,
+            populationSize: pop,
+            transcendentals: transcendentals !== false,
+            profile: {
+              ...(bytesPerVar !== undefined ? { bytesPerVar: num(bytesPerVar, 4) } : {}),
+              ...(bandwidthGBs !== undefined ? { bandwidthGBs: num(bandwidthGBs, 50) } : {}),
+              ...(peakGflops !== undefined ? { peakGflops: num(peakGflops, 120) } : {}),
+              transcendentalCost: num(transcendentalCost, 20),
+            },
+          },
+        );
+        const MIN_R2 = 0.9;
+        if (!Number.isFinite(res.mse) || !Number.isFinite(res.r2) || res.r2 < MIN_R2) {
+          return err(
+            `discovery rejected by the validity gate - R2 ${Number.isFinite(res.r2) ? res.r2.toFixed(4) : "NaN"} < ${MIN_R2} ` +
+            `(MSE ${res.mse}, holdout R2 ${Number.isFinite(res.r2Holdout) ? res.r2Holdout.toFixed(4) : "NaN"}). ` +
+            `Candidate formula: ${res.formula}.`,
+          );
+        }
+        const targetCost = estimateCost(target);
+        return ok({
+          discovered_formula: res.formula,
+          profile: "memory_bound",
+          cost_units: res.costUnits,
+          mse: res.mse,
+          r2: res.r2,
+          r2_holdout: res.r2Holdout,
+          target_cost_units: targetCost,
+          speedup_vs_target: +(targetCost / Math.max(1, res.costUnits)).toFixed(2),
+          generations_used: res.generationsUsed,
+          duration_ms: res.durationMs,
+          roofline: res.roofline,
+          baseline_roofline: res.baselineRoofline,
+          vars_dropped: res.varsDropped,
+          bytes_saved_pct: +res.bytesSavedPct.toFixed(2),
+          stream_c: res.streamC,
+          misra_c: res.misraC,
+          python: res.python,
+          wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
+        });
+      }
 
       // dataset: quasi-uniform grids per variable over [lo,hi]; each variable
       // gets its own irrational multiplier so multi-var regressors aren't
@@ -306,6 +363,148 @@ server.tool(
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64"),
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1b: discover_codec — packed dequantizer or closed-loop DPCM predictor
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_codec",
+  "Discover a symbolic compression codec for memory-bound arrays: either a packed 4/8-bit algebraic non-uniform dequantizer approximating Lloyd-Max centroids, or a closed-loop DPCM residual predictor minimizing quantized Shannon entropy. Emits strict C99 streaming encode/decode routines.",
+  {
+    mode: z.enum(["dequantizer", "predictor"]).describe("Codec mode: 'dequantizer' (4/8-bit Lloyd-Max curve) or 'predictor' (closed-loop DPCM residual entropy)"),
+    samples: z.array(z.number()).min(16).describe("Representative sample array (distribution for dequantizer, ordered series for predictor)"),
+    bits: z.number().optional().describe("Quantization bits: 4 or 8 for dequantizer (default 4); 2–16 for predictor (default 8)"),
+    lags: z.number().optional().describe("Autoregressive lag count for predictor mode (default 3, range 1–8)"),
+    step: z.number().optional().describe("Optional explicit quantization step delta for predictor mode"),
+    generations: z.number().optional().describe("Evolution generations (default 70, range 10–200)"),
+    populationSize: z.number().optional().describe("Population size (default 120, range 20–300)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+  },
+  async ({ mode, samples, bits, lags, step, generations, populationSize, seed }) => {
+    try {
+      if (mode === "dequantizer") {
+        const b: 4 | 8 = bits === 8 ? 8 : 4;
+        const res = discoverDequantizer(samples, { bits: b, generations, populationSize, seed });
+        return ok({
+          mode,
+          bits: res.bits,
+          levels: res.levels,
+          scale: res.scale,
+          formula: res.formula,
+          rmse_uniform: res.rmseUniform,
+          rmse_lloyd_oracle: res.rmseLloydOracle,
+          rmse_spear: res.rmseSpear,
+          sqnr_db_uniform: +res.sqnrDbUniform.toFixed(2),
+          sqnr_db_spear: +res.sqnrDbSpear.toFixed(2),
+          compression_ratio: res.compressionRatio,
+          bytes_per_elem: res.bytesPerElem,
+          duration_ms: res.durationMs,
+          c_code: res.cCode,
+        });
+      }
+      const res = discoverPredictor(samples, { lags, step, bits, generations, populationSize, seed });
+      return ok({
+        mode,
+        lags: res.lags,
+        delta: res.delta,
+        formula: res.formula,
+        raw_f32_bits: res.rawF32Bits,
+        raw_quant_bits: +res.rawQuantBits.toFixed(4),
+        delta_1st_bits: +res.delta1stBits.toFixed(4),
+        spear_bits: +res.spearBits.toFixed(4),
+        compression_vs_f32: +res.compressionVsF32.toFixed(2),
+        mse_residual: res.mseResidual,
+        duration_ms: res.durationMs,
+        c_code: res.cCode,
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1c: fuse_kernels — multi-output CSE DAG & single-pass C99 streaming
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "fuse_kernels",
+  "Fuse multiple scalar formulas sharing inputs into a single-pass strict C99 streaming kernel with topological common-subexpression elimination (CSE) and optional sum/max scalar reduction (zero output array writes).",
+  {
+    formulas: z.record(z.string(), z.string()).describe("Map of output name -> SPEAR formula string"),
+    fnName: z.string().optional().describe("Generated C99 function name (default: spear_fused_stream)"),
+    reduce: z.enum(["none", "sum", "max"]).optional().describe("Optional single-pass reduction mode (default: 'none')"),
+  },
+  async ({ formulas, fnName, reduce }) => {
+    try {
+      const entries = Object.entries(formulas as Record<string, string>);
+      if (entries.length === 0) return err("Provide at least one output formula.");
+      const outputs = entries.map(([name, expr]) => ({ name, node: parseFormula(expr) }));
+      const vars = [...new Set(outputs.flatMap((o) => collectVarNames(o.node)))];
+      const fused = toFusedStreamC(outputs, vars, { fnName, reduce });
+      return ok({
+        outputs: outputs.map((o) => o.name),
+        vars,
+        reduce: reduce ?? "none",
+        nodes_before: fused.cse.nodesBefore,
+        nodes_after: fused.cse.nodesAfter,
+        ops_saved_by_cse: fused.cse.opsSavedByCse,
+        cse_bindings: fused.cse.bindings.length,
+        bytes_per_elem_unfused: fused.bytesPerElemUnfused,
+        bytes_per_elem_fused: fused.bytesPerElemFused,
+        traffic_reduction_ratio: +fused.trafficReductionRatio.toFixed(3),
+        c_code: fused.code,
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1d: discover_policy — multi-budget eviction/routing policy discovery
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_policy",
+  "Discover a memory-eviction or precision-routing scoring formula jointly across multiple byte budgets (preventing single-budget cherry-picking) while pruning unused metadata feature columns.",
+  {
+    trace: z.array(
+      z.object({
+        features: z.record(z.string(), z.number()),
+        importance: z.number(),
+        bytes: z.number().optional(),
+      }),
+    ).min(8).describe("Trace items with feature values, importance weight, and optional byte size"),
+    budgets: z.array(z.number()).optional().describe("Fractional byte budgets in (0, 1) (default: [0.125, 0.25, 0.5])"),
+    generations: z.number().optional().describe("Evolution generations (default 60, range 10–200)"),
+    populationSize: z.number().optional().describe("Population size (default 100, range 20–300)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+  },
+  async ({ trace, budgets, generations, populationSize, seed }) => {
+    try {
+      const res = discoverMemoryPolicy(trace, { budgets, generations, populationSize, seed });
+      return ok({
+        formula: res.formula,
+        budgets: res.budgets,
+        mean_retention: res.meanRetention,
+        mean_oracle_ratio: res.meanOracleRatio,
+        worst_budget_retention: res.worstBudgetRetention,
+        worst_margin_over_random: res.worstMarginOverRandom,
+        vars_available: res.varsAvailable,
+        vars_used: res.varsUsed,
+        vars_dropped: res.varsDropped,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
+        python: res.python,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
       });
     } catch (e) {
       return err(String(e).slice(0, 300));

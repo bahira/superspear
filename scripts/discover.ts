@@ -25,6 +25,7 @@ import {
   wrapAffine,
   type SpearNode,
 } from "../src/lib/spear/engine";
+import { discoverMemoryAware } from "../src/lib/spear/memory";
 import { mse, linfError, r2Score } from "../src/lib/spear/math-utils";
 
 function main() {
@@ -33,14 +34,45 @@ function main() {
   const lo = Number(args[1]);
   const hi = Number(args[2]);
   const alu = args.includes("--alu");
+  const memoryMode = args.includes("--memory");
   const rowsIdx = args.indexOf("--rows");
   const rows = rowsIdx !== -1 ? Number(args[rowsIdx + 1]) : 2000;
   const gensIdx = args.indexOf("--gens");
   const generations = gensIdx !== -1 ? Number(args[gensIdx + 1]) : 40;
 
   if (!formula || !Number.isFinite(lo) || !Number.isFinite(hi)) {
-    console.error('usage: npx tsx scripts/discover.ts "<formula>" <lo> <hi> [--alu] [--rows N] [--gens N]');
+    console.error('usage: npx tsx scripts/discover.ts "<formula>" <lo> <hi> [--alu] [--memory] [--rows N] [--gens N]');
     process.exit(1);
+  }
+
+  if (memoryMode) {
+    const res = discoverMemoryAware(
+      { formula, lo, hi, rows },
+      { generations, transcendentals: !alu },
+    );
+    console.log(JSON.stringify(
+      {
+        target: formula,
+        domain: `[${lo}, ${hi}]`,
+        profile: "memory_bound",
+        discovered: res.formula,
+        cost_units: res.costUnits,
+        mse: res.mse,
+        r2: res.r2,
+        r2_holdout: res.r2Holdout,
+        linf: res.linf,
+        pure_alu: alu,
+        roofline: res.roofline,
+        baseline_roofline: res.baselineRoofline,
+        vars_dropped: res.varsDropped,
+        bytes_saved_pct: +res.bytesSavedPct.toFixed(2),
+        duration_ms: res.durationMs,
+        stream_c: res.streamC,
+      },
+      null,
+      2,
+    ));
+    return;
   }
 
   const target = parseFormula(formula);
