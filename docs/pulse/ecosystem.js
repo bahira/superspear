@@ -34,7 +34,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-osfs/",
     repo: "bahira/xeno-osfs",
     group: "Runtime",
-    desc: "XVM v3/v4 compressed VFS & bytecode VM (unified XVM v1-v5 taxonomy)",
+    desc: "XVM v3/v4/v6 + XVM-CERT: TCQ8 432.9 eff-GB/s (GB10), XBT1 zero-unpack & 28/28 lazy VFS",
   },
   {
     id: "SpearVM",
@@ -50,7 +50,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-browser/",
     repo: "bahira/xeno-browser",
     group: "Runtime",
-    desc: "Browser WASM runtime and sandboxed tooling",
+    desc: "Browser WASM runtime and sandboxed tooling (v6.7+)",
   },
   {
     id: "kernel-forge",
@@ -58,7 +58,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/kernel-forge/",
     repo: "bahira/kernel-forge",
     group: "Core",
-    desc: "Certified minimax kernels and interval error bounds",
+    desc: "Certified minimax kernels & Lean 4 v4.16.0 -> CUDA C++17 synthesizer",
   },
   {
     id: "xeno-kernel",
@@ -66,7 +66,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-kernel/",
     repo: "bahira/xeno-kernel",
     group: "Core",
-    desc: "Kernel library and compute primitives",
+    desc: "XENO-BARE-BRAIN Ring-0 UEFI (Ising B&B + OMEGA-BOLTZMANN, QEMU/OVMF)",
   },
   {
     id: "Vaektor",
@@ -74,7 +74,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/Vaektor/",
     repo: "bahira/Vaektor",
     group: "Runtime",
-    desc: "SE(3) Lie group and geometric compute engine",
+    desc: "SE(3) Lie group & FP64 CUDA kernel (AGPL-3.0-only / Commercial)",
   },
   {
     id: "omega-inference",
@@ -90,7 +90,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-jepa/",
     repo: "bahira/xeno-jepa",
     group: "AI & ML",
-    desc: "World-model and latent representation research",
+    desc: "World-model & 100K block-SO(3) MPPI CUDA kernel",
   },
   {
     id: "xeno-video",
@@ -98,7 +98,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-video/",
     repo: "bahira/xeno-video",
     group: "AI & ML",
-    desc: "Video compression and temporal codec experiments",
+    desc: "Lossless .xv, XVL1 SSE4.2 CRC32C (6783 MiB/s) & .xsv1 + XVM v5 xl-c99",
   },
   {
     id: "xeno-db",
@@ -106,7 +106,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-db/",
     repo: "bahira/xeno-db",
     group: "Runtime",
-    desc: "XPv4 OLAP exact top-k and CRC tiles",
+    desc: "S8 PLATO-DB (P8 adjoint, CRC32C) · GB10 mmap 3.65x raw / 16.2x decompress",
   },
   {
     id: "superspear",
@@ -114,7 +114,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/superspear/",
     repo: "bahira/superspear",
     group: "Core",
-    desc: "143 symbolic SPEAR kernels & PULSE v2 live ecosystem observatory",
+    desc: "143 symbolic SPEAR kernels, spear-mcp & PULSE v2 live ecosystem observatory",
   },
   {
     id: "experiments",
@@ -122,7 +122,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/experiments/",
     repo: "bahira/experiments",
     group: "Research",
-    desc: "Claims index, papers, and live experiment feed",
+    desc: "Claims index, papers & P8 Plato 121B<->35B MoE (97.5% Top-1 / 100% Top-5)",
   },
   {
     id: "xeno-showcase",
@@ -139,6 +139,30 @@ export const OBSERVATORY_SITES = [
     repo: "bahira/xeno-audit-cli",
     group: "Tooling",
     desc: "Automated verification, receipt-grounding hard-veto & claim audit CLI",
+  },
+  {
+    id: "xeno-arch",
+    name: "xeno-arch",
+    url: "https://bahira.github.io/xeno-arch/",
+    repo: "bahira/xeno-arch",
+    group: "AI & ML",
+    desc: "XENO-BUCKET-IEEE, Engine v2.1 CUDA Graphs & GB10 sm_121 LFM2/Jeeves benches",
+  },
+  {
+    id: "xeno-olap-wasm",
+    name: "xeno-olap-wasm",
+    url: "https://bahira.github.io/xeno-olap-wasm/",
+    repo: "bahira/xeno-olap-wasm",
+    group: "Runtime",
+    desc: "Zero-import wasm32 OLAP over compressed FP32 tiles (16/64 GiB, 99.94% pruned)",
+  },
+  {
+    id: "xpv4-quantum-d128",
+    name: "xpv4-quantum-d128",
+    url: "https://bahira.github.io/xpv4-quantum-d128/",
+    repo: "bahira/xpv4-quantum-d128",
+    group: "Research",
+    desc: "Zero-mat Ising B&B, THERMO_CERTIFIED(eps) & CUDA HYBRID-C2C-QUANTUM-36",
   },
 ];
 
