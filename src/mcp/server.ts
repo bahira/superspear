@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPEAR MCP Server — exposes the symbolic regression engine to LLM agents.
 //
-// Tools: discover, discover_codec, fuse_kernels, discover_policy, list_kernels, get_kernel, evaluate_kernel, run_benchmark
+// Tools: discover, discover_codec, fuse_kernels, discover_policy, discover_bf16, discover_index, discover_bound, discover_grad, discover_control, discover_ode, list_kernels, get_kernel, evaluate_kernel, run_benchmark
 // Transport: stdio (standard for local MCP servers)
 //
 // Usage: npx tsx src/mcp/server.ts
@@ -31,6 +31,17 @@ import {
   toFusedStreamC,
   discoverMemoryPolicy,
 } from "../lib/spear/memory.js";
+import {
+  discoverBf16,
+  discoverLearnedIndex,
+  discoverCertifiedBound,
+} from "../lib/spear/certified-discovery.js";
+import {
+  discoverForwardBackward,
+  discoverControlLaw,
+  discoverOde,
+  discoverInvariant,
+} from "../lib/spear/calculus-dynamics.js";
 import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -504,6 +515,266 @@ server.tool(
         duration_ms: res.durationMs,
         misra_c: res.misraC,
         python: res.python,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1e: discover_bf16 — exhaustive BF16 kernel verification & codegen
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_bf16",
+  "Discover a compact kernel for a target formula with 100% exhaustive BF16 verification across every finite bit pattern in [lo, hi]. Returns exact max ULP, mean ULP, exact-match %, strict C99 kernel (exact RNE bit-casts, zero strict-aliasing UB), and WASM base64.",
+  {
+    formula: z.string().describe("Single-variable target expression in SPEAR syntax, e.g. 'x / (1 + exp(-x))'"),
+    lo: z.number().optional().describe("Domain lower bound (default -6)"),
+    hi: z.number().optional().describe("Domain upper bound (default 6)"),
+    generations: z.number().optional().describe("Evolution generations (default 70, range 10–200)"),
+    populationSize: z.number().optional().describe("Population size (default 120, range 20–300)"),
+    algebraicOnly: z.boolean().optional().describe("Restrict search to algebraic + sqrt ops (default true)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: z.string().optional().describe("Generated C99 function name (default spear_bf16_kernel)"),
+  },
+  async ({ formula, lo, hi, generations, populationSize, algebraicOnly, seed, fnName }) => {
+    try {
+      const res = discoverBf16(formula, { lo, hi, generations, populationSize, algebraicOnly, seed, fnName });
+      return ok({
+        formula: res.formula,
+        var_name: res.varName,
+        lo: res.lo,
+        hi: res.hi,
+        domain_size: res.domainSize,
+        max_ulp: res.maxUlp,
+        mean_ulp: +res.meanUlp.toFixed(4),
+        exact_match_pct: +res.exactMatchPct.toFixed(2),
+        max_abs_err: res.maxAbsErr,
+        cost_units: res.costUnits,
+        target_cost_units: res.targetCostUnits,
+        duration_ms: res.durationMs,
+        c_code: res.cCode,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1f: discover_index — learned index CDF with exact error window
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_index",
+  "Discover a compact algebraic CDF predicting sorted key positions with an exact worst-case integer error bound measured over all keys. Emits strict C99 lower_bound search over the exact error window.",
+  {
+    keys: z.array(z.number()).min(16).describe("Sorted non-decreasing numeric keys"),
+    generations: z.number().optional().describe("Evolution generations (default 70, range 10–200)"),
+    populationSize: z.number().optional().describe("Population size (default 120, range 20–300)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: z.string().optional().describe("Generated C99 function prefix (default spear_index)"),
+  },
+  async ({ keys, generations, populationSize, seed, fnName }) => {
+    try {
+      const res = discoverLearnedIndex(keys, { generations, populationSize, seed, fnName });
+      return ok({
+        formula: res.formula,
+        key_count: res.keyCount,
+        k_min: res.kMin,
+        k_max: res.kMax,
+        max_error: res.maxError,
+        window_size: res.windowSize,
+        comparisons_standard: res.comparisonsStandard,
+        comparisons_learned: res.comparisonsLearned,
+        search_reduction_ratio: +res.searchReductionRatio.toFixed(2),
+        duration_ms: res.durationMs,
+        c_code: res.cCode,
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1g: discover_bound — interval-arithmetic certified B&B envelope
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_bound",
+  "Discover a fast Branch-and-Bound upper or lower envelope certified sound across all sub-boxes of the domain using outward-rounded interval arithmetic (Constrained NSGA-II).",
+  {
+    formula: z.string().describe("Target expression in SPEAR syntax"),
+    direction: z.enum(["upper", "lower"]).optional().describe("Envelope side (default: 'upper')"),
+    lo: z.number().optional().describe("Shared lower bound (default -3)"),
+    hi: z.number().optional().describe("Shared upper bound (default 3)"),
+    domains: z.record(z.string(), z.tuple([z.number(), z.number()])).optional().describe("Optional per-variable [lo, hi] domain overrides"),
+    subdivisions: z.number().optional().describe("Sub-boxes per axis (default 64 in 1D, 8 in 2D)"),
+    generations: z.number().optional().describe("Evolution generations (default 70, range 10–200)"),
+    populationSize: z.number().optional().describe("Population size (default 120, range 20–300)"),
+    algebraicOnly: z.boolean().optional().describe("Restrict search to algebraic + sqrt ops (default true)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+  },
+  async ({ formula, direction, lo, hi, domains, subdivisions, generations, populationSize, algebraicOnly, seed }) => {
+    try {
+      const res = discoverCertifiedBound(formula, {
+        direction,
+        lo,
+        hi,
+        domains: domains as Record<string, [number, number]> | undefined,
+        subdivisions,
+        generations,
+        populationSize,
+        algebraicOnly,
+        seed,
+      });
+      return ok({
+        formula: res.formula,
+        direction: res.direction,
+        certified: res.certified,
+        sub_box_count: res.subBoxCount,
+        min_margin: res.minMargin,
+        mean_slack: res.meanSlack,
+        pruning_rate: +res.pruningRate.toFixed(4),
+        cost_units: res.costUnits,
+        target_cost_units: res.targetCostUnits,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1h: discover_grad — Sobolev H^1 forward+backward CSE fusion
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_grad",
+  "Co-discover a smooth kernel f(x) and its exact symbolic derivative f'(x) under Sobolev H^1 loss, then emit a single-pass CSE-fused C99 streaming kernel computing both outputs.",
+  {
+    formula: z.string().describe("Single-variable target expression in SPEAR syntax"),
+    lo: z.number().optional().describe("Domain lower bound (default -5)"),
+    hi: z.number().optional().describe("Domain upper bound (default 5)"),
+    rows: z.number().optional().describe("Sample points (default 240)"),
+    gradWeight: z.number().optional().describe("Weight on normalized derivative MSE (default 1.0)"),
+    generations: z.number().optional().describe("Evolution generations (default 70, range 15–200)"),
+    populationSize: z.number().optional().describe("Population size (default 120, range 20–300)"),
+    algebraicOnly: z.boolean().optional().describe("Restrict search to smooth algebraic ops (default true)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: z.string().optional().describe("Generated C99 function name (default spear_fwd_bwd)"),
+  },
+  async ({ formula, lo, hi, rows, gradWeight, generations, populationSize, algebraicOnly, seed, fnName }) => {
+    try {
+      const res = discoverForwardBackward(formula, { lo, hi, rows, gradWeight, generations, populationSize, algebraicOnly, seed, fnName });
+      return ok({
+        formula: res.formula,
+        grad_formula: res.gradFormula,
+        r2: res.r2,
+        r2_grad: res.r2Grad,
+        r2_holdout: res.r2Holdout,
+        r2_grad_holdout: res.r2GradHoldout,
+        mse: res.mse,
+        mse_grad: res.mseGrad,
+        cse_ops_saved: res.cseOpsSaved,
+        traffic_reduction_ratio: +res.trafficReductionRatio.toFixed(3),
+        duration_ms: res.durationMs,
+        fused_c: res.fusedC,
+        misra_c: res.misraC,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1i: discover_control — closed-loop adaptive control / scheduling law
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_control",
+  "Discover a closed-loop adaptive control or scheduling law evaluated across multiple regimes with an OOD stability check ('speculative_draft' or 'damped_pd').",
+  {
+    mode: z.enum(["speculative_draft", "damped_pd"]).describe("Closed-loop simulator mode"),
+    generations: z.number().optional().describe("Evolution generations (default 60, range 10–200)"),
+    populationSize: z.number().optional().describe("Population size (default 100, range 20–300)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+  },
+  async ({ mode, generations, populationSize, seed }) => {
+    try {
+      const res = discoverControlLaw({ mode, generations, populationSize, seed });
+      return ok({
+        mode: res.mode,
+        formula: res.formula,
+        regimes: res.regimes,
+        mean_score: res.meanScore,
+        best_fixed_baseline: res.bestFixedBaseline,
+        gain_vs_fixed_pct: +res.gainVsFixedPct.toFixed(2),
+        ood_stable: res.oodStable,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
+        python: res.python,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1j: discover_ode — RK4 ODE rollout or conserved invariant discovery
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "discover_ode",
+  "Discover an autonomous ODE du/dt = f(u) verified via multi-step RK4 rollout (with strict C99 RK4 integrator export) or a non-trivial conserved invariant H(vars) across >= 2 trajectories.",
+  {
+    mode: z.enum(["ode", "invariant"]).describe("Discovery mode: 'ode' or 'invariant'"),
+    t: z.array(z.number()).optional().describe("Time array for mode='ode'"),
+    u: z.array(z.number()).optional().describe("State trajectory array for mode='ode'"),
+    trajectories: z.array(z.object({ vars: z.record(z.string(), z.array(z.number())) })).optional().describe("Trajectories for mode='invariant' (>= 2)"),
+    generations: z.number().optional().describe("Evolution generations (default 70, range 15–200)"),
+    populationSize: z.number().optional().describe("Population size (default 120, range 20–300)"),
+    seed: z.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: z.string().optional().describe("Generated C99 function name for mode='ode' (default spear_ode_rk4)"),
+  },
+  async ({ mode, t, u, trajectories, generations, populationSize, seed, fnName }) => {
+    try {
+      if (mode === "ode") {
+        if (!t || !u) return err("mode='ode' requires 't' and 'u' arrays.");
+        const res = discoverOde(t, u, { generations, populationSize, seed, fnName });
+        return ok({
+          mode,
+          formula: res.formula,
+          rollout_r2_train: res.rolloutR2Train,
+          rollout_r2_holdout: res.rolloutR2Holdout,
+          rollout_mse: res.rolloutMse,
+          duration_ms: res.durationMs,
+          c_code: res.cCode,
+        });
+      }
+      if (!trajectories || trajectories.length < 2) return err("mode='invariant' requires at least 2 trajectories.");
+      const res = discoverInvariant(trajectories, { generations, populationSize, seed });
+      return ok({
+        mode,
+        formula: res.formula,
+        conservation_ratio: res.conservationRatio,
+        per_trajectory_std: res.perTrajectoryStd,
+        across_trajectory_std: res.acrossTrajectoryStd,
+        vars_used: res.varsUsed,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
         wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
       });
     } catch (e) {

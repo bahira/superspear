@@ -395,7 +395,7 @@ The farm splits the task registry across worker processes via a `SPEAR_TASKS` fi
 
 ## 🔌 MCP Server — use SPEAR from Claude, Cursor & any LLM agent
 
-SPEAR ships with a [Model Context Protocol](https://modelcontextprotocol.io) server exposing the engine as 8 tools:
+SPEAR ships with a [Model Context Protocol](https://modelcontextprotocol.io) server exposing the engine as 14 tools:
 
 | Tool | What it does |
 |---|---|
@@ -403,6 +403,12 @@ SPEAR ships with a [Model Context Protocol](https://modelcontextprotocol.io) ser
 | `discover_codec` | Discover a packed 4/8-bit algebraic dequantizer (Lloyd-Max curve) or closed-loop DPCM residual predictor → emits strict C99 streaming encode/decode |
 | `fuse_kernels` | Fuse multiple formulas into a single-pass C99 streaming kernel with topological CSE DAG and optional `sum`/`max` reduction |
 | `discover_policy` | Evolve a memory-eviction or precision-routing scoring formula jointly across multiple byte budgets with metadata feature pruning |
+| `discover_bf16` | Exhaustively verify a kernel across every finite BF16 pattern in `[lo, hi]` → exact max ULP + strict C99 RNE kernel |
+| `discover_index` | Discover a learned CDF predicting sorted key positions with exact worst-case error window + C99 `lower_bound` |
+| `discover_bound` | Evolve a Branch-and-Bound upper/lower envelope certified sound via outward-rounded interval arithmetic |
+| `discover_grad` | Co-discover `f(x)` and exact symbolic `f'(x)` under Sobolev H¹ loss → single-pass CSE-fused C99 kernel |
+| `discover_control` | Evolve a closed-loop adaptive control/schedule law (`speculative_draft` or `damped_pd`) with OOD stability verification |
+| `discover_ode` | Discover an autonomous ODE (`du/dt = f(u)`) via RK4 rollout (+ C99 integrator) or a conserved invariant `H(vars)` |
 | `list_kernels` | Browse all registry entries with records, speedups, exact-solve status |
 | `get_kernel` | Full details: precise/fast formulas, MISRA-C export, Python export, cost breakdown |
 | `evaluate_kernel` | Evaluate a kernel at specific input values (precise or fast slot) |
@@ -489,7 +495,7 @@ src/lib/spear/
   wasm.ts             # AST → WebAssembly compiler (hand-rolled encoder)
   math-utils.ts       # mse, linf, erf, gaussian primitives
 src/app/              # Next.js dashboard + API routes (Postgres/Drizzle)
-src/mcp/              # MCP stdio server (8 tools)
+src/mcp/              # MCP stdio server (14 tools)
 scripts/              # hall-of-fame ledger, export audit, parallel farm
 spear-rs/             # Rust port: ledger reader, faithful kernels, emitter, bench
   src/ir.rs           # the 22 NodeOps + OP_COST + ledger JSON deserializer

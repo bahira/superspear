@@ -398,7 +398,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <div class="sec-head">
       <div class="sec-tag">Agent-native · Model Context Protocol</div>
       <h2>Your LLM already knows how to evolve kernels.</h2>
-      <p>SPEAR ships a standard <b>MCP server</b>: Claude Desktop, Cursor, Windsurf — any MCP client — gets the engine as eight native tools. Below, a real session: the numbers in the tool result are being computed right now by the actual champion formula, in this page.</p>
+      <p>SPEAR ships a standard <b>MCP server</b>: Claude Desktop, Cursor, Windsurf — any MCP client — gets the engine as fourteen native tools. Below, a real session: the numbers in the tool result are being computed right now by the actual champion formula, in this page.</p>
     </div>
     <div class="mcp-grid">
       <div>
@@ -407,6 +407,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
           <div class="tool"><div class="tname">discover_codec</div><p>Packed 4/8-bit algebraic dequantizer (Lloyd-Max) or closed-loop DPCM residual predictor in strict C99.</p></div>
           <div class="tool"><div class="tname">fuse_kernels</div><p>Single-pass multi-output C99 streaming fusion with topological CSE DAG and optional sum/max reduction.</p></div>
           <div class="tool"><div class="tname">discover_policy</div><p>Multi-budget eviction/routing scoring policy with unused metadata column pruning.</p></div>
+          <div class="tool"><div class="tname">discover_bf16</div><p>Exhaustive BF16 verification (max ULP over all finite inputs) with strict C99 RNE kernel.</p></div>
+          <div class="tool"><div class="tname">discover_index</div><p>Learned CDF index with exact worst-case error window and C99 <code>lower_bound</code>.</p></div>
+          <div class="tool"><div class="tname">discover_bound</div><p>Interval-arithmetic certified Branch-and-Bound upper/lower envelopes.</p></div>
+          <div class="tool"><div class="tname">discover_grad</div><p>Sobolev H¹ co-discovery of <code>f</code> and exact symbolic <code>f′</code> in one CSE-fused C99 pass.</p></div>
+          <div class="tool"><div class="tname">discover_control</div><p>Closed-loop speculative draft and damped PD control laws with OOD stability checks.</p></div>
+          <div class="tool"><div class="tname">discover_ode</div><p>RK4 ODE rollout discovery (+ C99 integrator) and conserved invariant discovery.</p></div>
           <div class="tool"><div class="tname">list_kernels</div><p>Browse the registry: records, speedups, exact-solve status.</p></div>
           <div class="tool"><div class="tname">get_kernel</div><p>Precise/fast formulas, MISRA-C, torch export, cost breakdown.</p></div>
           <div class="tool"><div class="tname">evaluate_kernel</div><p>Evaluate any kernel at specific inputs, either operating point.</p></div>

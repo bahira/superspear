@@ -38571,6 +38571,1528 @@ function discoverMemoryPolicy(trace, opts = {}) {
   };
 }
 
+// src/lib/spear/certified-discovery.ts
+init_engine();
+init_math_utils();
+var F32_BUF = new ArrayBuffer(4);
+var F32_VIEW = new Float32Array(F32_BUF);
+var U32_VIEW = new Uint32Array(F32_BUF);
+function cFloat2(v) {
+  const r = Number.isFinite(v) ? roundConst(v) : 0;
+  const s = Object.is(r, -0) ? "0" : r.toString();
+  const lit = /^-?\d+$/.test(s) ? `${s}.0f` : `${s}f`;
+  return lit.startsWith("-") ? `(${lit})` : lit;
+}
+function uniqueVars2(node2) {
+  return [...new Set(collectVarNames(node2))];
+}
+function meanAndVar2(ys) {
+  const n = ys.length;
+  if (n === 0) return { mean: 0, variance: 0 };
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += ys[i];
+  const mean = sum / n;
+  let vsum = 0;
+  for (let i = 0; i < n; i++) {
+    const d = ys[i] - mean;
+    vsum += d * d;
+  }
+  return { mean, variance: vsum / n };
+}
+function materializeAffine2(cand, pred, ys, yMean) {
+  const { a, b } = fitLinearScaling(pred, ys);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
+    return makeNode("const", { value: Number.isFinite(b) ? b : yMean });
+  }
+  if (Math.abs(a - 1) > 1e-9 || Math.abs(b) > 1e-9) {
+    return wrapAffine(cand, a, b);
+  }
+  return simplify(cand);
+}
+function f32ToBf16(x) {
+  F32_VIEW[0] = Math.fround(x);
+  const u = U32_VIEW[0] >>> 0;
+  if ((u & 2139095040) === 2139095040 && (u & 8388607) !== 0) {
+    return (u >>> 16 | 64) & 65535;
+  }
+  const bias = 32767 + (u >>> 16 & 1) >>> 0;
+  return u + bias >>> 16 & 65535;
+}
+function bf16ToF32(bits) {
+  U32_VIEW[0] = (bits & 65535) << 16 >>> 0;
+  return F32_VIEW[0];
+}
+function bf16Ordered(bits) {
+  const b = bits & 65535;
+  return (b & 32768) !== 0 ? 32768 - (b & 32767) : 32768 + b;
+}
+function bf16UlpDiff(aBits, bBits) {
+  return Math.abs(bf16Ordered(aBits) - bf16Ordered(bBits));
+}
+function enumerateBf16Domain(lo, hi) {
+  const pairs = [];
+  for (let b = 0; b < 65536; b++) {
+    const val = bf16ToF32(b);
+    if (!Number.isFinite(val)) continue;
+    if (val >= lo && val <= hi) pairs.push({ bits: b, val });
+  }
+  pairs.sort((a, b) => a.val - b.val || a.bits - b.bits);
+  const out = new Uint16Array(pairs.length);
+  for (let i = 0; i < pairs.length; i++) out[i] = pairs[i].bits;
+  return out;
+}
+function evaluateScalarF32(node2, x) {
+  const f = Math.fround;
+  const walk = (nd) => {
+    switch (nd.op) {
+      case "var":
+        return f(x);
+      case "const":
+        return f(roundConst(nd.value));
+      case "add":
+        return f(walk(nd.children[0]) + walk(nd.children[1]));
+      case "sub":
+        return f(walk(nd.children[0]) - walk(nd.children[1]));
+      case "mul":
+        return f(walk(nd.children[0]) * walk(nd.children[1]));
+      case "pdiv": {
+        const a = walk(nd.children[0]);
+        const b = walk(nd.children[1]);
+        const ab = Math.abs(b);
+        const mag = ab > f(1e-4) ? ab : f(1e-4);
+        const d = b < 0 || Object.is(b, -0) ? -mag : mag;
+        const r = f(a / d);
+        return Math.min(f(1e4), Math.max(f(-1e4), r));
+      }
+      case "relu": {
+        const a = walk(nd.children[0]);
+        return a > 0 ? a : 0;
+      }
+      case "abs":
+        return Math.abs(walk(nd.children[0]));
+      case "neg":
+        return f(-walk(nd.children[0]));
+      case "sq": {
+        const a = walk(nd.children[0]);
+        return f(a * a);
+      }
+      case "cube": {
+        const a = walk(nd.children[0]);
+        return f(f(a * a) * a);
+      }
+      case "sqrt":
+        return f(Math.sqrt(Math.abs(walk(nd.children[0]))));
+      case "max":
+        return Math.max(walk(nd.children[0]), walk(nd.children[1]));
+      case "min":
+        return Math.min(walk(nd.children[0]), walk(nd.children[1]));
+      case "exp":
+        return f(Math.exp(Math.max(-50, Math.min(50, walk(nd.children[0])))));
+      case "sin":
+        return f(Math.sin(walk(nd.children[0])));
+      case "cos":
+        return f(Math.cos(walk(nd.children[0])));
+      case "atan":
+        return f(Math.atan(walk(nd.children[0])));
+      case "asin":
+        return f(Math.asin(Math.max(-1, Math.min(1, walk(nd.children[0])))));
+      case "acos":
+        return f(Math.acos(Math.max(-1, Math.min(1, walk(nd.children[0])))));
+      case "tanh":
+        return f(Math.tanh(walk(nd.children[0])));
+      case "erf":
+        return f(erf(walk(nd.children[0])));
+      case "log":
+        return f(Math.log(Math.max(f(1e-30), walk(nd.children[0]))));
+      default:
+        return 0;
+    }
+  };
+  return walk(node2);
+}
+function evalBf16Exhaustive(node2, domain2, targetBits) {
+  const n = domain2.length;
+  let maxUlp = 0;
+  let sumUlp = 0;
+  let exact = 0;
+  let maxAbsErr = 0;
+  for (let i = 0; i < n; i++) {
+    const x = bf16ToF32(domain2[i]);
+    const y = evaluateScalarF32(node2, x);
+    if (!Number.isFinite(y)) {
+      return { domainSize: n, maxUlp: 65536, meanUlp: 65536, exactMatchPct: 0, maxAbsErr: Infinity };
+    }
+    const yb = f32ToBf16(y);
+    const tb = targetBits[i];
+    const ulp = bf16UlpDiff(yb, tb);
+    if (ulp === 0) exact++;
+    if (ulp > maxUlp) maxUlp = ulp;
+    sumUlp += ulp;
+    const ae = Math.abs(bf16ToF32(yb) - bf16ToF32(tb));
+    if (ae > maxAbsErr) maxAbsErr = ae;
+  }
+  return {
+    domainSize: n,
+    maxUlp,
+    meanUlp: n > 0 ? sumUlp / n : 0,
+    exactMatchPct: n > 0 ? exact * 100 / n : 100,
+    maxAbsErr
+  };
+}
+function toBf16C(node2, fnName = "spear_bf16_kernel") {
+  const cse = extractCseDag([{ name: "y", node: node2 }], () => "x");
+  const lines = [
+    "/* Generated by SPEAR - strict C99 BF16 kernel, zero heap, exact RNE bit-cast */",
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <string.h>",
+    "#include <math.h>",
+    "",
+    "#ifndef SPEAR_BF16_HELPERS",
+    "#define SPEAR_BF16_HELPERS",
+    "static inline float spear_bf16_to_f32(uint16_t b)",
+    "{",
+    "    uint32_t u = (uint32_t)b << 16;",
+    "    float f;",
+    "    memcpy(&f, &u, sizeof(f));",
+    "    return f;",
+    "}",
+    "static inline uint16_t spear_f32_to_bf16(float x)",
+    "{",
+    "    uint32_t u;",
+    "    memcpy(&u, &x, sizeof(u));",
+    "    if (((u & 0x7F800000u) == 0x7F800000u) && ((u & 0x007FFFFFu) != 0u)) {",
+    "        return (uint16_t)((u >> 16) | 0x0040u);",
+    "    }",
+    "    uint32_t bias = 0x7FFFu + ((u >> 16) & 1u);",
+    "    return (uint16_t)((u + bias) >> 16);",
+    "}",
+    "#endif",
+    "",
+    `void ${fnName}(const uint16_t * restrict in, uint16_t * restrict out, size_t n)`,
+    "{",
+    "    for (size_t i = 0; i < n; ++i) {",
+    "        const float x = spear_bf16_to_f32(in[i]);"
+  ];
+  for (const b of cse.bindings) {
+    lines.push(`        const float ${b.id} = ${b.expr};`);
+  }
+  lines.push(`        out[i] = spear_f32_to_bf16(${cse.outputs[0].expr});`);
+  lines.push("    }");
+  lines.push("}");
+  return lines.join("\n");
+}
+function discoverBf16(formula, opts = {}) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  const target = parseFormula(formula);
+  const vars = uniqueVars2(target);
+  if (vars.length !== 1) throw new Error(`discoverBf16: expected 1 variable, got ${vars.length}`);
+  const varName = vars[0];
+  const lo = opts.lo ?? -6;
+  const hi = opts.hi ?? 6;
+  const gens = Math.max(10, Math.min(200, Math.round(opts.generations ?? 70)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const algebraicOnly = opts.algebraicOnly !== false;
+  const fnName = opts.fnName ?? "spear_bf16_kernel";
+  const domain2 = enumerateBf16Domain(lo, hi);
+  if (domain2.length < 16) throw new Error("discoverBf16: BF16 domain too small");
+  const targetBits = new Uint16Array(domain2.length);
+  for (let i = 0; i < domain2.length; i++) {
+    const val = evaluateScalar(target, { [varName]: bf16ToF32(domain2[i]) });
+    if (!Number.isFinite(val)) throw new Error(`discoverBf16: non-finite target at x=${bf16ToF32(domain2[i])}`);
+    targetBits[i] = f32ToBf16(val);
+  }
+  const subCount = Math.min(320, domain2.length);
+  const xsSub = new Float64Array(subCount);
+  const ysSub = new Float64Array(subCount);
+  let di = 0;
+  for (let k = 0; k < subCount; k++) {
+    const want = lo + (hi - lo) * k / Math.max(1, subCount - 1);
+    while (di + 1 < domain2.length && Math.abs(bf16ToF32(domain2[di + 1]) - want) <= Math.abs(bf16ToF32(domain2[di]) - want)) {
+      di++;
+    }
+    xsSub[k] = bf16ToF32(domain2[di]);
+    ysSub[k] = bf16ToF32(targetBits[di]);
+  }
+  const { mean: yMean, variance: yVar } = meanAndVar2(ysSub);
+  const yVarSafe = Math.max(1e-12, yVar);
+  const yStdSafe = Math.sqrt(yVarSafe);
+  const scaled = new Float64Array(subCount);
+  const ops = algebraicOnly ? [...ALGEBRAIC_OPS, "sqrt"] : ALL_OPS;
+  const normLoss = (cand) => {
+    try {
+      const pred = evaluateNode(cand, { [varName]: xsSub }, subCount);
+      for (let i = 0; i < subCount; i++) if (!Number.isFinite(pred[i])) return Infinity;
+      const m = mse(pred, ysSub);
+      const li = linfError(pred, ysSub);
+      return Number.isFinite(m) && Number.isFinite(li) ? m / yVarSafe + 0.1 * (li / yStdSafe) : Infinity;
+    } catch {
+      return Infinity;
+    }
+  };
+  const result = evolve(
+    { variables: [varName], constRange: [-5, 5], ops, maxDepth: 5, populationSize: pop, generations: gens },
+    (node2) => {
+      try {
+        const pred = evaluateNode(node2, { [varName]: xsSub }, subCount);
+        for (let i = 0; i < subCount; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
+        const { a, b } = fitLinearScaling(pred, ysSub);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e5 || Math.abs(b) > 1e5) {
+          return { fitness: -1e9, size: node2.size };
+        }
+        for (let i = 0; i < subCount; i++) scaled[i] = a * pred[i] + b;
+        const nmse = mse(scaled, ysSub) / yVarSafe;
+        const nlinf = linfError(scaled, ysSub) / yStdSafe;
+        if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node2.size };
+        return { fitness: -(nmse + 0.1 * nlinf), size: node2.size, extra: nlinf };
+      } catch {
+        return { fitness: -1e9, size: node2.size };
+      }
+    }
+  );
+  const vx = makeNode("var", { name: varName });
+  const absX = makeNode("abs", { children: [vx] });
+  const x2 = makeNode("sq", { children: [vx] });
+  const smoothSig = makeNode("pdiv", {
+    children: [vx, makeNode("sqrt", { children: [makeNode("add", { children: [makeNode("const", { value: 4 }), x2] })] })]
+  });
+  const siluSeed = makeNode("mul", {
+    children: [vx, makeNode("add", { children: [makeNode("const", { value: 0.5 }), makeNode("mul", { children: [makeNode("const", { value: 0.5 }), smoothSig] })] })]
+  });
+  const sigSeed2 = makeNode("pdiv", {
+    children: [vx, makeNode("add", { children: [makeNode("const", { value: 1 }), absX] })]
+  });
+  const cands = [result.best, ...result.front.slice(0, 12), siluSeed, smoothSig, sigSeed2, vx];
+  let bestNode = makeNode("const", { value: yMean });
+  let bestStats = evalBf16Exhaustive(bestNode, domain2, targetBits);
+  const consider = (cand) => {
+    const s = evalBf16Exhaustive(cand, domain2, targetBits);
+    if (!Number.isFinite(s.maxAbsErr)) return;
+    const betterAbs = s.maxAbsErr < bestStats.maxAbsErr - 1e-4;
+    const tieAbs = Math.abs(s.maxAbsErr - bestStats.maxAbsErr) <= 1e-4;
+    if (betterAbs || tieAbs && s.meanUlp < bestStats.meanUlp - 1e-6 || tieAbs && Math.abs(s.meanUlp - bestStats.meanUlp) <= 1e-6 && s.maxUlp < bestStats.maxUlp) {
+      bestNode = simplify(cand);
+      bestStats = s;
+    }
+  };
+  for (const cand of cands) {
+    try {
+      consider(cand);
+      const pred = evaluateNode(cand, { [varName]: xsSub }, subCount);
+      const wrapped = materializeAffine2(cand, pred, ysSub, yMean);
+      consider(wrapped);
+      const refined = refineConstants(wrapped, normLoss, 60);
+      consider(refined.node);
+    } catch {
+      continue;
+    }
+  }
+  return {
+    formula: nodeToString(bestNode),
+    node: bestNode,
+    varName,
+    lo,
+    hi,
+    domainSize: bestStats.domainSize,
+    maxUlp: bestStats.maxUlp,
+    meanUlp: bestStats.meanUlp,
+    exactMatchPct: bestStats.exactMatchPct,
+    maxAbsErr: bestStats.maxAbsErr,
+    costUnits: estimateCost(bestNode),
+    targetCostUnits: estimateCost(target),
+    cCode: toBf16C(bestNode, fnName),
+    wasmBytes: toWasmBytes(bestNode),
+    durationMs: Date.now() - t0
+  };
+}
+function toLearnedIndexC(node2, kMin, kMax, maxError, fnName = "spear_index") {
+  const span = Math.max(1e-12, kMax - kMin);
+  const cse = extractCseDag([{ name: "p", node: node2 }], () => "u");
+  const lines = [
+    "/* Generated by SPEAR - strict C99 learned index with exact error window, zero heap */",
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>",
+    "",
+    `size_t ${fnName}_lower_bound(const float * restrict keys, size_t n, float query)`,
+    "{",
+    "    if (n == 0u || query <= keys[0]) return 0u;",
+    "    if (query > keys[n - 1u]) return n;",
+    `    const float kmin = ${cFloat2(kMin)};`,
+    `    const float inv_span = ${cFloat2(1 / span)};`,
+    "    float u = (query - kmin) * inv_span;",
+    "    if (u < 0.0f) u = 0.0f;",
+    "    if (u > 1.0f) u = 1.0f;"
+  ];
+  for (const b of cse.bindings) {
+    lines.push(`    const float ${b.id} = ${b.expr};`);
+  }
+  lines.push(`    float p_norm = ${cse.outputs[0].expr};`);
+  lines.push("    if (p_norm < 0.0f) p_norm = 0.0f;");
+  lines.push("    if (p_norm > 1.0f) p_norm = 1.0f;");
+  lines.push("    const size_t pred = (size_t)lrintf(p_norm * (float)(n - 1u));");
+  lines.push(`    const size_t err = ${Math.max(0, Math.round(maxError))}u;`);
+  lines.push("    size_t lo = (pred > err) ? (pred - err) : 0u;");
+  lines.push("    size_t hi = (pred + err + 1u < n) ? (pred + err + 1u) : n;");
+  lines.push("    /* Safe guard for non-monotone wiggles on absent queries */");
+  lines.push("    if (lo > 0u && keys[lo - 1u] >= query) lo = 0u;");
+  lines.push("    if (hi < n && keys[hi] < query) hi = n;");
+  lines.push("    while (lo < hi) {");
+  lines.push("        const size_t mid = lo + ((hi - lo) >> 1);");
+  lines.push("        if (keys[mid] < query) lo = mid + 1u;");
+  lines.push("        else hi = mid;");
+  lines.push("    }");
+  lines.push("    return lo;");
+  lines.push("}");
+  return lines.join("\n");
+}
+function exactIndexMaxError(node2, uAll) {
+  const n = uAll.length;
+  const pred = evaluateNode(node2, { u: uAll }, n);
+  let maxErr = 0;
+  for (let i = 0; i < n; i++) {
+    const pv = pred[i];
+    if (!Number.isFinite(pv)) return n;
+    const pos = Math.max(0, Math.min(n - 1, Math.round(pv * (n - 1))));
+    const e = Math.abs(pos - i);
+    if (e > maxErr) maxErr = e;
+  }
+  return maxErr;
+}
+function discoverLearnedIndex(keysIn, opts = {}) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  const keys = keysIn instanceof Float64Array ? keysIn : Float64Array.from(keysIn);
+  const n = keys.length;
+  if (n < 16) throw new Error("discoverLearnedIndex: need at least 16 keys");
+  for (let i = 1; i < n; i++) {
+    if (keys[i] < keys[i - 1]) throw new Error("discoverLearnedIndex: keys must be sorted non-decreasing");
+  }
+  const kMin = keys[0];
+  const kMax = keys[n - 1];
+  const span = Math.max(1e-12, kMax - kMin);
+  const uAll = new Float64Array(n);
+  for (let i = 0; i < n; i++) uAll[i] = (keys[i] - kMin) / span;
+  const subCount = Math.min(512, n);
+  const uSub = new Float64Array(subCount);
+  const pSub = new Float64Array(subCount);
+  for (let k = 0; k < subCount; k++) {
+    const idx = Math.floor(k * (n - 1) / Math.max(1, subCount - 1));
+    uSub[k] = uAll[idx];
+    pSub[k] = idx / (n - 1);
+  }
+  const ops = [...ALGEBRAIC_OPS, "sqrt"];
+  const gens = Math.max(10, Math.min(200, Math.round(opts.generations ?? 70)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const fnName = opts.fnName ?? "spear_index";
+  const scaled = new Float64Array(subCount);
+  const chebLoss = (cand) => {
+    try {
+      const pred = evaluateNode(cand, { u: uSub }, subCount);
+      for (let i = 0; i < subCount; i++) if (!Number.isFinite(pred[i])) return Infinity;
+      const li = linfError(pred, pSub);
+      const m = mse(pred, pSub);
+      return Number.isFinite(li) && Number.isFinite(m) ? li + 0.1 * m : Infinity;
+    } catch {
+      return Infinity;
+    }
+  };
+  const result = evolve(
+    { variables: ["u"], constRange: [-3, 3], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    (node2) => {
+      try {
+        const pred = evaluateNode(node2, { u: uSub }, subCount);
+        for (let i = 0; i < subCount; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
+        const { a, b } = fitLinearScaling(pred, pSub);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e5 || Math.abs(b) > 1e5) {
+          return { fitness: -1e9, size: node2.size };
+        }
+        for (let i = 0; i < subCount; i++) scaled[i] = a * pred[i] + b;
+        const li = linfError(scaled, pSub);
+        const m = mse(scaled, pSub);
+        if (!Number.isFinite(li) || !Number.isFinite(m)) return { fitness: -1e9, size: node2.size };
+        return { fitness: -(li + 0.1 * m), size: node2.size, extra: li };
+      } catch {
+        return { fitness: -1e9, size: node2.size };
+      }
+    }
+  );
+  const uVar = makeNode("var", { name: "u" });
+  const cands = [
+    result.best,
+    ...result.front.slice(0, 12),
+    uVar,
+    makeNode("sqrt", { children: [uVar] }),
+    makeNode("sq", { children: [uVar] })
+  ];
+  let bestNode = uVar;
+  let bestMaxErr = exactIndexMaxError(uVar, uAll);
+  const consider = (cand) => {
+    const e = exactIndexMaxError(cand, uAll);
+    if (e < bestMaxErr || e === bestMaxErr && estimateCost(cand) < estimateCost(bestNode)) {
+      bestNode = simplify(cand);
+      bestMaxErr = e;
+    }
+  };
+  for (const cand of cands) {
+    try {
+      const pred = evaluateNode(cand, { u: uSub }, subCount);
+      const wrapped = materializeAffine2(cand, pred, pSub, 0.5);
+      consider(wrapped);
+      const refined = refineConstants(wrapped, chebLoss, 60);
+      consider(refined.node);
+    } catch {
+      continue;
+    }
+  }
+  const windowSize = 2 * bestMaxErr + 1;
+  const comparisonsStandard = Math.ceil(Math.log2(n));
+  const comparisonsLearned = Math.ceil(Math.log2(Math.max(2, windowSize)));
+  return {
+    formula: nodeToString(bestNode),
+    node: bestNode,
+    keyCount: n,
+    kMin,
+    kMax,
+    maxError: bestMaxErr,
+    windowSize,
+    comparisonsStandard,
+    comparisonsLearned,
+    searchReductionRatio: comparisonsStandard / Math.max(1, comparisonsLearned),
+    cCode: toLearnedIndexC(bestNode, kMin, kMax, bestMaxErr, fnName),
+    durationMs: Date.now() - t0
+  };
+}
+function widen(lo, hi) {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { lo: -1e9, hi: 1e9 };
+  const eLo = 1e-12 * (1 + Math.abs(lo));
+  const eHi = 1e-12 * (1 + Math.abs(hi));
+  return { lo: lo - eLo, hi: hi + eHi };
+}
+function trigInterval(a, isCos) {
+  if (!Number.isFinite(a.lo) || !Number.isFinite(a.hi) || a.hi - a.lo >= 2 * Math.PI) {
+    return { lo: -1, hi: 1 };
+  }
+  const fn = isCos ? Math.cos : Math.sin;
+  let lo = Math.min(fn(a.lo), fn(a.hi));
+  let hi = Math.max(fn(a.lo), fn(a.hi));
+  const shift = isCos ? 0 : Math.PI / 2;
+  const kStart = Math.floor((a.lo - shift) / Math.PI) - 1;
+  const kEnd = Math.ceil((a.hi - shift) / Math.PI) + 1;
+  for (let k = kStart; k <= kEnd; k++) {
+    const pt = shift + k * Math.PI;
+    if (pt >= a.lo && pt <= a.hi) {
+      const v = fn(pt);
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+  }
+  return widen(Math.max(-1, lo), Math.min(1, hi));
+}
+function evalInterval(node2, box) {
+  switch (node2.op) {
+    case "var": {
+      const iv = box[node2.name];
+      if (!iv) throw new Error(`evalInterval: missing variable "${node2.name}"`);
+      return iv;
+    }
+    case "const":
+      return widen(node2.value, node2.value);
+    case "neg": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(-a.hi, -a.lo);
+    }
+    case "add": {
+      const a = evalInterval(node2.children[0], box);
+      const b = evalInterval(node2.children[1], box);
+      return widen(a.lo + b.lo, a.hi + b.hi);
+    }
+    case "sub": {
+      const a = evalInterval(node2.children[0], box);
+      const b = evalInterval(node2.children[1], box);
+      return widen(a.lo - b.hi, a.hi - b.lo);
+    }
+    case "mul": {
+      const a = evalInterval(node2.children[0], box);
+      const b = evalInterval(node2.children[1], box);
+      const p1 = a.lo * b.lo;
+      const p2 = a.lo * b.hi;
+      const p3 = a.hi * b.lo;
+      const p4 = a.hi * b.hi;
+      return widen(Math.min(p1, p2, p3, p4), Math.max(p1, p2, p3, p4));
+    }
+    case "pdiv": {
+      const a = evalInterval(node2.children[0], box);
+      const b = evalInterval(node2.children[1], box);
+      if (b.lo <= 1e-4 && b.hi >= -1e-4) return { lo: -1e4, hi: 1e4 };
+      const q1 = a.lo / b.lo;
+      const q2 = a.lo / b.hi;
+      const q3 = a.hi / b.lo;
+      const q4 = a.hi / b.hi;
+      const lo = Math.max(-1e4, Math.min(q1, q2, q3, q4));
+      const hi = Math.min(1e4, Math.max(q1, q2, q3, q4));
+      return widen(lo, hi);
+    }
+    case "relu": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(Math.max(0, a.lo), Math.max(0, a.hi));
+    }
+    case "abs": {
+      const a = evalInterval(node2.children[0], box);
+      if (a.lo <= 0 && a.hi >= 0) return widen(0, Math.max(-a.lo, a.hi));
+      return widen(Math.min(Math.abs(a.lo), Math.abs(a.hi)), Math.max(Math.abs(a.lo), Math.abs(a.hi)));
+    }
+    case "sq": {
+      const a = evalInterval(node2.children[0], box);
+      if (a.lo <= 0 && a.hi >= 0) return widen(0, Math.max(a.lo * a.lo, a.hi * a.hi));
+      return widen(Math.min(a.lo * a.lo, a.hi * a.hi), Math.max(a.lo * a.lo, a.hi * a.hi));
+    }
+    case "cube": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(a.lo * a.lo * a.lo, a.hi * a.hi * a.hi);
+    }
+    case "sqrt": {
+      const a = evalInterval(node2.children[0], box);
+      const absA = a.lo <= 0 && a.hi >= 0 ? { lo: 0, hi: Math.max(-a.lo, a.hi) } : { lo: Math.min(Math.abs(a.lo), Math.abs(a.hi)), hi: Math.max(Math.abs(a.lo), Math.abs(a.hi)) };
+      return widen(Math.sqrt(absA.lo), Math.sqrt(absA.hi));
+    }
+    case "max": {
+      const a = evalInterval(node2.children[0], box);
+      const b = evalInterval(node2.children[1], box);
+      return widen(Math.max(a.lo, b.lo), Math.max(a.hi, b.hi));
+    }
+    case "min": {
+      const a = evalInterval(node2.children[0], box);
+      const b = evalInterval(node2.children[1], box);
+      return widen(Math.min(a.lo, b.lo), Math.min(a.hi, b.hi));
+    }
+    case "exp": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(
+        Math.exp(Math.max(-50, Math.min(50, a.lo))),
+        Math.exp(Math.max(-50, Math.min(50, a.hi)))
+      );
+    }
+    case "log": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(Math.log(Math.max(1e-30, a.lo)), Math.log(Math.max(1e-30, a.hi)));
+    }
+    case "sin":
+      return trigInterval(evalInterval(node2.children[0], box), false);
+    case "cos":
+      return trigInterval(evalInterval(node2.children[0], box), true);
+    case "atan": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(Math.atan(a.lo), Math.atan(a.hi));
+    }
+    case "tanh": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(Math.tanh(a.lo), Math.tanh(a.hi));
+    }
+    case "asin": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(Math.asin(Math.max(-1, Math.min(1, a.lo))), Math.asin(Math.max(-1, Math.min(1, a.hi))));
+    }
+    case "acos": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(Math.acos(Math.max(-1, Math.min(1, a.hi))), Math.acos(Math.max(-1, Math.min(1, a.lo))));
+    }
+    case "erf": {
+      const a = evalInterval(node2.children[0], box);
+      return widen(erf(a.lo), erf(a.hi));
+    }
+    default:
+      throw new Error(`evalInterval: unsupported op "${String(node2.op)}"`);
+  }
+}
+function partitionBoxes(vars, domains, subdivisions) {
+  const d = vars.length;
+  const perAxis = d === 1 ? Math.max(8, Math.min(256, Math.round(subdivisions ?? 64))) : d === 2 ? Math.max(4, Math.min(16, Math.round(subdivisions ?? 8))) : 4;
+  const maxBoxes = 256;
+  const boxes = [];
+  const build = (axis, cur) => {
+    if (boxes.length >= maxBoxes) return;
+    if (axis === d) {
+      boxes.push({ ...cur });
+      return;
+    }
+    const v = vars[axis];
+    const [lv, hv] = domains[v];
+    const step = (hv - lv) / perAxis;
+    for (let i = 0; i < perAxis && boxes.length < maxBoxes; i++) {
+      cur[v] = { lo: lv + i * step, hi: i + 1 === perAxis ? hv : lv + (i + 1) * step };
+      build(axis + 1, cur);
+    }
+  };
+  build(0, {});
+  return boxes;
+}
+function discoverCertifiedBound(formula, opts = {}) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  const target = parseFormula(formula);
+  const vars = uniqueVars2(target);
+  if (vars.length === 0) throw new Error("discoverCertifiedBound: formula needs at least one variable");
+  const direction = opts.direction === "lower" ? "lower" : "upper";
+  const loDef = opts.lo ?? -3;
+  const hiDef = opts.hi ?? 3;
+  const domains = {};
+  for (const v of vars) domains[v] = opts.domains?.[v] ?? [loDef, hiDef];
+  const boxes = partitionBoxes(vars, domains, opts.subdivisions);
+  const targetIvs = boxes.map((b) => evalInterval(target, b));
+  const midPts = {};
+  for (const v of vars) midPts[v] = new Float64Array(boxes.length);
+  const targetMids = new Float64Array(boxes.length);
+  for (let i = 0; i < boxes.length; i++) {
+    const pt = {};
+    for (const v of vars) {
+      const m = 0.5 * (boxes[i][v].lo + boxes[i][v].hi);
+      midPts[v][i] = m;
+      pt[v] = m;
+    }
+    targetMids[i] = evaluateScalar(target, pt);
+  }
+  const evalCert = (cand) => {
+    let minMargin = Infinity;
+    let sumSlack = 0;
+    let violation = 0;
+    for (let j = 0; j < boxes.length; j++) {
+      const bIv = evalInterval(cand, boxes[j]);
+      const tIv = targetIvs[j];
+      const margin = direction === "upper" ? bIv.lo - tIv.hi : tIv.lo - bIv.hi;
+      const slack = direction === "upper" ? bIv.hi - tIv.lo : tIv.hi - bIv.lo;
+      if (!Number.isFinite(margin) || !Number.isFinite(slack)) {
+        return { certified: false, minMargin: -Infinity, meanSlack: Infinity, violation: 1e9 };
+      }
+      if (margin < minMargin) minMargin = margin;
+      if (margin < 0) violation += -margin;
+      sumSlack += Math.max(0, slack);
+    }
+    return { certified: minMargin >= 0, minMargin, meanSlack: sumSlack / boxes.length, violation };
+  };
+  const certifyShift = (cand) => {
+    let deficit = 0;
+    for (let j = 0; j < boxes.length; j++) {
+      const bIv = evalInterval(cand, boxes[j]);
+      const tIv = targetIvs[j];
+      const margin = direction === "upper" ? bIv.lo - tIv.hi : tIv.lo - bIv.hi;
+      if (!Number.isFinite(margin)) return cand;
+      if (margin < 0 && -margin > deficit) deficit = -margin;
+    }
+    const pad = deficit > 0 ? deficit + 1e-6 * (1 + deficit) : 1e-9;
+    const shift = direction === "upper" ? pad : -pad;
+    return simplify(makeNode("add", { children: [cand, makeNode("const", { value: shift })] }));
+  };
+  const gens = Math.max(10, Math.min(200, Math.round(opts.generations ?? 70)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const ops = opts.algebraicOnly !== false ? [...ALGEBRAIC_OPS, "sqrt"] : ALL_OPS;
+  const result = evolve(
+    { variables: vars, constRange: [-3, 3], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    (node2) => {
+      try {
+        const pred = evaluateNode(node2, midPts, boxes.length);
+        for (let i = 0; i < boxes.length; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size, violation: 1e9 };
+        const { a, b } = fitLinearScaling(pred, targetMids);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e4 || Math.abs(b) > 1e4) {
+          return { fitness: -1e9, size: node2.size, violation: 1e9 };
+        }
+        let violation = 0;
+        let sumSlack = 0;
+        for (let j = 0; j < boxes.length; j++) {
+          const d = a * pred[j] + b - targetMids[j];
+          const margin = direction === "upper" ? d : -d;
+          if (margin < 0) violation += -margin;
+          else sumSlack += margin;
+        }
+        return { fitness: -(sumSlack / boxes.length), size: estimateCost(node2), violation };
+      } catch {
+        return { fitness: -1e9, size: node2.size, violation: 1e9 };
+      }
+    }
+  );
+  const globalBound = direction === "upper" ? Math.max(...targetIvs.map((iv) => iv.hi)) : Math.min(...targetIvs.map((iv) => iv.lo));
+  let bestNode = makeNode("const", { value: globalBound + (direction === "upper" ? 1e-6 : -1e-6) });
+  let bestEval = evalCert(bestNode);
+  const cands = [result.best, ...result.front.slice(0, 14)];
+  if (vars.length === 1) {
+    const v = vars[0];
+    const [lv, hv] = domains[v];
+    const mid = 0.5 * (lv + hv);
+    const dx = makeNode("sub", { children: [makeNode("var", { name: v }), makeNode("const", { value: mid })] });
+    cands.push(makeNode("sq", { children: [dx] }));
+    cands.push(makeNode("abs", { children: [dx] }));
+  }
+  for (const cand of cands) {
+    try {
+      const pred = evaluateNode(cand, midPts, boxes.length);
+      const wrapped = materializeAffine2(cand, pred, targetMids, globalBound);
+      const shifted = certifyShift(wrapped);
+      const ev = evalCert(shifted);
+      if (ev.certified && (!bestEval.certified || ev.meanSlack < bestEval.meanSlack - 1e-9 || Math.abs(ev.meanSlack - bestEval.meanSlack) <= 1e-9 && estimateCost(shifted) < estimateCost(bestNode))) {
+        bestNode = shifted;
+        bestEval = ev;
+      }
+    } catch {
+      continue;
+    }
+  }
+  const sortedMids = Float64Array.from(targetMids).sort();
+  const threshold = sortedMids[sortedMids.length >> 1];
+  let pruned = 0;
+  for (let j = 0; j < boxes.length; j++) {
+    const bIv = evalInterval(bestNode, boxes[j]);
+    if (direction === "upper" && bIv.hi <= threshold) pruned++;
+    if (direction === "lower" && bIv.lo >= threshold) pruned++;
+  }
+  return {
+    formula: nodeToString(bestNode),
+    node: bestNode,
+    direction,
+    certified: bestEval.certified,
+    subBoxCount: boxes.length,
+    minMargin: bestEval.minMargin,
+    meanSlack: bestEval.meanSlack,
+    pruningRate: pruned / Math.max(1, boxes.length),
+    costUnits: estimateCost(bestNode),
+    targetCostUnits: estimateCost(target),
+    misraC: toMisraC(bestNode, "spear_bound", `const float ${vars.join(", const float ")}`),
+    wasmBytes: toWasmBytes(bestNode),
+    durationMs: Date.now() - t0
+  };
+}
+
+// src/lib/spear/calculus-dynamics.ts
+init_engine();
+init_math_utils();
+var TWO_OVER_SQRT_PI = 1.1283791670955126;
+function uniqueVars3(node2) {
+  return [...new Set(collectVarNames(node2))];
+}
+function meanAndVar3(ys) {
+  const n = ys.length;
+  if (n === 0) return { mean: 0, variance: 0 };
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += ys[i];
+  const mean = sum / n;
+  let vsum = 0;
+  for (let i = 0; i < n; i++) {
+    const d = ys[i] - mean;
+    vsum += d * d;
+  }
+  return { mean, variance: vsum / n };
+}
+function makeLocalRng2(seed) {
+  let st = seed >>> 0 || 1;
+  return () => {
+    st = st + 1831565813 >>> 0;
+    let t = st;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var C0 = () => makeNode("const", { value: 0 });
+var C1 = () => makeNode("const", { value: 1 });
+var C2 = () => makeNode("const", { value: 2 });
+var C3 = () => makeNode("const", { value: 3 });
+function differentiateNode(node2, varName) {
+  const d = (nd) => {
+    switch (nd.op) {
+      case "const":
+        return C0();
+      case "var":
+        return nd.name === varName ? C1() : C0();
+      case "neg":
+        return makeNode("neg", { children: [d(nd.children[0])] });
+      case "add":
+        return makeNode("add", { children: [d(nd.children[0]), d(nd.children[1])] });
+      case "sub":
+        return makeNode("sub", { children: [d(nd.children[0]), d(nd.children[1])] });
+      case "mul": {
+        const [u, v] = nd.children;
+        return makeNode("add", {
+          children: [
+            makeNode("mul", { children: [d(u), v] }),
+            makeNode("mul", { children: [u, d(v)] })
+          ]
+        });
+      }
+      case "pdiv": {
+        const [u, v] = nd.children;
+        return makeNode("pdiv", {
+          children: [
+            makeNode("sub", {
+              children: [
+                makeNode("mul", { children: [d(u), v] }),
+                makeNode("mul", { children: [u, d(v)] })
+              ]
+            }),
+            makeNode("sq", { children: [v] })
+          ]
+        });
+      }
+      case "sq": {
+        const u = nd.children[0];
+        return makeNode("mul", { children: [makeNode("mul", { children: [C2(), u] }), d(u)] });
+      }
+      case "cube": {
+        const u = nd.children[0];
+        return makeNode("mul", {
+          children: [makeNode("mul", { children: [C3(), makeNode("sq", { children: [u] })] }), d(u)]
+        });
+      }
+      case "exp": {
+        const u = nd.children[0];
+        return makeNode("mul", { children: [makeNode("exp", { children: [u] }), d(u)] });
+      }
+      case "sin": {
+        const u = nd.children[0];
+        return makeNode("mul", { children: [makeNode("cos", { children: [u] }), d(u)] });
+      }
+      case "cos": {
+        const u = nd.children[0];
+        return makeNode("mul", {
+          children: [makeNode("neg", { children: [makeNode("sin", { children: [u] })] }), d(u)]
+        });
+      }
+      case "log": {
+        const u = nd.children[0];
+        return makeNode("pdiv", { children: [d(u), u] });
+      }
+      case "atan": {
+        const u = nd.children[0];
+        return makeNode("pdiv", {
+          children: [d(u), makeNode("add", { children: [C1(), makeNode("sq", { children: [u] })] })]
+        });
+      }
+      case "tanh": {
+        const u = nd.children[0];
+        return makeNode("mul", {
+          children: [
+            makeNode("sub", { children: [C1(), makeNode("sq", { children: [makeNode("tanh", { children: [u] })] })] }),
+            d(u)
+          ]
+        });
+      }
+      case "asin": {
+        const u = nd.children[0];
+        return makeNode("pdiv", {
+          children: [d(u), makeNode("sqrt", { children: [makeNode("sub", { children: [C1(), makeNode("sq", { children: [u] })] })] })]
+        });
+      }
+      case "acos": {
+        const u = nd.children[0];
+        return makeNode("neg", {
+          children: [
+            makeNode("pdiv", {
+              children: [d(u), makeNode("sqrt", { children: [makeNode("sub", { children: [C1(), makeNode("sq", { children: [u] })] })] })]
+            })
+          ]
+        });
+      }
+      case "erf": {
+        const u = nd.children[0];
+        const gauss = makeNode("mul", {
+          children: [
+            makeNode("const", { value: TWO_OVER_SQRT_PI }),
+            makeNode("exp", { children: [makeNode("neg", { children: [makeNode("sq", { children: [u] })] })] })
+          ]
+        });
+        return makeNode("mul", { children: [gauss, d(u)] });
+      }
+      case "abs": {
+        const u = nd.children[0];
+        return makeNode("mul", {
+          children: [makeNode("pdiv", { children: [u, makeNode("abs", { children: [u] })] }), d(u)]
+        });
+      }
+      case "sqrt": {
+        const u = nd.children[0];
+        const sgn = makeNode("pdiv", { children: [u, makeNode("abs", { children: [u] })] });
+        const denom = makeNode("mul", { children: [C2(), makeNode("sqrt", { children: [u] })] });
+        return makeNode("mul", { children: [makeNode("pdiv", { children: [sgn, denom] }), d(u)] });
+      }
+      case "relu": {
+        const u = nd.children[0];
+        const absU = makeNode("abs", { children: [u] });
+        const ind = makeNode("pdiv", {
+          children: [makeNode("add", { children: [u, absU] }), makeNode("mul", { children: [C2(), absU] })]
+        });
+        return makeNode("mul", { children: [ind, d(u)] });
+      }
+      case "max":
+      case "min": {
+        const [a, b] = nd.children;
+        const diff = makeNode("sub", { children: [a, b] });
+        const absDiff = makeNode("abs", { children: [diff] });
+        const indA = makeNode("pdiv", {
+          children: [makeNode("add", { children: [diff, absDiff] }), makeNode("mul", { children: [C2(), absDiff] })]
+        });
+        const indB = makeNode("sub", { children: [C1(), indA] });
+        const wA = nd.op === "max" ? indA : indB;
+        const wB = nd.op === "max" ? indB : indA;
+        return makeNode("add", {
+          children: [makeNode("mul", { children: [wA, d(a)] }), makeNode("mul", { children: [wB, d(b)] })]
+        });
+      }
+      default:
+        throw new Error(`differentiateNode: unsupported op "${String(nd.op)}"`);
+    }
+  };
+  return simplify(d(node2));
+}
+function discoverForwardBackward(formula, opts = {}) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  const target = parseFormula(formula);
+  const vars = uniqueVars3(target);
+  if (vars.length !== 1) throw new Error("discoverForwardBackward: expected single-variable formula");
+  const vName = vars[0];
+  const targetGrad = differentiateNode(target, vName);
+  const lo = opts.lo ?? -5;
+  const hi = opts.hi ?? 5;
+  const rows = Math.max(40, Math.min(2e3, Math.round(opts.rows ?? 240)));
+  const gradWeight = opts.gradWeight ?? 1;
+  const gens = Math.max(15, Math.min(200, Math.round(opts.generations ?? 70)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const algebraicOnly = opts.algebraicOnly !== false;
+  const fnName = opts.fnName ?? "spear_fwd_bwd";
+  const makeGrid = (phase) => {
+    const out = new Float64Array(rows);
+    for (let i = 0; i < rows; i++) out[i] = lo + (hi - lo) * ((i * 0.6180339887 + phase) % 1);
+    return out;
+  };
+  const xs = makeGrid(0);
+  const xsHo = makeGrid(0.5);
+  const ys = evaluateNode(target, { [vName]: xs }, rows);
+  const dys = evaluateNode(targetGrad, { [vName]: xs }, rows);
+  const ysHo = evaluateNode(target, { [vName]: xsHo }, rows);
+  const dysHo = evaluateNode(targetGrad, { [vName]: xsHo }, rows);
+  const { mean: yMean, variance: yVar } = meanAndVar3(ys);
+  const { variance: dyVar } = meanAndVar3(dys);
+  const yVarSafe = Math.max(1e-12, yVar);
+  const dyVarSafe = Math.max(1e-12, dyVar);
+  const smoothOps = algebraicOnly ? ["add", "sub", "mul", "pdiv", "neg", "sq", "cube"] : ["add", "sub", "mul", "pdiv", "neg", "sq", "cube", "exp", "sin", "cos", "tanh", "atan"];
+  const h1Loss = (cand) => {
+    try {
+      const grad = differentiateNode(cand, vName);
+      const p = evaluateNode(cand, { [vName]: xs }, rows);
+      const dp = evaluateNode(grad, { [vName]: xs }, rows);
+      for (let i = 0; i < rows; i++) {
+        if (!Number.isFinite(p[i]) || !Number.isFinite(dp[i])) return Infinity;
+      }
+      const lf = mse(p, ys) / yVarSafe;
+      const lg = mse(dp, dys) / dyVarSafe;
+      return Number.isFinite(lf) && Number.isFinite(lg) ? lf + gradWeight * lg : Infinity;
+    } catch {
+      return Infinity;
+    }
+  };
+  const scaledY = new Float64Array(rows);
+  const scaledDy = new Float64Array(rows);
+  const result = evolve(
+    { variables: [vName], constRange: [-4, 4], ops: smoothOps, maxDepth: 4, populationSize: pop, generations: gens },
+    (node2) => {
+      try {
+        const grad = differentiateNode(node2, vName);
+        const p = evaluateNode(node2, { [vName]: xs }, rows);
+        const dp = evaluateNode(grad, { [vName]: xs }, rows);
+        for (let i = 0; i < rows; i++) if (!Number.isFinite(p[i]) || !Number.isFinite(dp[i])) return { fitness: -1e9, size: node2.size };
+        const { a, b } = fitLinearScaling(p, ys);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e5 || Math.abs(b) > 1e5) {
+          return { fitness: -1e9, size: node2.size };
+        }
+        for (let i = 0; i < rows; i++) {
+          scaledY[i] = a * p[i] + b;
+          scaledDy[i] = a * dp[i];
+        }
+        const lf = mse(scaledY, ys) / yVarSafe;
+        const lg = mse(scaledDy, dys) / dyVarSafe;
+        const loss = lf + gradWeight * lg;
+        if (!Number.isFinite(loss)) return { fitness: -1e9, size: node2.size };
+        return { fitness: -loss, size: node2.size, extra: lg };
+      } catch {
+        return { fitness: -1e9, size: node2.size };
+      }
+    }
+  );
+  const vx = makeNode("var", { name: vName });
+  const x2 = makeNode("sq", { children: [vx] });
+  const smoothTanh = makeNode("pdiv", {
+    children: [vx, makeNode("sqrt", { children: [makeNode("add", { children: [makeNode("const", { value: 4 }), x2] })] })]
+  });
+  const rationalSig = makeNode("add", {
+    children: [makeNode("const", { value: 0.5 }), makeNode("mul", { children: [makeNode("const", { value: 0.5 }), smoothTanh] })]
+  });
+  const rationalSilu = makeNode("mul", {
+    children: [vx, rationalSig]
+  });
+  const cands = [result.best, ...result.front.slice(0, 12), rationalSilu, rationalSig, smoothTanh];
+  let bestNode = makeNode("const", { value: yMean });
+  let bestLoss = h1Loss(bestNode);
+  for (const cand of cands) {
+    try {
+      const rawL = h1Loss(cand);
+      if (rawL < bestLoss) {
+        bestLoss = rawL;
+        bestNode = cand;
+      }
+      const p = evaluateNode(cand, { [vName]: xs }, rows);
+      const { a, b } = fitLinearScaling(p, ys);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) continue;
+      const wrapped = wrapAffine(cand, a, b);
+      const wl = h1Loss(wrapped);
+      if (wl < bestLoss) {
+        bestLoss = wl;
+        bestNode = wrapped;
+      }
+      const refined = refineConstants(wrapped, h1Loss, 50);
+      if (refined.score < bestLoss) {
+        bestLoss = refined.score;
+        bestNode = refined.node;
+      }
+    } catch {
+      continue;
+    }
+  }
+  bestNode = simplify(bestNode);
+  const gradNode = differentiateNode(bestNode, vName);
+  const pF = evaluateNode(bestNode, { [vName]: xs }, rows);
+  const dpF = evaluateNode(gradNode, { [vName]: xs }, rows);
+  const pHo = evaluateNode(bestNode, { [vName]: xsHo }, rows);
+  const dpHo = evaluateNode(gradNode, { [vName]: xsHo }, rows);
+  const fused = toFusedStreamC(
+    [{ name: "y", node: bestNode }, { name: "dy", node: gradNode }],
+    [vName],
+    { fnName, reduce: "none" }
+  );
+  return {
+    formula: nodeToString(bestNode),
+    gradFormula: nodeToString(gradNode),
+    node: bestNode,
+    gradNode,
+    r2: r2Score(pF, ys),
+    r2Grad: r2Score(dpF, dys),
+    r2Holdout: r2Score(pHo, ysHo),
+    r2GradHoldout: r2Score(dpHo, dysHo),
+    mse: mse(pF, ys),
+    mseGrad: mse(dpF, dys),
+    cseOpsSaved: fused.cse.opsSavedByCse,
+    trafficReductionRatio: fused.trafficReductionRatio,
+    fusedC: fused.code,
+    misraC: toMisraC(bestNode, fnName, `const float ${vName}`),
+    wasmBytes: toWasmBytes(bestNode),
+    durationMs: Date.now() - t0
+  };
+}
+function evalSpeculativeDraft(node2) {
+  const draftCost = 0.12;
+  const probs = [0.88, 0.65, 0.35];
+  const steps = 200;
+  const simProb = (pBase, kFn, seed) => {
+    const rng = makeLocalRng2(seed);
+    let ema = 0.5;
+    let totalTokens = 0;
+    let totalCost = 0;
+    for (let t = 0; t < steps; t++) {
+      const p = Math.max(0.05, Math.min(0.98, pBase + 0.08 * Math.sin(t * 0.11)));
+      const ent = 1 - p;
+      const raw = kFn(ema, ent);
+      if (!Number.isFinite(raw)) return -1e9;
+      const k = Math.max(1, Math.min(8, Math.round(raw)));
+      let acc = 0;
+      for (let j = 0; j < k; j++) {
+        if (rng() < p) acc++;
+        else break;
+      }
+      totalTokens += acc + 1;
+      totalCost += 1 + draftCost * k;
+      ema = 0.75 * ema + 0.25 * (acc / k);
+    }
+    return totalTokens / totalCost;
+  };
+  let bestFixed = -Infinity;
+  for (const kf of [1, 2, 4, 6]) {
+    const avg = probs.reduce((s, p, idx) => s + simProb(p, () => kf, 100 + idx), 0) / probs.length;
+    if (avg > bestFixed) bestFixed = avg;
+  }
+  const regimes = [];
+  let sum = 0;
+  for (let i = 0; i < probs.length; i++) {
+    const p = probs[i];
+    const score = simProb(p, (accept_ema, entropy) => evaluateScalar(node2, { accept_ema, entropy }), 100 + i);
+    const baselineScore = simProb(p, () => 4, 100 + i);
+    regimes.push({ regime: `p=${p}`, score, baselineScore });
+    sum += score;
+  }
+  const oodLo = simProb(0.15, (accept_ema, entropy) => evaluateScalar(node2, { accept_ema, entropy }), 501);
+  const oodHi = simProb(0.96, (accept_ema, entropy) => evaluateScalar(node2, { accept_ema, entropy }), 502);
+  const oodStable = Number.isFinite(oodLo) && Number.isFinite(oodHi) && oodLo > 0.5 && oodHi > 0.5;
+  return { meanScore: sum / probs.length, regimes, bestFixed, oodStable };
+}
+function evalDampedPd(node2) {
+  const dt = 0.05;
+  const steps = 120;
+  const inits = [[1, 0], [-1.5, 0.5], [0.5, -1], [2, 0]];
+  const sim = (x0, v0, uFn) => {
+    let x = x0;
+    let v = v0;
+    let itae = 0;
+    for (let t = 0; t < steps; t++) {
+      const err2 = -x;
+      const rawU = uFn(err2, v);
+      if (!Number.isFinite(rawU)) return { cost: 1e6, stable: false };
+      const u = Math.max(-8, Math.min(8, rawU));
+      v += dt * (u - 0.1 * v);
+      x += dt * v;
+      if (!Number.isFinite(x) || Math.abs(x) > 20) return { cost: 1e6, stable: false };
+      itae += t * dt * Math.abs(x);
+    }
+    const steady = Math.abs(x) * 20;
+    return { cost: itae / steps + steady, stable: true };
+  };
+  let sum = 0;
+  let zeroSum = 0;
+  const regimes = [];
+  for (const [x0, v0] of inits) {
+    const r = sim(x0, v0, (err2, vel) => evaluateScalar(node2, { err: err2, vel }));
+    const z2 = sim(x0, v0, () => 0);
+    sum += r.cost;
+    zeroSum += z2.cost;
+    regimes.push({ regime: `(${x0},${v0})`, score: r.cost, baselineScore: z2.cost });
+  }
+  const ood = sim(4, -2, (err2, vel) => evaluateScalar(node2, { err: err2, vel }));
+  return {
+    meanCost: sum / inits.length,
+    regimes,
+    zeroControlCost: zeroSum / inits.length,
+    oodStable: ood.stable && ood.cost < 15
+  };
+}
+function discoverControlLaw(opts) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  const gens = Math.max(10, Math.min(200, Math.round(opts.generations ?? 60)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 100)));
+  const ops = [...ALGEBRAIC_OPS];
+  if (opts.mode === "speculative_draft") {
+    const vars2 = ["accept_ema", "entropy"];
+    const result2 = evolve(
+      { variables: vars2, constRange: [-4, 6], ops, maxDepth: 4, populationSize: pop, generations: gens },
+      (node2) => {
+        const ev = evalSpeculativeDraft(node2);
+        return {
+          fitness: Number.isFinite(ev.meanScore) ? ev.meanScore : -1e9,
+          size: estimateCost(node2),
+          violation: ev.oodStable ? 0 : 1
+        };
+      }
+    );
+    const seedLaw = makeNode("add", {
+      children: [makeNode("const", { value: 1 }), makeNode("mul", { children: [makeNode("const", { value: 7 }), makeNode("var", { name: "accept_ema" })] })]
+    });
+    const cands2 = [result2.best, ...result2.front.slice(0, 12), seedLaw];
+    let bestNode2 = seedLaw;
+    let bestEv2 = evalSpeculativeDraft(seedLaw);
+    for (const c of cands2) {
+      const ev = evalSpeculativeDraft(c);
+      if (ev.oodStable && (!bestEv2.oodStable || ev.meanScore > bestEv2.meanScore)) {
+        bestNode2 = simplify(c);
+        bestEv2 = ev;
+      }
+    }
+    const gainPct2 = (bestEv2.meanScore - bestEv2.bestFixed) / Math.max(1e-9, bestEv2.bestFixed) * 100;
+    return {
+      mode: opts.mode,
+      formula: nodeToString(bestNode2),
+      node: bestNode2,
+      regimes: bestEv2.regimes,
+      meanScore: bestEv2.meanScore,
+      bestFixedBaseline: bestEv2.bestFixed,
+      gainVsFixedPct: gainPct2,
+      oodStable: bestEv2.oodStable,
+      misraC: toMisraC(bestNode2, "spear_draft_ctrl", "const float accept_ema, const float entropy"),
+      python: toPython(bestNode2, "spear_draft_ctrl"),
+      wasmBytes: toWasmBytes(bestNode2),
+      durationMs: Date.now() - t0
+    };
+  }
+  const vars = ["err", "vel"];
+  const result = evolve(
+    { variables: vars, constRange: [-5, 5], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    (node2) => {
+      const ev = evalDampedPd(node2);
+      return {
+        fitness: Number.isFinite(ev.meanCost) ? -ev.meanCost : -1e9,
+        size: estimateCost(node2),
+        violation: ev.oodStable ? 0 : 1
+      };
+    }
+  );
+  const pdSeed = makeNode("sub", {
+    children: [
+      makeNode("mul", { children: [makeNode("const", { value: 4 }), makeNode("var", { name: "err" })] }),
+      makeNode("mul", { children: [makeNode("const", { value: 2.5 }), makeNode("var", { name: "vel" })] })
+    ]
+  });
+  const cands = [result.best, ...result.front.slice(0, 12), pdSeed];
+  let bestNode = pdSeed;
+  let bestEv = evalDampedPd(pdSeed);
+  for (const c of cands) {
+    const ev = evalDampedPd(c);
+    if (ev.oodStable && (!bestEv.oodStable || ev.meanCost < bestEv.meanCost)) {
+      bestNode = simplify(c);
+      bestEv = ev;
+    }
+  }
+  const gainPct = (bestEv.zeroControlCost - bestEv.meanCost) / Math.max(1e-9, bestEv.zeroControlCost) * 100;
+  return {
+    mode: opts.mode,
+    formula: nodeToString(bestNode),
+    node: bestNode,
+    regimes: bestEv.regimes,
+    meanScore: bestEv.meanCost,
+    bestFixedBaseline: bestEv.zeroControlCost,
+    gainVsFixedPct: gainPct,
+    oodStable: bestEv.oodStable,
+    misraC: toMisraC(bestNode, "spear_pd_ctrl", "const float err, const float vel"),
+    python: toPython(bestNode, "spear_pd_ctrl"),
+    wasmBytes: toWasmBytes(bestNode),
+    durationMs: Date.now() - t0
+  };
+}
+function toRk4OdeC(node2, fnName = "spear_ode_rk4") {
+  const cse = extractCseDag([{ name: "du", node: node2 }], () => "u");
+  const lines = [
+    "/* Generated by SPEAR - strict C99 RK4 ODE integrator, zero heap */",
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>",
+    "",
+    `static inline float ${fnName}_rhs(float u)`,
+    "{"
+  ];
+  for (const b of cse.bindings) lines.push(`    const float ${b.id} = ${b.expr};`);
+  lines.push(`    return ${cse.outputs[0].expr};`);
+  lines.push("}");
+  lines.push("");
+  lines.push(`void ${fnName}(float u0, float dt, size_t steps, float * restrict out)`);
+  lines.push("{");
+  lines.push("    float u = u0;");
+  lines.push("    for (size_t i = 0; i < steps; ++i) {");
+  lines.push("        out[i] = u;");
+  lines.push(`        const float k1 = ${fnName}_rhs(u);`);
+  lines.push(`        const float k2 = ${fnName}_rhs(u + 0.5f * dt * k1);`);
+  lines.push(`        const float k3 = ${fnName}_rhs(u + 0.5f * dt * k2);`);
+  lines.push(`        const float k4 = ${fnName}_rhs(u + dt * k3);`);
+  lines.push("        u += (dt / 6.0f) * (k1 + 2.0f * k2 + 2.0f * k3 + k4);");
+  lines.push("    }");
+  lines.push("}");
+  return lines.join("\n");
+}
+function rk4Rollout(node2, u0, ts, steps) {
+  const out = new Float64Array(steps);
+  let u = u0;
+  for (let i = 0; i < steps; i++) {
+    out[i] = u;
+    if (i + 1 >= steps) break;
+    const dt = ts[i + 1] - ts[i];
+    const k1 = evaluateScalar(node2, { u });
+    const k2 = evaluateScalar(node2, { u: u + 0.5 * dt * k1 });
+    const k3 = evaluateScalar(node2, { u: u + 0.5 * dt * k2 });
+    const k4 = evaluateScalar(node2, { u: u + dt * k3 });
+    u += dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    if (!Number.isFinite(u) || Math.abs(u) > 1e6) {
+      out.fill(NaN, i + 1);
+      break;
+    }
+  }
+  return out;
+}
+function discoverOde(tIn, uIn, opts = {}) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  const ts = tIn instanceof Float64Array ? tIn : Float64Array.from(tIn);
+  const us = uIn instanceof Float64Array ? uIn : Float64Array.from(uIn);
+  const n = ts.length;
+  if (n < 20 || us.length !== n) throw new Error("discoverOde: need matching t, u arrays of length >= 20");
+  const split = Math.floor(n * 0.75);
+  const du = new Float64Array(split);
+  const uTrain = us.subarray(0, split);
+  for (let i = 0; i < split; i++) {
+    if (i === 0) du[i] = (us[1] - us[0]) / Math.max(1e-9, ts[1] - ts[0]);
+    else if (i === split - 1) du[i] = (us[i] - us[i - 1]) / Math.max(1e-9, ts[i] - ts[i - 1]);
+    else du[i] = (us[i + 1] - us[i - 1]) / Math.max(1e-9, ts[i + 1] - ts[i - 1]);
+  }
+  const { variance: duVar } = meanAndVar3(du);
+  const duVarSafe = Math.max(1e-12, duVar);
+  const uTrainCopy = Float64Array.from(uTrain);
+  const ops = ["add", "sub", "mul", "neg", "sq", "cube"];
+  const gens = Math.max(15, Math.min(200, Math.round(opts.generations ?? 70)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const fnName = opts.fnName ?? "spear_ode_rk4";
+  const scaled = new Float64Array(split);
+  const result = evolve(
+    { variables: ["u"], constRange: [-3, 3], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    (node2) => {
+      try {
+        const pred = evaluateNode(node2, { u: uTrainCopy }, split);
+        for (let i = 0; i < split; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
+        const { a, b } = fitLinearScaling(pred, du);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e4 || Math.abs(b) > 1e4) {
+          return { fitness: -1e9, size: node2.size };
+        }
+        for (let i = 0; i < split; i++) scaled[i] = a * pred[i] + b;
+        const nmse = mse(scaled, du) / duVarSafe;
+        if (!Number.isFinite(nmse)) return { fitness: -1e9, size: node2.size };
+        return { fitness: -nmse, size: node2.size, extra: nmse };
+      } catch {
+        return { fitness: -1e9, size: node2.size };
+      }
+    }
+  );
+  const uVar = makeNode("var", { name: "u" });
+  const logisticSeed = makeNode("mul", {
+    children: [uVar, makeNode("sub", { children: [makeNode("const", { value: 1 }), uVar] })]
+  });
+  const cands = [result.best, ...result.front.slice(0, 12), logisticSeed, uVar];
+  const rolloutLoss = (cand) => {
+    const sim = rk4Rollout(cand, us[0], ts, split);
+    for (let i = 0; i < split; i++) if (!Number.isFinite(sim[i])) return Infinity;
+    return mse(sim, uTrainCopy);
+  };
+  let bestNode = logisticSeed;
+  let bestLoss = rolloutLoss(logisticSeed);
+  for (const cand of cands) {
+    try {
+      const pred = evaluateNode(cand, { u: uTrainCopy }, split);
+      const { a, b } = fitLinearScaling(pred, du);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) continue;
+      const wrapped = wrapAffine(cand, a, b);
+      const wl = rolloutLoss(wrapped);
+      if (wl < bestLoss) {
+        bestLoss = wl;
+        bestNode = wrapped;
+      }
+      const ref = refineConstants(wrapped, rolloutLoss, 40);
+      if (ref.score < bestLoss) {
+        bestLoss = ref.score;
+        bestNode = ref.node;
+      }
+    } catch {
+      continue;
+    }
+  }
+  bestNode = simplify(bestNode);
+  const fullSim = rk4Rollout(bestNode, us[0], ts, n);
+  const hoLen = n - split;
+  const hoPred = fullSim.subarray(split, n);
+  const hoTrue = us.subarray(split, n);
+  return {
+    formula: nodeToString(bestNode),
+    node: bestNode,
+    rolloutR2Train: r2Score(fullSim.subarray(0, split), uTrainCopy),
+    rolloutR2Holdout: r2Score(hoPred, hoTrue),
+    rolloutMse: mse(fullSim, us),
+    cCode: toRk4OdeC(bestNode, fnName),
+    durationMs: Date.now() - t0
+  };
+}
+function discoverInvariant(trajectories, opts = {}) {
+  const t0 = Date.now();
+  if (opts.seed !== void 0) setSeed(opts.seed);
+  if (trajectories.length < 2) throw new Error("discoverInvariant: need at least 2 trajectories");
+  const vars = Object.keys(trajectories[0].vars);
+  if (vars.length < 2) throw new Error("discoverInvariant: need at least 2 state variables");
+  const cols = trajectories.map((tr) => {
+    const rec = {};
+    let len = -1;
+    for (const v of vars) {
+      const a = tr.vars[v];
+      if (!a || a.length < 8) throw new Error(`discoverInvariant: variable "${v}" missing or too short`);
+      if (len === -1) len = a.length;
+      else if (a.length !== len) throw new Error("discoverInvariant: mismatched variable lengths in trajectory");
+      rec[v] = Float64Array.from(a);
+    }
+    return { rec, len };
+  });
+  const evalRatio = (node2) => {
+    const used = uniqueVars3(node2);
+    if (used.length < 2) return { ratio: Infinity, perStd: [], acrossStd: 0, valid: false };
+    const means = [];
+    const perVar = [];
+    const perStd = [];
+    for (const t of cols) {
+      const vals = evaluateNode(node2, t.rec, t.len);
+      for (let i = 0; i < t.len; i++) if (!Number.isFinite(vals[i])) return { ratio: Infinity, perStd: [], acrossStd: 0, valid: false };
+      const mv = meanAndVar3(vals);
+      means.push(mv.mean);
+      perVar.push(mv.variance);
+      perStd.push(Math.sqrt(mv.variance));
+    }
+    const { variance: acrossVar } = meanAndVar3(Float64Array.from(means));
+    if (acrossVar < 1e-8) return { ratio: Infinity, perStd, acrossStd: 0, valid: false };
+    const withinVar = perVar.reduce((s, v) => s + v, 0) / perVar.length;
+    return { ratio: withinVar / acrossVar, perStd, acrossStd: Math.sqrt(acrossVar), valid: true };
+  };
+  const gens = Math.max(15, Math.min(200, Math.round(opts.generations ?? 70)));
+  const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const ops = ["add", "sub", "mul", "sq", "abs", "neg"];
+  const result = evolve(
+    { variables: vars, constRange: [-3, 3], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    (node2) => {
+      try {
+        const ev = evalRatio(node2);
+        return {
+          fitness: ev.valid ? -ev.ratio : -1e9,
+          size: estimateCost(node2),
+          violation: ev.valid ? 0 : 1
+        };
+      } catch {
+        return { fitness: -1e9, size: estimateCost(node2), violation: 1 };
+      }
+    }
+  );
+  let energySeed = makeNode("sq", { children: [makeNode("var", { name: vars[0] })] });
+  for (let i = 1; i < vars.length; i++) {
+    energySeed = makeNode("add", {
+      children: [energySeed, makeNode("sq", { children: [makeNode("var", { name: vars[i] })] })]
+    });
+  }
+  const cands = [result.best, ...result.front.slice(0, 12), energySeed];
+  let bestNode = energySeed;
+  let bestEv = evalRatio(energySeed);
+  const lossFn = (cand) => {
+    const ev = evalRatio(cand);
+    return ev.valid ? ev.ratio : Infinity;
+  };
+  for (const cand of cands) {
+    try {
+      const ref = refineConstants(simplify(cand), lossFn, 40);
+      const ev = evalRatio(ref.node);
+      if (ev.valid && (!bestEv.valid || ev.ratio < bestEv.ratio - 1e-12 || Math.abs(ev.ratio - bestEv.ratio) <= 1e-12 && estimateCost(ref.node) < estimateCost(bestNode))) {
+        bestNode = simplify(ref.node);
+        bestEv = ev;
+      }
+    } catch {
+      continue;
+    }
+  }
+  const varsUsed = uniqueVars3(bestNode);
+  return {
+    formula: nodeToString(bestNode),
+    node: bestNode,
+    conservationRatio: bestEv.ratio,
+    perTrajectoryStd: bestEv.perStd,
+    acrossTrajectoryStd: bestEv.acrossStd,
+    varsUsed,
+    misraC: toMisraC(bestNode, "spear_invariant", `const float ${varsUsed.join(", const float ")}`),
+    wasmBytes: toWasmBytes(bestNode),
+    durationMs: Date.now() - t0
+  };
+}
+
 // src/mcp/server.ts
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38969,6 +40491,236 @@ server.tool(
         duration_ms: res.durationMs,
         misra_c: res.misraC,
         python: res.python,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "discover_bf16",
+  "Discover a compact kernel for a target formula with 100% exhaustive BF16 verification across every finite bit pattern in [lo, hi]. Returns exact max ULP, mean ULP, exact-match %, strict C99 kernel (exact RNE bit-casts, zero strict-aliasing UB), and WASM base64.",
+  {
+    formula: external_exports.string().describe("Single-variable target expression in SPEAR syntax, e.g. 'x / (1 + exp(-x))'"),
+    lo: external_exports.number().optional().describe("Domain lower bound (default -6)"),
+    hi: external_exports.number().optional().describe("Domain upper bound (default 6)"),
+    generations: external_exports.number().optional().describe("Evolution generations (default 70, range 10\u2013200)"),
+    populationSize: external_exports.number().optional().describe("Population size (default 120, range 20\u2013300)"),
+    algebraicOnly: external_exports.boolean().optional().describe("Restrict search to algebraic + sqrt ops (default true)"),
+    seed: external_exports.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: external_exports.string().optional().describe("Generated C99 function name (default spear_bf16_kernel)")
+  },
+  async ({ formula, lo, hi, generations, populationSize, algebraicOnly, seed, fnName }) => {
+    try {
+      const res = discoverBf16(formula, { lo, hi, generations, populationSize, algebraicOnly, seed, fnName });
+      return ok({
+        formula: res.formula,
+        var_name: res.varName,
+        lo: res.lo,
+        hi: res.hi,
+        domain_size: res.domainSize,
+        max_ulp: res.maxUlp,
+        mean_ulp: +res.meanUlp.toFixed(4),
+        exact_match_pct: +res.exactMatchPct.toFixed(2),
+        max_abs_err: res.maxAbsErr,
+        cost_units: res.costUnits,
+        target_cost_units: res.targetCostUnits,
+        duration_ms: res.durationMs,
+        c_code: res.cCode,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "discover_index",
+  "Discover a compact algebraic CDF predicting sorted key positions with an exact worst-case integer error bound measured over all keys. Emits strict C99 lower_bound search over the exact error window.",
+  {
+    keys: external_exports.array(external_exports.number()).min(16).describe("Sorted non-decreasing numeric keys"),
+    generations: external_exports.number().optional().describe("Evolution generations (default 70, range 10\u2013200)"),
+    populationSize: external_exports.number().optional().describe("Population size (default 120, range 20\u2013300)"),
+    seed: external_exports.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: external_exports.string().optional().describe("Generated C99 function prefix (default spear_index)")
+  },
+  async ({ keys, generations, populationSize, seed, fnName }) => {
+    try {
+      const res = discoverLearnedIndex(keys, { generations, populationSize, seed, fnName });
+      return ok({
+        formula: res.formula,
+        key_count: res.keyCount,
+        k_min: res.kMin,
+        k_max: res.kMax,
+        max_error: res.maxError,
+        window_size: res.windowSize,
+        comparisons_standard: res.comparisonsStandard,
+        comparisons_learned: res.comparisonsLearned,
+        search_reduction_ratio: +res.searchReductionRatio.toFixed(2),
+        duration_ms: res.durationMs,
+        c_code: res.cCode
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "discover_bound",
+  "Discover a fast Branch-and-Bound upper or lower envelope certified sound across all sub-boxes of the domain using outward-rounded interval arithmetic (Constrained NSGA-II).",
+  {
+    formula: external_exports.string().describe("Target expression in SPEAR syntax"),
+    direction: external_exports.enum(["upper", "lower"]).optional().describe("Envelope side (default: 'upper')"),
+    lo: external_exports.number().optional().describe("Shared lower bound (default -3)"),
+    hi: external_exports.number().optional().describe("Shared upper bound (default 3)"),
+    domains: external_exports.record(external_exports.string(), external_exports.tuple([external_exports.number(), external_exports.number()])).optional().describe("Optional per-variable [lo, hi] domain overrides"),
+    subdivisions: external_exports.number().optional().describe("Sub-boxes per axis (default 64 in 1D, 8 in 2D)"),
+    generations: external_exports.number().optional().describe("Evolution generations (default 70, range 10\u2013200)"),
+    populationSize: external_exports.number().optional().describe("Population size (default 120, range 20\u2013300)"),
+    algebraicOnly: external_exports.boolean().optional().describe("Restrict search to algebraic + sqrt ops (default true)"),
+    seed: external_exports.number().optional().describe("Optional deterministic PRNG seed")
+  },
+  async ({ formula, direction, lo, hi, domains, subdivisions, generations, populationSize, algebraicOnly, seed }) => {
+    try {
+      const res = discoverCertifiedBound(formula, {
+        direction,
+        lo,
+        hi,
+        domains,
+        subdivisions,
+        generations,
+        populationSize,
+        algebraicOnly,
+        seed
+      });
+      return ok({
+        formula: res.formula,
+        direction: res.direction,
+        certified: res.certified,
+        sub_box_count: res.subBoxCount,
+        min_margin: res.minMargin,
+        mean_slack: res.meanSlack,
+        pruning_rate: +res.pruningRate.toFixed(4),
+        cost_units: res.costUnits,
+        target_cost_units: res.targetCostUnits,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "discover_grad",
+  "Co-discover a smooth kernel f(x) and its exact symbolic derivative f'(x) under Sobolev H^1 loss, then emit a single-pass CSE-fused C99 streaming kernel computing both outputs.",
+  {
+    formula: external_exports.string().describe("Single-variable target expression in SPEAR syntax"),
+    lo: external_exports.number().optional().describe("Domain lower bound (default -5)"),
+    hi: external_exports.number().optional().describe("Domain upper bound (default 5)"),
+    rows: external_exports.number().optional().describe("Sample points (default 240)"),
+    gradWeight: external_exports.number().optional().describe("Weight on normalized derivative MSE (default 1.0)"),
+    generations: external_exports.number().optional().describe("Evolution generations (default 70, range 15\u2013200)"),
+    populationSize: external_exports.number().optional().describe("Population size (default 120, range 20\u2013300)"),
+    algebraicOnly: external_exports.boolean().optional().describe("Restrict search to smooth algebraic ops (default true)"),
+    seed: external_exports.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: external_exports.string().optional().describe("Generated C99 function name (default spear_fwd_bwd)")
+  },
+  async ({ formula, lo, hi, rows, gradWeight, generations, populationSize, algebraicOnly, seed, fnName }) => {
+    try {
+      const res = discoverForwardBackward(formula, { lo, hi, rows, gradWeight, generations, populationSize, algebraicOnly, seed, fnName });
+      return ok({
+        formula: res.formula,
+        grad_formula: res.gradFormula,
+        r2: res.r2,
+        r2_grad: res.r2Grad,
+        r2_holdout: res.r2Holdout,
+        r2_grad_holdout: res.r2GradHoldout,
+        mse: res.mse,
+        mse_grad: res.mseGrad,
+        cse_ops_saved: res.cseOpsSaved,
+        traffic_reduction_ratio: +res.trafficReductionRatio.toFixed(3),
+        duration_ms: res.durationMs,
+        fused_c: res.fusedC,
+        misra_c: res.misraC,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "discover_control",
+  "Discover a closed-loop adaptive control or scheduling law evaluated across multiple regimes with an OOD stability check ('speculative_draft' or 'damped_pd').",
+  {
+    mode: external_exports.enum(["speculative_draft", "damped_pd"]).describe("Closed-loop simulator mode"),
+    generations: external_exports.number().optional().describe("Evolution generations (default 60, range 10\u2013200)"),
+    populationSize: external_exports.number().optional().describe("Population size (default 100, range 20\u2013300)"),
+    seed: external_exports.number().optional().describe("Optional deterministic PRNG seed")
+  },
+  async ({ mode, generations, populationSize, seed }) => {
+    try {
+      const res = discoverControlLaw({ mode, generations, populationSize, seed });
+      return ok({
+        mode: res.mode,
+        formula: res.formula,
+        regimes: res.regimes,
+        mean_score: res.meanScore,
+        best_fixed_baseline: res.bestFixedBaseline,
+        gain_vs_fixed_pct: +res.gainVsFixedPct.toFixed(2),
+        ood_stable: res.oodStable,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
+        python: res.python,
+        wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "discover_ode",
+  "Discover an autonomous ODE du/dt = f(u) verified via multi-step RK4 rollout (with strict C99 RK4 integrator export) or a non-trivial conserved invariant H(vars) across >= 2 trajectories.",
+  {
+    mode: external_exports.enum(["ode", "invariant"]).describe("Discovery mode: 'ode' or 'invariant'"),
+    t: external_exports.array(external_exports.number()).optional().describe("Time array for mode='ode'"),
+    u: external_exports.array(external_exports.number()).optional().describe("State trajectory array for mode='ode'"),
+    trajectories: external_exports.array(external_exports.object({ vars: external_exports.record(external_exports.string(), external_exports.array(external_exports.number())) })).optional().describe("Trajectories for mode='invariant' (>= 2)"),
+    generations: external_exports.number().optional().describe("Evolution generations (default 70, range 15\u2013200)"),
+    populationSize: external_exports.number().optional().describe("Population size (default 120, range 20\u2013300)"),
+    seed: external_exports.number().optional().describe("Optional deterministic PRNG seed"),
+    fnName: external_exports.string().optional().describe("Generated C99 function name for mode='ode' (default spear_ode_rk4)")
+  },
+  async ({ mode, t, u, trajectories, generations, populationSize, seed, fnName }) => {
+    try {
+      if (mode === "ode") {
+        if (!t || !u) return err("mode='ode' requires 't' and 'u' arrays.");
+        const res2 = discoverOde(t, u, { generations, populationSize, seed, fnName });
+        return ok({
+          mode,
+          formula: res2.formula,
+          rollout_r2_train: res2.rolloutR2Train,
+          rollout_r2_holdout: res2.rolloutR2Holdout,
+          rollout_mse: res2.rolloutMse,
+          duration_ms: res2.durationMs,
+          c_code: res2.cCode
+        });
+      }
+      if (!trajectories || trajectories.length < 2) return err("mode='invariant' requires at least 2 trajectories.");
+      const res = discoverInvariant(trajectories, { generations, populationSize, seed });
+      return ok({
+        mode,
+        formula: res.formula,
+        conservation_ratio: res.conservationRatio,
+        per_trajectory_std: res.perTrajectoryStd,
+        across_trajectory_std: res.acrossTrajectoryStd,
+        vars_used: res.varsUsed,
+        duration_ms: res.durationMs,
+        misra_c: res.misraC,
         wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
       });
     } catch (e) {

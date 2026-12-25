@@ -78,6 +78,8 @@ jobs:
         run: npx tsx scripts/test-parse-and-discover.ts
       - name: Memory-bound axes (Roofline, codecs, CSE fusion, multi-budget policy, MCP tools)
         run: npx tsx scripts/test-memory-bound.ts
+      - name: 6 discovery axes (BF16, learned index, interval bounds, grad H1, control, ODE/invariant, 14 MCP tools)
+        run: npx tsx scripts/test-discovery-axes.ts
 
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude
@@ -339,4 +341,42 @@ jobs:
         with:
           name: memory-bound-proof
           path: /tmp/memory-bound-proof
+          retention-days: 30
+
+  discovery-axes-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Run 6 discovery axes tests & hardware benchmark
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/discovery-axes-proof
+          (lscpu | grep -E "Model name|Architecture|CPU\(s\)|L1d|L2|L3" || uname -a) | tee /tmp/discovery-axes-proof/cpu.txt
+          npx tsx scripts/test-discovery-axes.ts | tee /tmp/discovery-axes-proof/tests.txt
+          npx tsx scripts/bench-discovery-axes.ts | tee /tmp/discovery-axes-proof/bench.txt
+          {
+            echo "## SPEAR 6-Axes Discovery CI Proof"
+            echo '```text'
+            cat /tmp/discovery-axes-proof/cpu.txt
+            echo "---"
+            cat /tmp/discovery-axes-proof/tests.txt
+            echo "---"
+            cat /tmp/discovery-axes-proof/bench.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload discovery-axes proof artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-axes-proof
+          path: /tmp/discovery-axes-proof
           retention-days: 30
