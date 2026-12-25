@@ -73,6 +73,8 @@ jobs:
           git diff --exit-code packages/spear-mcp
       - name: MCP package smoke test (bundled, plain node)
         run: node scripts/test-mcp.js packages/spear-mcp/dist/server.mjs
+      - name: parseFormula & normalized MCP discover regressions
+        run: npx tsx scripts/test-parse-and-discover.ts
 
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude

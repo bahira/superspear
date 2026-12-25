@@ -11,6 +11,7 @@ in CI; this file only lists what changed.
 
 ## Unreleased (since the last release line; `v1.0.0` is the only git tag, `package.json` is at 1.10.3)
 
+- fix(`parseFormula`, `discover`): fixed `abs(...)` parsing, all-whitespace skipping, `prev = "#"` after `)`/`²`/`³`, broken `(-E)` early-return negation on compound expressions like `(-x + 1)`, EOF guard, and `^` precedence above `*`/`/` in `src/lib/spear/engine.ts`; switched MCP `discover` (`src/mcp/server.ts` + regenerated `packages/spear-mcp/dist/server.mjs`) and `scripts/discover.ts` to Keijzer affine scaling + variance-normalized `NMSE + 0.05 * nLinf` fitness with post-evolution materialization and `refineConstants` (preventing constant collapse on low-amplitude targets). Added `scripts/test-parse-and-discover.ts` to CI.
 - benchmark: three one-sided (certified-envelope) tasks - `exp_win_hi`,
   `sqrt_lo`, `log_win` - built by the new `buildCertifiedTask` factory. The
   metric prices any crossing above every feasible formula, then ranks by

@@ -135,38 +135,127 @@ server.tool(
         if (!Number.isFinite(ys[i])) return err(`Non-finite value at ${JSON.stringify(pt)}.`);
       }
 
-      // evolve
-      const { evolve } = await import("../lib/spear/engine.js");
+      // evolve with variance-normalized, Keijzer-affine-scaled fitness so
+      // low-amplitude targets (e.g. SE(3) Taylor kernels in [0.08, 0.10])
+      // cannot collapse to a constant under absolute MSE + complexity pressure.
+      const {
+        evolve,
+        fitLinearScaling,
+        wrapAffine,
+        refineConstants,
+        simplify,
+        makeNode,
+      } = await import("../lib/spear/engine.js");
+      type SpearNode = import("../lib/spear/engine.js").SpearNode;
       const { mse, linfError, r2Score } = await import("../lib/spear/math-utils.js");
-      setTranscendentalCost(num(transcendentalCost, 20));
-      let result;
-      try {
-        result = evolve({
-          variables: vars,
-          constRange: [-5, 5],
-          ops: transcendentals !== false
-            ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"]
-            : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"],
-          maxDepth: 5,
-          populationSize: pop,
-          generations: gens,
-        }, (node) => {
+
+      let ySum = 0;
+      for (let i = 0; i < rows; i++) ySum += ys[i];
+      const yMean = ySum / rows;
+      let yVarSum = 0;
+      for (let i = 0; i < rows; i++) {
+        const d = ys[i] - yMean;
+        yVarSum += d * d;
+      }
+      const yVar = yVarSum / rows;
+
+      let best: SpearNode;
+      let gensUsed = 0;
+      let durationMs = 0;
+
+      if (yVar < 1e-24) {
+        best = makeNode("const", { value: yMean });
+      } else {
+        const yVarSafe = yVar;
+        const yStdSafe = Math.sqrt(yVarSafe);
+        const scaled = new Float64Array(rows);
+        const normLoss = (cand: SpearNode): number => {
           try {
-            const pred = evaluateNode(node, varsMap, rows);
-            for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
+            const pred = evaluateNode(cand, varsMap, rows);
+            for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
             const m = mse(pred, ys);
-            if (!Number.isFinite(m)) return { fitness: -1e9, size: node.size };
             const li = linfError(pred, ys);
-            return { fitness: -(m + 0.05 * li), size: node.size, extra: li };
+            if (!Number.isFinite(m) || !Number.isFinite(li)) return Infinity;
+            return m / yVarSafe + 0.05 * (li / yStdSafe);
           } catch {
-            return { fitness: -1e9, size: node.size };
+            return Infinity;
           }
-        });
-      } finally {
-        resetTranscendentalCost();
+        };
+        const materialize = (cand: SpearNode): SpearNode => {
+          const pred = evaluateNode(cand, varsMap, rows);
+          const { a, b } = fitLinearScaling(pred, ys);
+          if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
+            return makeNode("const", { value: Number.isFinite(b) ? b : yMean });
+          }
+          if (Math.abs(a - 1) > 1e-9 || Math.abs(b) > 1e-9) {
+            return wrapAffine(cand, a, b);
+          }
+          return simplify(cand);
+        };
+
+        setTranscendentalCost(num(transcendentalCost, 20));
+        let result;
+        try {
+          result = evolve({
+            variables: vars,
+            constRange: [-5, 5],
+            ops: transcendentals !== false
+              ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"]
+              : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"],
+            maxDepth: 5,
+            populationSize: pop,
+            generations: gens,
+          }, (node) => {
+            try {
+              const pred = evaluateNode(node, varsMap, rows);
+              for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
+              const { a, b } = fitLinearScaling(pred, ys);
+              if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
+                return { fitness: -1e9, size: node.size };
+              }
+              for (let i = 0; i < rows; i++) {
+                const sv = a * pred[i] + b;
+                if (!Number.isFinite(sv)) return { fitness: -1e9, size: node.size };
+                scaled[i] = sv;
+              }
+              const nmse = mse(scaled, ys) / yVarSafe;
+              const nlinf = linfError(scaled, ys) / yStdSafe;
+              if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node.size };
+              return { fitness: -(nmse + 0.05 * nlinf), size: node.size, extra: nlinf };
+            } catch {
+              return { fitness: -1e9, size: node.size };
+            }
+          });
+        } finally {
+          resetTranscendentalCost();
+        }
+
+        const cands = [result.best, ...result.front.slice(0, 8)];
+        let bestPicked = materialize(result.best);
+        let bestLoss = normLoss(bestPicked);
+        let bestPickedCost = estimateCost(bestPicked);
+        for (const cand of cands) {
+          try {
+            const wrapped = materialize(cand);
+            const refined = refineConstants(wrapped, normLoss, 60);
+            const cost = estimateCost(refined.node);
+            if (
+              refined.score < bestLoss - 1e-12 ||
+              (Math.abs(refined.score - bestLoss) <= 1e-12 && cost < bestPickedCost)
+            ) {
+              bestPicked = refined.node;
+              bestLoss = refined.score;
+              bestPickedCost = cost;
+            }
+          } catch {
+            continue;
+          }
+        }
+        best = bestPicked;
+        gensUsed = result.history.length;
+        durationMs = result.durationMs;
       }
 
-      const best = result.best;
       const predFinal = evaluateNode(best, varsMap, rows);
       const finalMse = mse(predFinal, ys);
       const finalR2 = r2Score(predFinal, ys);
@@ -212,8 +301,8 @@ server.tool(
         r2_holdout: r2Ho,
         target_cost_units: targetCost,
         speedup_vs_target: +(targetCost / Math.max(1, bestCost)).toFixed(2),
-        generations_used: result.history.length,
-        duration_ms: result.durationMs,
+        generations_used: gensUsed,
+        duration_ms: durationMs,
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64"),

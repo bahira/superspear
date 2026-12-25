@@ -484,7 +484,7 @@ export function parseFormula(src: string): SpearNode {
     let prev: "#" | "v" | "op" | null = null;
     while (i < src.length) {
       const c = src[i];
-      if (c === " ") { i++; continue; }
+      if (/\s/.test(c)) { i++; continue; }
       // '-' merged into a numeric literal only in operand-start position
       if (c === "-" && NUMRE.test(src.slice(i + 1)) && prev !== "v" && prev !== "#") {
         const m = src.slice(i + 1).match(NUMRE) as RegExpMatchArray;
@@ -499,7 +499,9 @@ export function parseFormula(src: string): SpearNode {
         while (j < src.length && /[a-z0-9_]/i.test(src[j])) j++;
         toks.push(src.slice(i, j)); prev = "v"; i = j; continue;
       }
-      toks.push(c); prev = "op"; i++;
+      toks.push(c);
+      prev = (c === ")" || c === "\u00B2" || c === "\u00B3") ? "#" : "op";
+      i++;
     }
   }
   let p = 0;
@@ -512,18 +514,13 @@ export function parseFormula(src: string): SpearNode {
   };
 
   const BIN: Record<string, NodeOp> = { "+": "add", "-": "sub", "*": "mul", "/": "pdiv" };
-  const FUNCS = new Set(["relu", "sqrt", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf", "max", "min"]);
+  const FUNCS = new Set(["abs", "relu", "sqrt", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf", "max", "min"]);
 
   const atom = (): SpearNode => {
     const t = peek();
+    if (t === undefined) throw new Error(`parseFormula: fin inattendue @${p} dans ${src}`);
     if (t === "(") {
       eat("(");
-      if (peek() === "-") { // (-E) negation form
-        eat("-");
-        const e = expr();
-        eat(")");
-        return makeNode("neg", { children: [e] });
-      }
       const e1 = expr();
       if (peek() !== undefined && peek() in BIN) {
         const op = BIN[eat()];
@@ -532,12 +529,10 @@ export function parseFormula(src: string): SpearNode {
         return makeNode(op, { children: [e1, e2] });
       }
       eat(")");
-      if (peek() === "\u00B2") { eat(); return makeNode("sq", { children: [e1] }); }
-      if (peek() === "\u00B3") { eat(); return makeNode("cube", { children: [e1] }); }
       return e1;
     }
     if (t === "|") { eat("|"); const e = expr(); eat("|"); return makeNode("abs", { children: [e] }); }
-    if (t === "-") { eat("-"); return makeNode("neg", { children: [atom()] }); }
+    if (t === "-") { eat("-"); return makeNode("neg", { children: [power()] }); }
     // Case-insensitive, matching the tokenizer at the top of this function
     // (/[a-z_]/i). Without the `i` flag an uppercase variable tokenised fine
     // and then fell through to the numeric branch, silently becoming NaN:
@@ -565,16 +560,24 @@ export function parseFormula(src: string): SpearNode {
     return makeNode("const", { value: Number(eat()) });
   };
 
-  // precedence climbing: term (* /) binds tighter than expr (+ -). Ledger
-  // formulas are fully parenthesized so this only upgrades free-form user
-  // input like "sin(x) * exp(-x / 3)".
-  const term = (): SpearNode => {
+  // precedence climbing: power (^) / postfix ² ³ > term (* /) > expr (+ -).
+  // Ledger formulas are fully parenthesized so this only upgrades free-form
+  // user input like "sin(x) * exp(-x / 3)", "2 * x^2", or "x²-2".
+  const power = (): SpearNode => {
     let left = atom();
-    // caret power: ^2/^3 map to sq/cube; ANY other exponent expands to
-    // exp(k·ln(x)) — engine rails (log floor 1e-30, exp clamp ±50) keep it
-    // total on positive-ish domains. Documented behaviour for target formulas.
-    while (peek() === "^") {
-      eat();
+    while (peek() === "\u00B2" || peek() === "\u00B3" || peek() === "^") {
+      const opTok = eat();
+      if (opTok === "\u00B2") {
+        left = makeNode("sq", { children: [left] });
+        continue;
+      }
+      if (opTok === "\u00B3") {
+        left = makeNode("cube", { children: [left] });
+        continue;
+      }
+      // caret power: ^2/^3 map to sq/cube; ANY other exponent expands to
+      // exp(k·ln(x)) — engine rails (log floor 1e-30, exp clamp ±50) keep it
+      // total on positive-ish domains. Documented behaviour for target formulas.
       const e = atom();
       if (e.op === "const" && e.value === 2) {
         left = makeNode("sq", { children: [left] });
@@ -588,9 +591,13 @@ export function parseFormula(src: string): SpearNode {
         children: [makeNode("mul", { children: [e, makeNode("log", { children: [left] })] })],
       });
     }
+    return left;
+  };
+  const term = (): SpearNode => {
+    let left = power();
     while (peek() === "*" || peek() === "/") {
       const op = BIN[eat()];
-      left = makeNode(op, { children: [left, atom()] });
+      left = makeNode(op, { children: [left, power()] });
     }
     return left;
   };

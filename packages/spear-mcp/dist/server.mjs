@@ -7796,7 +7796,7 @@ function parseFormula(src) {
     let prev = null;
     while (i < src.length) {
       const c = src[i];
-      if (c === " ") {
+      if (/\s/.test(c)) {
         i++;
         continue;
       }
@@ -7823,7 +7823,7 @@ function parseFormula(src) {
         continue;
       }
       toks.push(c);
-      prev = "op";
+      prev = c === ")" || c === "\xB2" || c === "\xB3" ? "#" : "op";
       i++;
     }
   }
@@ -7836,17 +7836,12 @@ function parseFormula(src) {
     return tok;
   };
   const BIN = { "+": "add", "-": "sub", "*": "mul", "/": "pdiv" };
-  const FUNCS = /* @__PURE__ */ new Set(["relu", "sqrt", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf", "max", "min"]);
+  const FUNCS = /* @__PURE__ */ new Set(["abs", "relu", "sqrt", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf", "max", "min"]);
   const atom = () => {
     const t = peek();
+    if (t === void 0) throw new Error(`parseFormula: fin inattendue @${p} dans ${src}`);
     if (t === "(") {
       eat("(");
-      if (peek() === "-") {
-        eat("-");
-        const e = expr();
-        eat(")");
-        return makeNode("neg", { children: [e] });
-      }
       const e1 = expr();
       if (peek() !== void 0 && peek() in BIN) {
         const op = BIN[eat()];
@@ -7855,14 +7850,6 @@ function parseFormula(src) {
         return makeNode(op, { children: [e1, e2] });
       }
       eat(")");
-      if (peek() === "\xB2") {
-        eat();
-        return makeNode("sq", { children: [e1] });
-      }
-      if (peek() === "\xB3") {
-        eat();
-        return makeNode("cube", { children: [e1] });
-      }
       return e1;
     }
     if (t === "|") {
@@ -7873,7 +7860,7 @@ function parseFormula(src) {
     }
     if (t === "-") {
       eat("-");
-      return makeNode("neg", { children: [atom()] });
+      return makeNode("neg", { children: [power()] });
     }
     if (/[a-z_]/i.test(t[0])) {
       eat();
@@ -7897,10 +7884,18 @@ function parseFormula(src) {
     }
     return makeNode("const", { value: Number(eat()) });
   };
-  const term = () => {
+  const power = () => {
     let left = atom();
-    while (peek() === "^") {
-      eat();
+    while (peek() === "\xB2" || peek() === "\xB3" || peek() === "^") {
+      const opTok = eat();
+      if (opTok === "\xB2") {
+        left = makeNode("sq", { children: [left] });
+        continue;
+      }
+      if (opTok === "\xB3") {
+        left = makeNode("cube", { children: [left] });
+        continue;
+      }
       const e = atom();
       if (e.op === "const" && e.value === 2) {
         left = makeNode("sq", { children: [left] });
@@ -7914,9 +7909,13 @@ function parseFormula(src) {
         children: [makeNode("mul", { children: [e, makeNode("log", { children: [left] })] })]
       });
     }
+    return left;
+  };
+  const term = () => {
+    let left = power();
     while (peek() === "*" || peek() === "/") {
       const op = BIN[eat()];
-      left = makeNode(op, { children: [left, atom()] });
+      left = makeNode(op, { children: [left, power()] });
     }
     return left;
   };
@@ -37392,34 +37391,112 @@ server.tool(
         ys[i] = evaluateScalar(target, pt);
         if (!Number.isFinite(ys[i])) return err(`Non-finite value at ${JSON.stringify(pt)}.`);
       }
-      const { evolve: evolve2 } = await Promise.resolve().then(() => (init_engine(), engine_exports));
+      const {
+        evolve: evolve2,
+        fitLinearScaling: fitLinearScaling2,
+        wrapAffine: wrapAffine2,
+        refineConstants: refineConstants2,
+        simplify: simplify2,
+        makeNode: makeNode2
+      } = await Promise.resolve().then(() => (init_engine(), engine_exports));
       const { mse: mse2, linfError: linfError2, r2Score: r2Score2 } = await Promise.resolve().then(() => (init_math_utils(), math_utils_exports));
-      setTranscendentalCost(num(transcendentalCost, 20));
-      let result;
-      try {
-        result = evolve2({
-          variables: vars,
-          constRange: [-5, 5],
-          ops: transcendentals !== false ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"] : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"],
-          maxDepth: 5,
-          populationSize: pop,
-          generations: gens
-        }, (node2) => {
-          try {
-            const pred = evaluateNode(node2, varsMap, rows);
-            for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
-            const m = mse2(pred, ys);
-            if (!Number.isFinite(m)) return { fitness: -1e9, size: node2.size };
-            const li = linfError2(pred, ys);
-            return { fitness: -(m + 0.05 * li), size: node2.size, extra: li };
-          } catch {
-            return { fitness: -1e9, size: node2.size };
-          }
-        });
-      } finally {
-        resetTranscendentalCost();
+      let ySum = 0;
+      for (let i = 0; i < rows; i++) ySum += ys[i];
+      const yMean = ySum / rows;
+      let yVarSum = 0;
+      for (let i = 0; i < rows; i++) {
+        const d = ys[i] - yMean;
+        yVarSum += d * d;
       }
-      const best = result.best;
+      const yVar = yVarSum / rows;
+      let best;
+      let gensUsed = 0;
+      let durationMs = 0;
+      if (yVar < 1e-24) {
+        best = makeNode2("const", { value: yMean });
+      } else {
+        const yVarSafe = yVar;
+        const yStdSafe = Math.sqrt(yVarSafe);
+        const scaled = new Float64Array(rows);
+        const normLoss = (cand) => {
+          try {
+            const pred = evaluateNode(cand, varsMap, rows);
+            for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
+            const m = mse2(pred, ys);
+            const li = linfError2(pred, ys);
+            if (!Number.isFinite(m) || !Number.isFinite(li)) return Infinity;
+            return m / yVarSafe + 0.05 * (li / yStdSafe);
+          } catch {
+            return Infinity;
+          }
+        };
+        const materialize = (cand) => {
+          const pred = evaluateNode(cand, varsMap, rows);
+          const { a, b } = fitLinearScaling2(pred, ys);
+          if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
+            return makeNode2("const", { value: Number.isFinite(b) ? b : yMean });
+          }
+          if (Math.abs(a - 1) > 1e-9 || Math.abs(b) > 1e-9) {
+            return wrapAffine2(cand, a, b);
+          }
+          return simplify2(cand);
+        };
+        setTranscendentalCost(num(transcendentalCost, 20));
+        let result;
+        try {
+          result = evolve2({
+            variables: vars,
+            constRange: [-5, 5],
+            ops: transcendentals !== false ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"] : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"],
+            maxDepth: 5,
+            populationSize: pop,
+            generations: gens
+          }, (node2) => {
+            try {
+              const pred = evaluateNode(node2, varsMap, rows);
+              for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
+              const { a, b } = fitLinearScaling2(pred, ys);
+              if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
+                return { fitness: -1e9, size: node2.size };
+              }
+              for (let i = 0; i < rows; i++) {
+                const sv = a * pred[i] + b;
+                if (!Number.isFinite(sv)) return { fitness: -1e9, size: node2.size };
+                scaled[i] = sv;
+              }
+              const nmse = mse2(scaled, ys) / yVarSafe;
+              const nlinf = linfError2(scaled, ys) / yStdSafe;
+              if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node2.size };
+              return { fitness: -(nmse + 0.05 * nlinf), size: node2.size, extra: nlinf };
+            } catch {
+              return { fitness: -1e9, size: node2.size };
+            }
+          });
+        } finally {
+          resetTranscendentalCost();
+        }
+        const cands = [result.best, ...result.front.slice(0, 8)];
+        let bestPicked = materialize(result.best);
+        let bestLoss = normLoss(bestPicked);
+        let bestPickedCost = estimateCost(bestPicked);
+        for (const cand of cands) {
+          try {
+            const wrapped = materialize(cand);
+            const refined = refineConstants2(wrapped, normLoss, 60);
+            const cost = estimateCost(refined.node);
+            if (refined.score < bestLoss - 1e-12 || Math.abs(refined.score - bestLoss) <= 1e-12 && cost < bestPickedCost) {
+              bestPicked = refined.node;
+              bestLoss = refined.score;
+              bestPickedCost = cost;
+            }
+          } catch {
+            continue;
+          }
+        }
+        best = bestPicked;
+        gensUsed = result.history.length;
+        durationMs = result.durationMs;
+      }
       const predFinal = evaluateNode(best, varsMap, rows);
       const finalMse = mse2(predFinal, ys);
       const finalR2 = r2Score2(predFinal, ys);
@@ -37450,8 +37527,8 @@ server.tool(
         r2_holdout: r2Ho,
         target_cost_units: targetCost,
         speedup_vs_target: +(targetCost / Math.max(1, bestCost)).toFixed(2),
-        generations_used: result.history.length,
-        duration_ms: result.durationMs,
+        generations_used: gensUsed,
+        duration_ms: durationMs,
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64")

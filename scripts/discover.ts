@@ -17,7 +17,13 @@ import {
   parseFormula,
   collectVarNames,
   evolve,
+  fitLinearScaling,
+  makeNode,
+  refineConstants,
+  simplify,
   toC,
+  wrapAffine,
+  type SpearNode,
 } from "../src/lib/spear/engine";
 import { mse, linfError, r2Score } from "../src/lib/spear/math-utils";
 
@@ -52,24 +58,97 @@ function main() {
     ys[i] = evaluateNode(target, { [vName]: xs }, rows)[i];
   }
 
+  let ySum = 0;
+  for (let i = 0; i < rows; i++) ySum += ys[i];
+  const yMean = ySum / rows;
+  let yVarSum = 0;
+  for (let i = 0; i < rows; i++) {
+    const d = ys[i] - yMean;
+    yVarSum += d * d;
+  }
+  const yVar = yVarSum / rows;
+
   const ops = alu ? ALL_OPS.filter((o) => ALGEBRAIC_OPS.has(o)) : ALL_OPS;
   const t0 = Date.now();
-  const result = evolve(
-    { variables: [vName], constRange: [-5, 5], ops, maxDepth: 5, populationSize: 120, generations },
-    (node) => {
+  let best: SpearNode;
+  if (yVar < 1e-24) {
+    best = makeNode("const", { value: yMean });
+  } else {
+    const yVarSafe = yVar;
+    const yStdSafe = Math.sqrt(yVarSafe);
+    const scaled = new Float64Array(rows);
+    const normLoss = (cand: SpearNode): number => {
       try {
-        const pred = evaluateNode(node, { [vName]: xs }, rows);
-        for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
+        const pred = evaluateNode(cand, { [vName]: xs }, rows);
+        for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
         const m = mse(pred, ys);
-        if (!Number.isFinite(m)) return { fitness: -1e9, size: node.size };
-        return { fitness: -(m + 0.05 * linfError(pred, ys)), size: node.size, extra: m };
+        const li = linfError(pred, ys);
+        if (!Number.isFinite(m) || !Number.isFinite(li)) return Infinity;
+        return m / yVarSafe + 0.05 * (li / yStdSafe);
       } catch {
-        return { fitness: -1e9, size: node.size };
+        return Infinity;
       }
-    },
-  );
+    };
+    const materialize = (cand: SpearNode): SpearNode => {
+      const pred = evaluateNode(cand, { [vName]: xs }, rows);
+      const { a, b } = fitLinearScaling(pred, ys);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
+        return makeNode("const", { value: Number.isFinite(b) ? b : yMean });
+      }
+      if (Math.abs(a - 1) > 1e-9 || Math.abs(b) > 1e-9) {
+        return wrapAffine(cand, a, b);
+      }
+      return simplify(cand);
+    };
 
-  const best = result.best;
+    const result = evolve(
+      { variables: [vName], constRange: [-5, 5], ops, maxDepth: 5, populationSize: 120, generations },
+      (node) => {
+        try {
+          const pred = evaluateNode(node, { [vName]: xs }, rows);
+          for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
+          const { a, b } = fitLinearScaling(pred, ys);
+          if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
+            return { fitness: -1e9, size: node.size };
+          }
+          for (let i = 0; i < rows; i++) {
+            const sv = a * pred[i] + b;
+            if (!Number.isFinite(sv)) return { fitness: -1e9, size: node.size };
+            scaled[i] = sv;
+          }
+          const nmse = mse(scaled, ys) / yVarSafe;
+          const nlinf = linfError(scaled, ys) / yStdSafe;
+          if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node.size };
+          return { fitness: -(nmse + 0.05 * nlinf), size: node.size, extra: nlinf };
+        } catch {
+          return { fitness: -1e9, size: node.size };
+        }
+      },
+    );
+
+    const cands = [result.best, ...result.front.slice(0, 8)];
+    let bestPicked = materialize(result.best);
+    let bestLoss = normLoss(bestPicked);
+    let bestPickedCost = estimateCost(bestPicked);
+    for (const cand of cands) {
+      try {
+        const wrapped = materialize(cand);
+        const refined = refineConstants(wrapped, normLoss, 60);
+        const cost = estimateCost(refined.node);
+        if (
+          refined.score < bestLoss - 1e-12 ||
+          (Math.abs(refined.score - bestLoss) <= 1e-12 && cost < bestPickedCost)
+        ) {
+          bestPicked = refined.node;
+          bestLoss = refined.score;
+          bestPickedCost = cost;
+        }
+      } catch {
+        continue;
+      }
+    }
+    best = bestPicked;
+  }
   const pred = evaluateNode(best, { [vName]: xs }, rows);
   console.log(JSON.stringify(
     {
