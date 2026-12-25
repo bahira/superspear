@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   verify:
@@ -301,3 +302,41 @@ jobs:
 
       - name: Operator parity (JS/WASM/C/torch)
         run: npx tsx scripts/test-operators.ts
+
+  memory-bound-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Run memory-bound tests & L1/DRAM hardware benchmark
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/memory-bound-proof
+          (lscpu | grep -E "Model name|Architecture|CPU\(s\)|L1d|L2|L3" || uname -a) | tee /tmp/memory-bound-proof/cpu.txt
+          npx tsx scripts/test-memory-bound.ts | tee /tmp/memory-bound-proof/tests.txt
+          npx tsx scripts/bench-memory-bound.ts | tee /tmp/memory-bound-proof/bench.txt
+          {
+            echo "## SPEAR Memory-Bound CI Proof"
+            echo '```text'
+            cat /tmp/memory-bound-proof/cpu.txt
+            echo "---"
+            cat /tmp/memory-bound-proof/tests.txt
+            echo "---"
+            cat /tmp/memory-bound-proof/bench.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload memory-bound proof artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-bound-proof
+          path: /tmp/memory-bound-proof
+          retention-days: 30
