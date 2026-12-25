@@ -395,11 +395,14 @@ The farm splits the task registry across worker processes via a `SPEAR_TASKS` fi
 
 ## 🔌 MCP Server — use SPEAR from Claude, Cursor & any LLM agent
 
-SPEAR ships with a [Model Context Protocol](https://modelcontextprotocol.io) server exposing the engine as 5 tools:
+SPEAR ships with a [Model Context Protocol](https://modelcontextprotocol.io) server exposing the engine as 8 tools:
 
 | Tool | What it does |
 |---|---|
-| `discover` | Evolve a kernel for a target formula → returns optimized form + WASM/C/PyTorch exports |
+| `discover` | Evolve a kernel for a target formula (optional `profile: "memory_bound"` Roofline + column pruning) → returns optimized form + WASM/C/PyTorch exports |
+| `discover_codec` | Discover a packed 4/8-bit algebraic dequantizer (Lloyd-Max curve) or closed-loop DPCM residual predictor → emits strict C99 streaming encode/decode |
+| `fuse_kernels` | Fuse multiple formulas into a single-pass C99 streaming kernel with topological CSE DAG and optional `sum`/`max` reduction |
+| `discover_policy` | Evolve a memory-eviction or precision-routing scoring formula jointly across multiple byte budgets with metadata feature pruning |
 | `list_kernels` | Browse all registry entries with records, speedups, exact-solve status |
 | `get_kernel` | Full details: precise/fast formulas, MISRA-C export, Python export, cost breakdown |
 | `evaluate_kernel` | Evaluate a kernel at specific input values (precise or fast slot) |
@@ -486,7 +489,7 @@ src/lib/spear/
   wasm.ts             # AST → WebAssembly compiler (hand-rolled encoder)
   math-utils.ts       # mse, linf, erf, gaussian primitives
 src/app/              # Next.js dashboard + API routes (Postgres/Drizzle)
-src/mcp/              # MCP stdio server (5 tools)
+src/mcp/              # MCP stdio server (8 tools)
 scripts/              # hall-of-fame ledger, export audit, parallel farm
 spear-rs/             # Rust port: ledger reader, faithful kernels, emitter, bench
   src/ir.rs           # the 22 NodeOps + OP_COST + ledger JSON deserializer

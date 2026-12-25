@@ -62,7 +62,7 @@ From a clone of this repo, add the stdio MCP server to any MCP client (Claude De
 { "mcpServers": { "spear": { "command": "npx", "args": ["tsx", "<repo>/src/mcp/server.ts"] } } }
 ```
 
-Exposes five tools: `discover`, `list_kernels`, `get_kernel`, `evaluate_kernel`, `run_benchmark`. Once `spear-mcp` is published, `{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config. Postgres is **only** needed by the local web dashboard; everything here runs without it.
+Exposes eight tools: `discover` (supports `profile: "memory_bound"` Roofline + column pruning), `discover_codec` (packed 4/8-bit algebraic dequantizer & closed-loop DPCM predictor), `fuse_kernels` (multi-output CSE DAG single-pass C99 fusion), `discover_policy` (multi-budget eviction/routing policy), `list_kernels`, `get_kernel`, `evaluate_kernel`, `run_benchmark`. Once `spear-mcp` is published, `{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config. Postgres is **only** needed by the local web dashboard; everything here runs without it.
 
 ## Dashboard
 
@@ -87,6 +87,7 @@ Every number comes from [`ledger/`](ledger) and is summarised in [`RESEARCH-REFE
 | Cross-runtime parity | WASM↔JS, C99↔WASM, and JS/WASM/C/PyTorch operator parity in CI |
 | C export is portable | MISRA-C export compiled with `gcc`, compared against WASM output |
 | Rust runtime matches | `cargo test --release` VM and cost parity |
+| Memory-bound axes (Roofline, codecs, CSE fusion, multi-budget policy) | `test-memory-bound.ts` & `bench-memory-bound.ts` in CI (`memory-bound-proof` job + artifact; DRAM `1.26x` 4-bit dequant, `1.39x` col-drop, `13.88x` SE(3) CSE fusion on Xeon 6975P-C) |
 | Results are reproducible | Documented seeds and replay instructions |
 
 Division is protected on every backend: denominators are floored at `±1e-4` (sign-preserving) and results clamped to `±1e4`. Discovered formulas rely on those rails; do not swap in a bare `/`.
