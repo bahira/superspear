@@ -8,9 +8,13 @@
 // Usage: npx tsx scripts/gen-mcp-package.ts
 import { build } from "esbuild";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = resolve(import.meta.dirname, "..");
+const here = typeof import.meta.dirname === "string"
+  ? import.meta.dirname
+  : dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "..");
 const outDir = join(root, "packages", "spear-mcp");
 const dist = join(outDir, "dist");
 
