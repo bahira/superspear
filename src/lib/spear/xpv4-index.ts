@@ -57,6 +57,21 @@ export interface SearchResult {
   chunks: number;
 }
 
+export interface Hit {
+  index: number;
+  score: number;
+}
+
+export interface SearchKResult {
+  /** Top-k by score, descending. Ties may resolve to any index: the pruning
+   * bound proves no element with a strictly greater score is dropped, not that
+   * equal-score elements keep brute-force index order. */
+  hits: Hit[];
+  dots: number;
+  chunksChecked: number;
+  chunks: number;
+}
+
 export class Xpv4Index {
   readonly dim: number;
   readonly count: number;
@@ -101,26 +116,39 @@ export class Xpv4Index {
   }
 
   search(q: Signature): SearchResult {
+    const r = this.searchK(q, 1);
+    const h = r.hits[0];
+    return { index: h?.index ?? -1, score: h?.score ?? -Infinity, dots: r.dots, chunksChecked: r.chunksChecked, chunks: r.chunks };
+  }
+
+  /** Exact top-k: prunes a chunk only when its upper bound cannot beat the current k-th score. */
+  searchK(q: Signature, k = 1): SearchKResult {
+    const kk = Math.max(1, Math.min(k, this.count));
     const order = Array.from({ length: this.chunks }, (_, c) => ({ c, ub: this.upperBound(q, c) }))
       .sort((a, b) => b.ub - a.ub);
-    let best = -Infinity;
-    let bestIdx = -1;
+    const hits: Hit[] = [];
     let dots = 0;
     let chunksChecked = 0;
     for (const { c, ub } of order) {
-      if (ub <= best) break; // exact: every remaining chunk is bounded below best
+      if (hits.length >= kk && ub <= hits[kk - 1].score) break; // exact: nothing left can score strictly higher
       chunksChecked++;
       const end = Math.min(this.count, (c + 1) * CHUNK);
       for (let i = c * CHUNK; i < end; i++) {
         const s = dot(q, this.sigs[i]);
         dots++;
-        if (s > best) {
-          best = s;
-          bestIdx = i;
+        if (hits.length < kk || s > hits[hits.length - 1].score) {
+          let j = hits.length;
+          hits.push({ index: i, score: s });
+          while (j > 0 && (hits[j - 1].score < s || (hits[j - 1].score === s && hits[j - 1].index > i))) {
+            hits[j] = hits[j - 1];
+            hits[j - 1] = { index: i, score: s };
+            j--;
+          }
+          if (hits.length > kk) hits.pop();
         }
       }
     }
-    return { index: bestIdx, score: best, dots, chunksChecked, chunks: this.chunks };
+    return { hits, dots, chunksChecked, chunks: this.chunks };
   }
 }
 
@@ -135,4 +163,12 @@ export function bruteForce(q: Signature, sigs: Signature[]): { index: number; sc
     }
   }
   return { index: idx, score: best, dots: sigs.length };
+}
+
+/** Reference top-k: score descending, index ascending on ties. */
+export function bruteForceK(q: Signature, sigs: Signature[], k = 1): Hit[] {
+  return sigs
+    .map((s, index) => ({ index, score: dot(q, s) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, Math.max(1, Math.min(k, sigs.length)));
 }

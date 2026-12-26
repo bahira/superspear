@@ -919,7 +919,25 @@ export function countConstants(node: SpearNode): number {
   return c;
 }
 
-/** Coordinate-descent refinement of every constant in the tree. */
+/**
+ * Constant refinement: sensitivity-ordered coordinate descent with parabolic
+ * line steps and deterministic multi-start.
+ *
+ * Why not plain round-robin descent: the score is a black box (no residuals,
+ * no Jacobian), the budget is 40-140 evals, and a tree can hold a dozen
+ * constants. Blindly probing them in tree order spends the budget on constants
+ * that do not move the loss. Here:
+ *   1. one central finite difference per constant ranks the coordinates by
+ *      local sensitivity (2 evals each, skipped when the budget is tight);
+ *   2. each coordinate gets a bracketing line search (+h, -h), then a parabolic
+ *      vertex step from the three sampled points - a quadratic model reaches
+ *      the minimum in far fewer evals than the fixed geometric ladder;
+ *   3. when a full round stops improving, deterministic multi-start perturbs
+ *      the two most sensitive constants together and re-descends; restarts are
+ *      seeded from the constants themselves, so results are reproducible.
+ * Closed-form snapping stays last: descent gets within ~1e-6 of pi, only the
+ * snap lands ON it.
+ */
 export function refineConstants(
   node: SpearNode,
   score: (candidate: SpearNode) => number,
@@ -934,19 +952,128 @@ export function refineConstants(
     nd.children.forEach(collect);
   };
   collect(best);
-  if (positions.length === 0 || !Number.isFinite(bestScore)) {
+  const n = positions.length;
+  if (n === 0 || !Number.isFinite(bestScore)) {
     return { node: best, score: bestScore, evals };
   }
 
   const writeAt = (idx: number, value: number) => { positions[idx].value = roundConst(value); };
+  const evalAt = (idx: number, value: number): number => {
+    writeAt(idx, value);
+    const s = score(best);
+    evals++;
+    return s;
+  };
 
-  for (let round = 0; round < 6 && evals < budget; round++) {
+  // Deterministic RNG for multi-start, seeded from the constant values.
+  let rngState = 0x9e3779b9;
+  for (const p of positions) rngState = (Math.imul(rngState ^ Math.round(p.value * 1e6), 1664525) + 1013904223) >>> 0;
+  const rnd = () => {
+    rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
+    return rngState / 4294967296;
+  };
+
+  // 1. sensitivity ranking (central difference, smallest usable step). Only
+  // when it cannot eat the budget: with 40+ constants and budget 60, ranking
+  // every coordinate would leave nothing to descend with - tree order is the
+  // honest fallback there.
+  const sens = new Array<number>(n).fill(0);
+  const order = Array.from({ length: n }, (_, i) => i);
+  if (2 * n <= Math.floor(budget / 3)) {
+    for (const i of order) {
+      if (evals + 2 > budget) break;
+      const orig = positions[i].value;
+      const h = Math.max(1e-4, Math.abs(orig) * 1e-3);
+      const sp = evalAt(i, orig + h);
+      const sm = evalAt(i, orig - h);
+      writeAt(i, orig);
+      sens[i] = Number.isFinite(sp) && Number.isFinite(sm) ? Math.abs(sp - sm) / (2 * h) : 0;
+    }
+    order.sort((a, b) => sens[b] - sens[a]);
+  }
+
+  // 2. one coordinate: bracket, then parabolic vertex; shrink on failure.
+  // The step persists per coordinate: a failed bracket is a signal that the
+  // scale is too coarse, and it must stay shrunk on the next round.
+  const steps = new Array<number>(n).fill(0);
+  for (let i = 0; i < n; i++) steps[i] = Math.max(0.05, Math.abs(positions[i].value) * 0.5);
+  const refineCoord = (i: number): boolean => {
+    const orig = positions[i].value;
+    const step = steps[i];
+    if (evals + 1 >= budget) return false;
+    const fp = evalAt(i, orig + step);
+    const fm = evalAt(i, orig - step);
+    const f0 = bestScore;
+    let bestVal = orig;
+    let bestCand = f0;
+    if (Number.isFinite(fp) && fp < bestCand) { bestCand = fp; bestVal = orig + step; }
+    if (Number.isFinite(fm) && fm < bestCand) { bestCand = fm; bestVal = orig - step; }
+    const denom = fm - 2 * f0 + fp;
+    if (Number.isFinite(denom) && denom > 1e-30 && evals < budget) {
+      // stay inside the sampled bracket: an unclamped vertex can land in a
+      // neighbouring basin and the descent then never climbs back
+      const delta = Math.max(-step, Math.min(step, (step * (fm - fp)) / (2 * denom)));
+      if (Math.abs(delta) > 1e-12) {
+        const fv = evalAt(i, orig + delta);
+        if (Number.isFinite(fv) && fv < bestCand) { bestCand = fv; bestVal = orig + delta; }
+      }
+    }
+    if (bestCand < bestScore - 1e-12) {
+      writeAt(i, bestVal);
+      bestScore = bestCand;
+      return true;
+    }
+    writeAt(i, orig);
+    steps[i] = step * 0.25; // too coarse - persist the shrink for the next round
+    return false;
+  };
+
+  // 3. descent rounds over the ranked coordinates
+  for (let round = 0; round < 8 && evals < budget; round++) {
+    let active = false;
+    for (const i of order) {
+      if (steps[i] < 1e-3) continue;
+      active = true;
+      if (evals + 1 >= budget) break;
+      refineCoord(i);
+    }
+    if (!active) break;
+  }
+
+  // 4. deterministic multi-start on the two most sensitive constants
+  if (n >= 2) {
+    for (let restart = 0; restart < 3 && evals + 1 < budget; restart++) {
+      const i = order[0];
+      const j = order[1];
+      const baseI = positions[i].value;
+      const baseJ = positions[j].value;
+      writeAt(i, baseI + (rnd() < 0.5 ? -1 : 1) * Math.max(0.05, Math.abs(baseI) * 0.25) * (0.3 + 0.7 * rnd()));
+      writeAt(j, baseJ + (rnd() < 0.5 ? -1 : 1) * Math.max(0.05, Math.abs(baseJ) * 0.25) * (0.3 + 0.7 * rnd()));
+      const s = score(best);
+      evals++;
+      if (Number.isFinite(s) && s < bestScore - 1e-12) {
+        bestScore = s;
+        for (const k of order) {
+          if (evals + 1 >= budget) break;
+          steps[k] = Math.max(0.05, Math.abs(positions[k].value) * 0.25);
+          refineCoord(k);
+        }
+      } else {
+        writeAt(i, baseI);
+        writeAt(j, baseJ);
+      }
+    }
+  }
+
+  // 5. polish: the old fine ladder is still the best tail-grinder - the
+  // parabolic phase converges geometrically but stalls ~1e-3 short, and the
+  // snap below only lands when a constant is already within its tolerance.
+  for (let round = 0; round < 2 && evals < budget; round++) {
     let improved = false;
-    for (let i = 0; i < positions.length && evals < budget; i++) {
+    for (const i of order) {
       const original = positions[i].value;
       const scale = Math.max(0.05, Math.abs(original) * 0.5);
-      const steps = [scale, scale * 0.3, scale * 0.08, 0.02, 0.005, 0.001];
-      for (const step of steps) {
+      for (const step of [Math.min(0.02, scale), 0.005, 0.001]) {
         if (evals >= budget) break;
         for (const dir of [1, -1]) {
           if (evals >= budget) break;
@@ -965,6 +1092,7 @@ export function refineConstants(
     }
     if (!improved) break;
   }
+
   // Snap converged constants onto closed forms. Numeric descent gets within
   // ~1e-6 of pi, 15pi/4 or 2595/ln10 but cannot land ON them, and the residual
   // error dominates everything else once the shape is right.
@@ -1261,6 +1389,8 @@ export interface EvolveConfig extends GpConfig {
   stopAtFitness?: number;
   /** Objective mode: stop after this many generations without a new best. */
   stallGenerations?: number;
+  /** Progress hook: called once per generation (MCP progress notifications, logs). */
+  onGeneration?: (rec: GenerationRecord) => void;
 }
 
 export interface GenerationRecord {
@@ -1336,6 +1466,7 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
       bestSize: best.size,
       bestExtra,
     });
+    cfg.onGeneration?.(history[history.length - 1]);
 
     // Objective mode: the generation budget is an upper bound, not the goal.
     if (cfg.stopAtFitness !== undefined && bestFitness >= cfg.stopAtFitness) {

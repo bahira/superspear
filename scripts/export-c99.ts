@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collectVarNames, lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
+import { toFastC99Stream } from "../src/lib/spear/fast-codegen";
 import { buildTasks } from "../src/lib/spear/benchmarks";
 import { sampleGrid } from "./parity-shared";
 
@@ -23,11 +24,13 @@ type LedgerEntry = {
 
 function parseArgs(argv: string[]) {
   let fast = false;
+  let simd = false;
   let out = "dist/c99";
   const tasks: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--fast") fast = true;
+    else if (arg === "--simd") simd = true;
     else if (arg === "--out") {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error("--out requires a directory");
@@ -39,10 +42,10 @@ function parseArgs(argv: string[]) {
       throw new Error(`Unknown option: ${arg}`);
     } else tasks.push(arg);
   }
-  return { fast, out, tasks };
+  return { fast, simd, out, tasks };
 }
 
-const { fast, out, tasks } = parseArgs(process.argv.slice(2));
+const { fast, simd, out, tasks } = parseArgs(process.argv.slice(2));
 const here = typeof import.meta.dirname === "string"
   ? import.meta.dirname
   : dirname(fileURLToPath(import.meta.url));
@@ -96,9 +99,16 @@ for (const file of files) {
   outputNames.add(output);
 
   const params = variables.map((name) => `const float32_t ${name}`).join(", ");
-  const code = toMisraC(node, `spear_${safeId}`, params) + "\n";
-  const lint = lintMisraC(code);
-  if (!lint.ok) throw new Error(`C99/MISRA lint failed for ${id}: ${lint.violations.join("; ")}`);
+  // --simd emits the AVX2+FMA / NEON streaming kernel (fast-codegen) instead of
+  // scalar MISRA-C; the XENO hand-written AVX2 suite for the 9 LLM fast slots is
+  // exactly what this generic path now covers (scripts/test-fast-avx2-suite.ts).
+  const code = simd
+    ? toFastC99Stream(node, { fnName: `spear_${safeId}` }).code + "\n"
+    : toMisraC(node, `spear_${safeId}`, params) + "\n";
+  if (!simd) {
+    const lint = lintMisraC(code);
+    if (!lint.ok) throw new Error(`C99/MISRA lint failed for ${id}: ${lint.violations.join("; ")}`);
+  }
 
   writeFileSync(join(outDir, output), code, "utf8");
   const dom = defs.get(id)?.domain;

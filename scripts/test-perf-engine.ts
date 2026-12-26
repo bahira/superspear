@@ -563,7 +563,7 @@ async function checkMcpBundled(): Promise<void> {
     });
     const list = await rpc(2, "tools/list", {});
     const names: string[] = list.result.tools.map((t: any) => t.name);
-    assert.equal(names.length, 15, `expected 15 MCP tools, got ${names.length}: ${names.join(",")}`);
+    assert.equal(names.length, 17, `expected 17 MCP tools, got ${names.length}: ${names.join(",")}`);
     assert(names.includes("emit_fast"), "emit_fast missing from MCP tools");
 
     const rEmit = await rpc(3, "tools/call", {

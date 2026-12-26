@@ -1,5 +1,9 @@
 # SPEAR v1.0.0 — launch post
 
+> Snapshot of the v1.0.0 announcement: the counters below are historical. Current
+> counters live in README (143 kernels, 46 exact, 91 fast slots). Every speed
+> figure is a single-session measurement - a band, never a stable point.
+
 I've been building a symbolic regression engine that replaces hot math kernels with closed-form formulas discovered by genetic programming. It's tagged v1.0.0 and MIT licensed. Numbers first:
 
 - **90-task registry. 76 exact solutions** (MSE ≤ 1e-8; 43 at exactly 0 — Lorentz factor, Lambert W₀, RoPE rotation, LayerNorm rsqrt, among others). **36 kernels are cheaper than their exact reference** in ALU/SFU units.
