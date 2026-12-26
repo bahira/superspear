@@ -52,6 +52,7 @@ import {
   analyzeSafeRails,
   toFastC99Stream,
   toCudaKernel,
+  toBf16x2CudaKernel,
   toTritonKernel,
   toWgslKernel,
 } from "../lib/spear/fast-codegen.js";
@@ -867,7 +868,7 @@ server.tool(
     formula: z.string().optional().describe("SPEAR expression, e.g. 'x * (0.5 + 0.5 * (x / sqrt(4 + x^2)))'"),
     id: z.string().optional().describe("Hall-of-fame kernel ID (used if formula is omitted)"),
     slot: z.enum(["precise", "fast"]).optional().default("precise").describe("Slot when loading from ledger ID"),
-    target: z.enum(["c99_simd", "wasm_simd128", "cuda", "triton", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
+    target: z.enum(["c99_simd", "wasm_simd128", "cuda", "cuda_gb10", "cuda_bf16", "triton", "triton_gb10", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
     lo: z.number().optional().default(-5).describe("Default domain lower bound for rail-elision proofs"),
     hi: z.number().optional().default(5).describe("Default domain upper bound for rail-elision proofs"),
     domains: z.record(z.string(), z.tuple([z.number(), z.number()])).optional().describe("Per-variable [lo, hi] domain overrides"),
@@ -918,12 +919,48 @@ server.tool(
         out.wasm_simd128_bytes = bytes.length;
         out.wasm_imports = 0;
       }
-      const hasGpu = emitAll || target === "cuda" || target === "triton" || target === "wgsl";
+      const hasGpu =
+        emitAll ||
+        target === "cuda" ||
+        target === "cuda_gb10" ||
+        target === "cuda_bf16" ||
+        target === "triton" ||
+        target === "triton_gb10" ||
+        target === "wgsl";
       if (emitAll || target === "cuda") {
         out.cuda = toCudaKernel(node, { fnName: `${name}_cuda`, domains: domMap, rails }).code;
       }
+      if (emitAll || target === "cuda_gb10") {
+        out.cuda_gb10 = toCudaKernel(node, {
+          fnName: `${name}_cuda_gb10`,
+          domains: domMap,
+          rails,
+          vec4: true,
+          blockSize: 256,
+          targetArch: "sm_121",
+        }).code;
+      }
+      if (emitAll || target === "cuda_bf16") {
+        out.cuda_bf16 = toBf16x2CudaKernel(node, {
+          fnName: `${name}_cuda_bf16`,
+          domains: domMap,
+          rails,
+          blockSize: 256,
+          targetArch: "sm_121",
+        }).code;
+      }
       if (emitAll || target === "triton") {
         out.triton = toTritonKernel(node, { fnName: `${name}_triton`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "triton_gb10") {
+        out.triton_gb10 = toTritonKernel(node, {
+          fnName: `${name}_triton_gb10`,
+          domains: domMap,
+          rails,
+          cse: true,
+          autotune: true,
+          dtype: "bf16",
+        }).code;
       }
       if (emitAll || target === "wgsl") {
         out.wgsl = toWgslKernel(node, { fnName: `${name}_wgsl`, domains: domMap, rails }).code;

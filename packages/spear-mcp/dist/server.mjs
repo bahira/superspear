@@ -39831,105 +39831,515 @@ function toFastC99Stream(node2, opts = {}) {
   lines.push("}");
   return { code: lines.join("\n"), rails, simdExplicit: simdOk };
 }
+function clampBlockSize(bs) {
+  const n = Math.round(bs ?? 256);
+  if (n < 32) return 32;
+  if (n > 1024) return 1024;
+  return n;
+}
+function emitCudaExpr(nd, rails, varRef, fastMath) {
+  const k = canonicalKey(nd);
+  const w = (c) => emitCudaExpr(c, rails, varRef, fastMath);
+  switch (nd.op) {
+    case "var":
+      return varRef(nd.name);
+    case "const":
+      return cFloat3(nd.value);
+    case "add": {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (fastMath && l.op === "mul") return `fmaf(${w(l.children[0])}, ${w(l.children[1])}, ${w(r)})`;
+      if (fastMath && r.op === "mul") return `fmaf(${w(r.children[0])}, ${w(r.children[1])}, ${w(l)})`;
+      return `(${w(l)} + ${w(r)})`;
+    }
+    case "sub": {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (fastMath && l.op === "mul") return `fmaf(${w(l.children[0])}, ${w(l.children[1])}, -(${w(r)}))`;
+      return `(${w(l)} - ${w(r)})`;
+    }
+    case "mul":
+      return `(${w(nd.children[0])} * ${w(nd.children[1])})`;
+    case "pdiv": {
+      if (rails.safePdivKeys.has(k)) {
+        return fastMath ? `__fdividef(${w(nd.children[0])}, ${w(nd.children[1])})` : `(${w(nd.children[0])} / ${w(nd.children[1])})`;
+      }
+      return `_spear_pdiv(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    }
+    case "relu":
+      return `fmaxf(0.0f, ${w(nd.children[0])})`;
+    case "abs":
+      return `fabsf(${w(nd.children[0])})`;
+    case "neg":
+      return `(-(${w(nd.children[0])}))`;
+    case "sq": {
+      const a = w(nd.children[0]);
+      return `((${a}) * (${a}))`;
+    }
+    case "cube": {
+      const a = w(nd.children[0]);
+      return `(((${a}) * (${a})) * (${a}))`;
+    }
+    case "sqrt": {
+      const inner = rails.safeSqrtKeys.has(k) ? w(nd.children[0]) : `fabsf(${w(nd.children[0])})`;
+      return `sqrtf(${inner})`;
+    }
+    case "min":
+      return `fminf(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "max":
+      return `fmaxf(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "exp": {
+      const inner = rails.safeExpKeys.has(k) ? w(nd.children[0]) : `fmaxf(-50.0f, fminf(50.0f, ${w(nd.children[0])}))`;
+      return fastMath ? `__expf(${inner})` : `expf(${inner})`;
+    }
+    case "sin":
+      return fastMath ? `__sinf(${w(nd.children[0])})` : `sinf(${w(nd.children[0])})`;
+    case "cos":
+      return fastMath ? `__cosf(${w(nd.children[0])})` : `cosf(${w(nd.children[0])})`;
+    case "log": {
+      const inner = rails.safeLogKeys.has(k) ? w(nd.children[0]) : `fmaxf(1.0e-30f, ${w(nd.children[0])})`;
+      return fastMath ? `__logf(${inner})` : `logf(${inner})`;
+    }
+    case "atan":
+      return `atanf(${w(nd.children[0])})`;
+    case "tanh":
+      return `tanhf(${w(nd.children[0])})`;
+    case "asin": {
+      const inner = rails.safeArcKeys.has(k) ? w(nd.children[0]) : `fmaxf(-1.0f, fminf(1.0f, ${w(nd.children[0])}))`;
+      return `asinf(${inner})`;
+    }
+    case "acos": {
+      const inner = rails.safeArcKeys.has(k) ? w(nd.children[0]) : `fmaxf(-1.0f, fminf(1.0f, ${w(nd.children[0])}))`;
+      return `acosf(${inner})`;
+    }
+    case "erf":
+      return `erff(${w(nd.children[0])})`;
+    default:
+      throw new Error(`emitCudaExpr: unsupported op ${nd.op}`);
+  }
+}
+function buildCudaCsePlan(outputs, rails, varRef, fastMath) {
+  const baseCse = extractCseDag(outputs, varRef, rails);
+  const simpOutputs = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
+  const counts = /* @__PURE__ */ new Map();
+  const countWalk = (nd, mult) => {
+    if (nd.op === "var" || nd.op === "const") return;
+    const k = canonicalKey(nd);
+    counts.set(k, (counts.get(k) ?? 0) + mult);
+    if (nd.op === "sq") countWalk(nd.children[0], mult * 2);
+    else if (nd.op === "cube") countWalk(nd.children[0], mult * 3);
+    else if (nd.op === "pdiv") {
+      countWalk(nd.children[0], mult);
+      countWalk(nd.children[1], rails.safePdivKeys.has(k) ? mult : mult * 2);
+    } else {
+      for (const c of nd.children) countWalk(c, mult);
+    }
+  };
+  for (const o of simpOutputs) countWalk(o.node, 1);
+  const hoisted = /* @__PURE__ */ new Map();
+  const bindings = [];
+  let needsPdiv = false;
+  const resolve = (nd) => {
+    if (nd.op === "var") return varRef(nd.name);
+    if (nd.op === "const") return cFloat3(nd.value);
+    const k = canonicalKey(nd);
+    const hit = hoisted.get(k);
+    if (hit) return hit;
+    let expr;
+    if (fastMath && nd.op === "pdiv" && rails.safePdivKeys.has(k) && nd.children[1].op === "sqrt" && rails.safeSqrtKeys.has(canonicalKey(nd.children[1]))) {
+      const a = resolve(nd.children[0]);
+      const inner = resolve(nd.children[1].children[0]);
+      expr = `((${a}) * rsqrtf(${inner}))`;
+    } else {
+      const childIds = nd.children.map((c) => resolve(c));
+      const leafExpr = (cIdx) => childIds[cIdx];
+      if (nd.op === "add") {
+        expr = `(${leafExpr(0)} + ${leafExpr(1)})`;
+      } else if (nd.op === "sub") {
+        expr = `(${leafExpr(0)} - ${leafExpr(1)})`;
+      } else if (nd.op === "mul") {
+        expr = `(${leafExpr(0)} * ${leafExpr(1)})`;
+      } else if (nd.op === "pdiv") {
+        if (rails.safePdivKeys.has(k)) {
+          expr = fastMath ? `__fdividef(${leafExpr(0)}, ${leafExpr(1)})` : `(${leafExpr(0)} / ${leafExpr(1)})`;
+        } else {
+          needsPdiv = true;
+          expr = `_spear_pdiv(${leafExpr(0)}, ${leafExpr(1)})`;
+        }
+      } else if (nd.op === "relu") {
+        expr = `fmaxf(0.0f, ${leafExpr(0)})`;
+      } else if (nd.op === "abs") {
+        expr = `fabsf(${leafExpr(0)})`;
+      } else if (nd.op === "neg") {
+        expr = `(-(${leafExpr(0)}))`;
+      } else if (nd.op === "sq") {
+        expr = `(${leafExpr(0)} * ${leafExpr(0)})`;
+      } else if (nd.op === "cube") {
+        expr = `((${leafExpr(0)} * ${leafExpr(0)}) * ${leafExpr(0)})`;
+      } else if (nd.op === "sqrt") {
+        const inner = rails.safeSqrtKeys.has(k) ? leafExpr(0) : `fabsf(${leafExpr(0)})`;
+        expr = `sqrtf(${inner})`;
+      } else if (nd.op === "min") {
+        expr = `fminf(${leafExpr(0)}, ${leafExpr(1)})`;
+      } else if (nd.op === "max") {
+        expr = `fmaxf(${leafExpr(0)}, ${leafExpr(1)})`;
+      } else if (nd.op === "exp") {
+        const inner = rails.safeExpKeys.has(k) ? leafExpr(0) : `fmaxf(-50.0f, fminf(50.0f, ${leafExpr(0)}))`;
+        expr = fastMath ? `__expf(${inner})` : `expf(${inner})`;
+      } else if (nd.op === "sin") {
+        expr = fastMath ? `__sinf(${leafExpr(0)})` : `sinf(${leafExpr(0)})`;
+      } else if (nd.op === "cos") {
+        expr = fastMath ? `__cosf(${leafExpr(0)})` : `cosf(${leafExpr(0)})`;
+      } else if (nd.op === "log") {
+        const inner = rails.safeLogKeys.has(k) ? leafExpr(0) : `fmaxf(1.0e-30f, ${leafExpr(0)})`;
+        expr = fastMath ? `__logf(${inner})` : `logf(${inner})`;
+      } else if (nd.op === "atan") {
+        expr = `atanf(${leafExpr(0)})`;
+      } else if (nd.op === "tanh") {
+        expr = `tanhf(${leafExpr(0)})`;
+      } else if (nd.op === "asin") {
+        const inner = rails.safeArcKeys.has(k) ? leafExpr(0) : `fmaxf(-1.0f, fminf(1.0f, ${leafExpr(0)}))`;
+        expr = `asinf(${inner})`;
+      } else if (nd.op === "acos") {
+        const inner = rails.safeArcKeys.has(k) ? leafExpr(0) : `fmaxf(-1.0f, fminf(1.0f, ${leafExpr(0)}))`;
+        expr = `acosf(${inner})`;
+      } else if (nd.op === "erf") {
+        expr = `erff(${leafExpr(0)})`;
+      } else {
+        expr = emitCudaExpr(nd, rails, varRef, fastMath);
+      }
+    }
+    if ((counts.get(k) ?? 1) >= 2) {
+      const id = `t${bindings.length}`;
+      hoisted.set(k, id);
+      bindings.push({ id, expr });
+      return id;
+    }
+    return expr;
+  };
+  const dagOutputs = simpOutputs.map((o) => ({ name: o.name, expr: resolve(o.node) }));
+  return {
+    bindings,
+    outputs: dagOutputs,
+    needsPdiv,
+    opsBefore: baseCse.nodesBefore,
+    opsAfter: baseCse.nodesAfter,
+    opsSaved: baseCse.opsSavedByCse
+  };
+}
+function pushCudaPdivHelper(lines, fastMath) {
+  lines.push(
+    "__device__ __forceinline__ float _spear_pdiv(float a, float b) {",
+    "    const float d = (b > -1.0e-4f && b < 1.0e-4f) ? (b >= 0.0f ? 1.0e-4f : -1.0e-4f) : b;",
+    fastMath ? "    return fminf(fmaxf(__fdividef(a, d), -1.0e4f), 1.0e4f);" : "    return fminf(fmaxf(a / d, -1.0e4f), 1.0e4f);",
+    "}",
+    ""
+  );
+}
 function toCudaKernel(node2, opts = {}) {
   const simp = simplify(node2);
-  const vars = [...new Set(collectVarNames(simp))];
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...new Set(opts.varOrder)] : [...new Set(collectVarNames(simp))];
   const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
   const fnName = opts.fnName ?? "spear_cuda_kernel";
-  const cse = extractCseDag([{ name: "out", node: simp }], (v) => `in_${v}[i]`, rails);
+  const vec4 = opts.vec4 === true;
+  const fastMath = opts.fastMath === true;
+  const targetArch = opts.targetArch ?? "generic";
+  const blockSize = clampBlockSize(opts.blockSize);
+  const useLaunchBounds = vec4 || fastMath || targetArch === "sm_121" || opts.blockSize !== void 0;
+  const used = new Set(collectVarNames(simp));
   const params = [
     ...vars.map((v) => `const float* __restrict__ in_${v}`),
     "float* __restrict__ out",
     "size_t n"
   ].join(", ");
+  const scalarPlan = buildCudaCsePlan([{ name: "out", node: simp }], rails, (v) => `v_${v}`, fastMath);
   const lines = [
-    `// Generated by SPEAR CUDA emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    `// Generated by SPEAR CUDA emitter (${targetArch}, mode=${fastMath ? "fast_math" : "strict_ieee"}, vec4=${vec4}) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
     "#include <stddef.h>",
+    "#include <stdint.h>",
     "#include <math.h>",
-    "",
-    `extern "C" __global__ void ${fnName}(${params}) {`,
-    "    for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (size_t)blockDim.x * gridDim.x) {",
-    ...cse.bindings.map((b) => `        const float ${b.id} = ${b.expr};`),
-    `        out[i] = ${cse.outputs[0].expr};`,
-    "    }",
-    "}"
+    ""
   ];
+  if (scalarPlan.needsPdiv) pushCudaPdivHelper(lines, fastMath);
+  const launchAttr = useLaunchBounds ? `__launch_bounds__(${blockSize}) ` : "";
+  lines.push(`extern "C" __global__ ${launchAttr}void ${fnName}(${params}) {`);
+  for (const v of vars) {
+    if (!used.has(v)) lines.push(`    (void)in_${v};`);
+  }
+  if (vec4) {
+    const usedList = [...used];
+    const alignExpr = [...usedList.map((v) => `(uintptr_t)in_${v}`), "(uintptr_t)out"].map((p) => `((${p} & 15u) == 0u)`).join(" && ");
+    const vecPlan = buildCudaCsePlan([{ name: "out", node: simp }], rails, (v) => `v_${v}`, fastMath);
+    const tid = "(size_t)blockIdx.x * blockDim.x + threadIdx.x";
+    const stride = "(size_t)blockDim.x * gridDim.x";
+    const loadRef = (v) => targetArch === "sm_121" ? `__ldg(&in_${v}[i])` : `in_${v}[i]`;
+    lines.push(
+      `    const size_t tid = ${tid};`,
+      `    const size_t stride = ${stride};`,
+      `    const size_t n4 = n >> 2;`,
+      `    if (${alignExpr}) {`,
+      ...usedList.map((v) => `        const float4* __restrict__ p_${v} = reinterpret_cast<const float4*>(in_${v});`),
+      "        float4* __restrict__ p_out = reinterpret_cast<float4*>(out);",
+      "        for (size_t j = tid; j < n4; j += stride) {",
+      ...usedList.map((v) => targetArch === "sm_121" ? `            const float4 q_${v} = __ldg(&p_${v}[j]);` : `            const float4 q_${v} = p_${v}[j];`),
+      "            float4 q_out;",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.x;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.x = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.y;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.y = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.z;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.z = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.w;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.w = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            p_out[j] = q_out;",
+      "        }",
+      "        for (size_t i = (n4 << 2) + tid; i < n; i += stride) {",
+      ...usedList.map((v) => `            const float v_${v} = ${loadRef(v)};`),
+      ...scalarPlan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+      `            out[i] = ${scalarPlan.outputs[0].expr};`,
+      "        }",
+      "    } else {",
+      "        for (size_t i = tid; i < n; i += stride) {",
+      ...usedList.map((v) => `            const float v_${v} = ${loadRef(v)};`),
+      ...scalarPlan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+      `            out[i] = ${scalarPlan.outputs[0].expr};`,
+      "        }",
+      "    }"
+    );
+  } else {
+    const usedList = [...used];
+    lines.push(
+      "    for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (size_t)blockDim.x * gridDim.x) {",
+      ...usedList.map((v) => `        const float v_${v} = in_${v}[i];`),
+      ...scalarPlan.bindings.map((b) => `        const float ${b.id} = ${b.expr};`),
+      `        out[i] = ${scalarPlan.outputs[0].expr};`,
+      "    }"
+    );
+  }
+  lines.push("}");
   return { code: lines.join("\n"), rails };
 }
-function emitTritonExpr(nd, rails, varRef) {
-  const k = canonicalKey(nd);
-  const w = (c) => emitTritonExpr(c, rails, varRef);
-  switch (nd.op) {
-    case "var":
-      return varRef(nd.name);
-    case "const":
-      return pyFloat(nd.value);
-    case "add":
-      return `(${w(nd.children[0])} + ${w(nd.children[1])})`;
-    case "sub":
-      return `(${w(nd.children[0])} - ${w(nd.children[1])})`;
-    case "mul":
-      return `(${w(nd.children[0])} * ${w(nd.children[1])})`;
-    case "pdiv":
-      if (rails.safePdivKeys.has(k)) return `(${w(nd.children[0])} / ${w(nd.children[1])})`;
-      return `_spear_pdiv(${w(nd.children[0])}, ${w(nd.children[1])})`;
-    case "relu":
-      return `tl.maximum(${w(nd.children[0])}, 0.0)`;
-    case "abs":
-      return `tl.abs(${w(nd.children[0])})`;
-    case "neg":
-      return `(-${w(nd.children[0])})`;
-    case "sq": {
-      const a = w(nd.children[0]);
-      return `(${a} * ${a})`;
+function toBf16x2CudaKernel(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...new Set(opts.varOrder)] : [...new Set(collectVarNames(simp))];
+  const usedList = [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_bf16x2_cuda_kernel";
+  const fastMath = opts.fastMath === true;
+  const blockSize = clampBlockSize(opts.blockSize);
+  const plan = buildCudaCsePlan([{ name: "out", node: simp }], rails, (v) => `v_${v}`, fastMath);
+  const params = [
+    ...vars.map((v) => `const __nv_bfloat16* __restrict__ in_${v}`),
+    "__nv_bfloat16* __restrict__ out",
+    "size_t n"
+  ].join(", ");
+  const alignExpr = [...usedList.map((v) => `(uintptr_t)in_${v}`), "(uintptr_t)out"].map((p) => `((${p} & 15u) == 0u)`).join(" && ");
+  const evalPair = (lane) => {
+    const outLines = [];
+    for (const v of usedList) {
+      outLines.push(`                const float2 f_${v} = __bfloat1622float2(b_${v}[${lane}]);`);
     }
-    case "cube": {
-      const a = w(nd.children[0]);
-      return `(${a} * ${a} * ${a})`;
+    outLines.push("                float2 f_out;");
+    outLines.push("                {");
+    for (const v of usedList) outLines.push(`                    const float v_${v} = f_${v}.x;`);
+    for (const b of plan.bindings) outLines.push(`                    const float ${b.id} = ${b.expr};`);
+    outLines.push(`                    f_out.x = ${plan.outputs[0].expr};`);
+    outLines.push("                }");
+    outLines.push("                {");
+    for (const v of usedList) outLines.push(`                    const float v_${v} = f_${v}.y;`);
+    for (const b of plan.bindings) outLines.push(`                    const float ${b.id} = ${b.expr};`);
+    outLines.push(`                    f_out.y = ${plan.outputs[0].expr};`);
+    outLines.push("                }");
+    outLines.push(`                b_out[${lane}] = __float22bfloat162_rn(f_out);`);
+    return outLines;
+  };
+  const lines = [
+    `// Generated by SPEAR BF16x2 CUDA emitter (${opts.targetArch ?? "sm_121"}, mode=${fastMath ? "fast_math" : "strict_ieee"}, RNE) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>",
+    "#include <cuda_bf16.h>",
+    ""
+  ];
+  if (plan.needsPdiv) pushCudaPdivHelper(lines, fastMath);
+  lines.push(
+    `extern "C" __global__ __launch_bounds__(${blockSize}) void ${fnName}(${params}) {`,
+    ...vars.filter((v) => !usedList.includes(v)).map((v) => `    (void)in_${v};`),
+    "    const size_t tid = (size_t)blockIdx.x * blockDim.x + threadIdx.x;",
+    "    const size_t stride = (size_t)blockDim.x * gridDim.x;",
+    "    const size_t n8 = n >> 3;",
+    `    if (${alignExpr}) {`,
+    ...usedList.map((v) => `        const uint4* __restrict__ p_${v} = reinterpret_cast<const uint4*>(in_${v});`),
+    "        uint4* __restrict__ p_out = reinterpret_cast<uint4*>(out);",
+    "        for (size_t j = tid; j < n8; j += stride) {",
+    ...usedList.flatMap((v) => [
+      `            const uint4 raw_${v} = p_${v}[j];`,
+      `            const __nv_bfloat162* b_${v} = reinterpret_cast<const __nv_bfloat162*>(&raw_${v});`
+    ]),
+    "            uint4 raw_out;",
+    "            __nv_bfloat162* b_out = reinterpret_cast<__nv_bfloat162*>(&raw_out);",
+    "            #pragma unroll",
+    "            for (int lane = 0; lane < 4; ++lane) {",
+    ...evalPair(0).map((l) => l.replaceAll("[0]", "[lane]")),
+    "            }",
+    "            p_out[j] = raw_out;",
+    "        }",
+    "        for (size_t i = (n8 << 3) + tid; i < n; i += stride) {",
+    ...usedList.map((v) => `            const float v_${v} = __bfloat162float(in_${v}[i]);`),
+    ...plan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+    `            out[i] = __float2bfloat16_rn(${plan.outputs[0].expr});`,
+    "        }",
+    "    } else {",
+    "        for (size_t i = tid; i < n; i += stride) {",
+    ...usedList.map((v) => `            const float v_${v} = __bfloat162float(in_${v}[i]);`),
+    ...plan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+    `            out[i] = __float2bfloat16_rn(${plan.outputs[0].expr});`,
+    "        }",
+    "    }",
+    "}"
+  );
+  return { code: lines.join("\n"), rails };
+}
+function buildTritonCsePlan(outputs, rails, varRef, hoistCse = true) {
+  const simpOutputs = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
+  const counts = /* @__PURE__ */ new Map();
+  const countWalk = (nd, mult) => {
+    if (nd.op === "var" || nd.op === "const") return;
+    const k = canonicalKey(nd);
+    counts.set(k, (counts.get(k) ?? 0) + mult);
+    if (nd.op === "sq") countWalk(nd.children[0], mult * 2);
+    else if (nd.op === "cube") countWalk(nd.children[0], mult * 3);
+    else if (nd.op === "pdiv") {
+      countWalk(nd.children[0], mult);
+      countWalk(nd.children[1], rails.safePdivKeys.has(k) ? mult : mult * 2);
+    } else {
+      for (const c of nd.children) countWalk(c, mult);
     }
-    case "sqrt":
-      if (rails.safeSqrtKeys.has(k)) return `tl.sqrt(${w(nd.children[0])})`;
-      return `tl.sqrt(tl.abs(${w(nd.children[0])}))`;
-    case "min":
-      return `tl.minimum(${w(nd.children[0])}, ${w(nd.children[1])})`;
-    case "max":
-      return `tl.maximum(${w(nd.children[0])}, ${w(nd.children[1])})`;
-    case "exp":
-      if (rails.safeExpKeys.has(k)) return `tl.exp(${w(nd.children[0])})`;
-      return `tl.exp(tl.minimum(tl.maximum(${w(nd.children[0])}, -50.0), 50.0))`;
-    case "sin":
-      return `tl.sin(${w(nd.children[0])})`;
-    case "cos":
-      return `tl.cos(${w(nd.children[0])})`;
-    case "log":
-      if (rails.safeLogKeys.has(k)) return `tl.log(${w(nd.children[0])})`;
-      return `tl.log(tl.maximum(${w(nd.children[0])}, 1e-30))`;
-    case "atan":
-      return `libdevice.atan(${w(nd.children[0])})`;
-    case "tanh":
-      return `libdevice.tanh(${w(nd.children[0])})`;
-    case "asin":
-      if (rails.safeArcKeys.has(k)) return `libdevice.asin(${w(nd.children[0])})`;
-      return `libdevice.asin(tl.minimum(tl.maximum(${w(nd.children[0])}, -1.0), 1.0))`;
-    case "acos":
-      if (rails.safeArcKeys.has(k)) return `libdevice.acos(${w(nd.children[0])})`;
-      return `libdevice.acos(tl.minimum(tl.maximum(${w(nd.children[0])}, -1.0), 1.0))`;
-    case "erf":
-      return `_spear_erf(${w(nd.children[0])})`;
-    default:
-      throw new Error(`emitTritonExpr: unsupported op ${nd.op}`);
-  }
+  };
+  for (const o of simpOutputs) countWalk(o.node, 1);
+  const hoisted = /* @__PURE__ */ new Map();
+  const bindings = [];
+  let needsPdiv = false;
+  let needsErf = false;
+  const resolve = (nd) => {
+    if (nd.op === "var") return varRef(nd.name);
+    if (nd.op === "const") return pyFloat(nd.value);
+    const k = canonicalKey(nd);
+    if (hoistCse) {
+      const hit = hoisted.get(k);
+      if (hit) return hit;
+    }
+    const c = nd.children.map((ch) => resolve(ch));
+    let expr;
+    switch (nd.op) {
+      case "add":
+        expr = `(${c[0]} + ${c[1]})`;
+        break;
+      case "sub":
+        expr = `(${c[0]} - ${c[1]})`;
+        break;
+      case "mul":
+        expr = `(${c[0]} * ${c[1]})`;
+        break;
+      case "pdiv":
+        if (rails.safePdivKeys.has(k)) expr = `(${c[0]} / ${c[1]})`;
+        else {
+          needsPdiv = true;
+          expr = `_spear_pdiv(${c[0]}, ${c[1]})`;
+        }
+        break;
+      case "relu":
+        expr = `tl.maximum(${c[0]}, 0.0)`;
+        break;
+      case "abs":
+        expr = `tl.abs(${c[0]})`;
+        break;
+      case "neg":
+        expr = `(-${c[0]})`;
+        break;
+      case "sq":
+        expr = `(${c[0]} * ${c[0]})`;
+        break;
+      case "cube":
+        expr = `(${c[0]} * ${c[0]} * ${c[0]})`;
+        break;
+      case "sqrt":
+        expr = rails.safeSqrtKeys.has(k) ? `tl.sqrt(${c[0]})` : `tl.sqrt(tl.abs(${c[0]}))`;
+        break;
+      case "min":
+        expr = `tl.minimum(${c[0]}, ${c[1]})`;
+        break;
+      case "max":
+        expr = `tl.maximum(${c[0]}, ${c[1]})`;
+        break;
+      case "exp":
+        expr = rails.safeExpKeys.has(k) ? `tl.exp(${c[0]})` : `tl.exp(tl.minimum(tl.maximum(${c[0]}, -50.0), 50.0))`;
+        break;
+      case "sin":
+        expr = `tl.sin(${c[0]})`;
+        break;
+      case "cos":
+        expr = `tl.cos(${c[0]})`;
+        break;
+      case "log":
+        expr = rails.safeLogKeys.has(k) ? `tl.log(${c[0]})` : `tl.log(tl.maximum(${c[0]}, 1e-30))`;
+        break;
+      case "atan":
+        expr = `libdevice.atan(${c[0]})`;
+        break;
+      case "tanh":
+        expr = `libdevice.tanh(${c[0]})`;
+        break;
+      case "asin":
+        expr = rails.safeArcKeys.has(k) ? `libdevice.asin(${c[0]})` : `libdevice.asin(tl.minimum(tl.maximum(${c[0]}, -1.0), 1.0))`;
+        break;
+      case "acos":
+        expr = rails.safeArcKeys.has(k) ? `libdevice.acos(${c[0]})` : `libdevice.acos(tl.minimum(tl.maximum(${c[0]}, -1.0), 1.0))`;
+        break;
+      case "erf":
+        needsErf = true;
+        expr = `_spear_erf(${c[0]})`;
+        break;
+      default:
+        throw new Error(`buildTritonCsePlan: unsupported op ${nd.op}`);
+    }
+    if (hoistCse && (counts.get(k) ?? 1) >= 2) {
+      const id = `t${bindings.length}`;
+      hoisted.set(k, id);
+      bindings.push({ id, expr });
+      return id;
+    }
+    return expr;
+  };
+  const outList = simpOutputs.map((o) => ({ name: o.name, expr: resolve(o.node) }));
+  return { bindings, outputs: outList, needsPdiv, needsErf };
 }
 function toTritonKernel(node2, opts = {}) {
   const simp = simplify(node2);
   const vars = [...new Set(collectVarNames(simp))];
   const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
   const fnName = opts.fnName ?? "spear_triton_kernel";
-  const body = emitTritonExpr(simp, rails, (v) => v);
-  const needsPdiv = body.includes("_spear_pdiv(");
-  const needsErf = body.includes("_spear_erf(");
+  const useCse = opts.cse === true;
+  const useAutotune = opts.autotune === true;
+  const isBf16 = opts.dtype === "bf16";
+  const csePlan = buildTritonCsePlan([{ name: "out", node: simp }], rails, (v) => v, useCse);
+  const body = csePlan.outputs[0].expr;
+  const needsPdiv = csePlan.needsPdiv;
+  const needsErf = csePlan.needsErf;
   const lines = [
-    `# Generated by SPEAR Triton emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    `# Generated by SPEAR Triton emitter (cse=${useCse}, autotune=${useAutotune}, dtype=${opts.dtype ?? "fp32"}) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
     "import triton",
     "import triton.language as tl",
     "try:",
@@ -39959,6 +40369,19 @@ function toTritonKernel(node2, opts = {}) {
       ""
     );
   }
+  if (useAutotune) {
+    lines.push(
+      "@triton.autotune(",
+      "    configs=[",
+      "        triton.Config({'BLOCK': 256}, num_warps=4),",
+      "        triton.Config({'BLOCK': 512}, num_warps=4),",
+      "        triton.Config({'BLOCK': 1024}, num_warps=8),",
+      "        triton.Config({'BLOCK': 2048}, num_warps=8),",
+      "    ],",
+      "    key=['n'],",
+      ")"
+    );
+  }
   const params = [...vars.map((v) => `${v}_ptr`), "out_ptr", "n", "BLOCK: tl.constexpr"].join(", ");
   lines.push(
     "@triton.jit",
@@ -39966,8 +40389,9 @@ function toTritonKernel(node2, opts = {}) {
     "    pid = tl.program_id(0)",
     "    offs = pid * BLOCK + tl.arange(0, BLOCK)",
     "    m = offs < n",
-    ...vars.map((v) => `    ${v} = tl.load(${v}_ptr + offs, mask=m)`),
-    `    tl.store(out_ptr + offs, ${body}, mask=m)`
+    ...vars.map((v) => isBf16 ? `    ${v} = tl.load(${v}_ptr + offs, mask=m).to(tl.float32)` : `    ${v} = tl.load(${v}_ptr + offs, mask=m)`),
+    ...csePlan ? csePlan.bindings.map((b) => `    ${b.id} = ${b.expr}`) : [],
+    isBf16 ? `    tl.store(out_ptr + offs, (${body}).to(tl.bfloat16), mask=m)` : `    tl.store(out_ptr + offs, ${body}, mask=m)`
   );
   return { code: lines.join("\n"), rails };
 }
@@ -42617,7 +43041,7 @@ server.tool(
     formula: external_exports.string().optional().describe("SPEAR expression, e.g. 'x * (0.5 + 0.5 * (x / sqrt(4 + x^2)))'"),
     id: external_exports.string().optional().describe("Hall-of-fame kernel ID (used if formula is omitted)"),
     slot: external_exports.enum(["precise", "fast"]).optional().default("precise").describe("Slot when loading from ledger ID"),
-    target: external_exports.enum(["c99_simd", "wasm_simd128", "cuda", "triton", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
+    target: external_exports.enum(["c99_simd", "wasm_simd128", "cuda", "cuda_gb10", "cuda_bf16", "triton", "triton_gb10", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
     lo: external_exports.number().optional().default(-5).describe("Default domain lower bound for rail-elision proofs"),
     hi: external_exports.number().optional().default(5).describe("Default domain upper bound for rail-elision proofs"),
     domains: external_exports.record(external_exports.string(), external_exports.tuple([external_exports.number(), external_exports.number()])).optional().describe("Per-variable [lo, hi] domain overrides"),
@@ -42667,12 +43091,41 @@ server.tool(
         out.wasm_simd128_bytes = bytes.length;
         out.wasm_imports = 0;
       }
-      const hasGpu = emitAll || target === "cuda" || target === "triton" || target === "wgsl";
+      const hasGpu = emitAll || target === "cuda" || target === "cuda_gb10" || target === "cuda_bf16" || target === "triton" || target === "triton_gb10" || target === "wgsl";
       if (emitAll || target === "cuda") {
         out.cuda = toCudaKernel(node2, { fnName: `${name}_cuda`, domains: domMap, rails }).code;
       }
+      if (emitAll || target === "cuda_gb10") {
+        out.cuda_gb10 = toCudaKernel(node2, {
+          fnName: `${name}_cuda_gb10`,
+          domains: domMap,
+          rails,
+          vec4: true,
+          blockSize: 256,
+          targetArch: "sm_121"
+        }).code;
+      }
+      if (emitAll || target === "cuda_bf16") {
+        out.cuda_bf16 = toBf16x2CudaKernel(node2, {
+          fnName: `${name}_cuda_bf16`,
+          domains: domMap,
+          rails,
+          blockSize: 256,
+          targetArch: "sm_121"
+        }).code;
+      }
       if (emitAll || target === "triton") {
         out.triton = toTritonKernel(node2, { fnName: `${name}_triton`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "triton_gb10") {
+        out.triton_gb10 = toTritonKernel(node2, {
+          fnName: `${name}_triton_gb10`,
+          domains: domMap,
+          rails,
+          cse: true,
+          autotune: true,
+          dtype: "bf16"
+        }).code;
       }
       if (emitAll || target === "wgsl") {
         out.wgsl = toWgslKernel(node2, { fnName: `${name}_wgsl`, domains: domMap, rails }).code;

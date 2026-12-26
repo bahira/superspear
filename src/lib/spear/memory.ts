@@ -157,6 +157,20 @@ export const GPU_MEMORY_PROFILE: RooflineProfile = {
   transcendentalCost: 1,
 };
 
+/**
+ * NVIDIA DGX Spark (GB10, sm_121) unified LPDDR5X Roofline profile.
+ * `bandwidthGBs: 273` matches measured BF16 streaming (~231-296 GB/s in
+ * `xeno-serve-bench/results/gb10_dryrun_reps10.json`). `peakGflops` is a
+ * nominal FP32 estimate (`unverified` on Spark hardware).
+ */
+export const GB10_SPARK_PROFILE: RooflineProfile = {
+  bandwidthGBs: 273,
+  peakGflops: 30000,
+  bytesPerVar: 2,
+  bytesPerOut: 2,
+  transcendentalCost: 2,
+};
+
 /** Pure ALU/SFU cost estimate without mutating global OP_COST. */
 export function estimateAluOps(node: SpearNode, transcendentalCost = 20): number {
   let total = 0;

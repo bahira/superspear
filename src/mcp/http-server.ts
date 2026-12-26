@@ -22,7 +22,7 @@ import {
 } from "../lib/spear/engine.js";
 import { loadLedger } from "../lib/spear/ledger.js";
 import { discoverBf16, discoverCertifiedBound, discoverLearnedIndex } from "../lib/spear/certified-discovery.js";
-import { analyzeSafeRails, toFastC99Stream, toCudaKernel, toTritonKernel, toWgslKernel } from "../lib/spear/fast-codegen.js";
+import { analyzeSafeRails, toFastC99Stream, toCudaKernel, toBf16x2CudaKernel, toTritonKernel, toWgslKernel } from "../lib/spear/fast-codegen.js";
 import { findSpearRsBinary } from "../lib/spear/rust-bridge.js";
 import { toWasmSimd128Bytes } from "../lib/spear/wasm-simd.js";
 import { autotuneKernel } from "../lib/spear/usecases.js";
@@ -181,7 +181,10 @@ function dispatchTool(name: string, args: Record<string, unknown>): unknown {
       wasm_imports: 0,
       wasmSimdBase64: wasmBase64,
       cuda: toCudaKernel(node, { fnName: "spear_cuda", domains: dom, rails }).code,
+      cuda_gb10: toCudaKernel(node, { fnName: "spear_cuda_gb10", domains: dom, rails, vec4: true, blockSize: 256, targetArch: "sm_121" }).code,
+      cuda_bf16: toBf16x2CudaKernel(node, { fnName: "spear_cuda_bf16", domains: dom, rails, blockSize: 256, targetArch: "sm_121" }).code,
       triton: toTritonKernel(node, { fnName: "spear_triton", domains: dom, rails }).code,
+      triton_gb10: toTritonKernel(node, { fnName: "spear_triton_gb10", domains: dom, rails, cse: true, autotune: true, dtype: "bf16" }).code,
       wgsl: toWgslKernel(node, { fnName: "spear_wgsl", domains: dom, rails }).code,
       gpu_runtime: "unverified",
     };
