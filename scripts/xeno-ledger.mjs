@@ -68,7 +68,8 @@ if (exact === sources.length) {
     files,
     totals: { files: sources.length, raw, xeno, deflate },
   };
-  writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  // the archive itself is gitignored: the manifest is the checked-in artifact
+  writeFileSync(join(ROOT, ".xeno-ledger-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 }
 
 const pct = (v) => ((100 * v) / raw).toFixed(2) + "%";

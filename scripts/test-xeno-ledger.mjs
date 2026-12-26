@@ -17,7 +17,8 @@ import { createHash } from "node:crypto";
 
 const ROOT = join(import.meta.dirname ?? ".", "..");
 const ARCHIVE = join(ROOT, ".xeno-ledger");
-const MANIFEST = join(ARCHIVE, "manifest.json");
+// the binary archive is gitignored; its manifest is the checked-in artifact
+const MANIFEST = join(ROOT, ".xeno-ledger-manifest.json");
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 
 const fail = (msg) => {
@@ -25,7 +26,7 @@ const fail = (msg) => {
   process.exit(1);
 };
 
-if (!existsSync(MANIFEST)) fail("manifest.json missing - run: node scripts/xeno-ledger.mjs");
+if (!existsSync(MANIFEST)) fail(".xeno-ledger-manifest.json missing - run: node scripts/xeno-ledger.mjs");
 const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
 const bySource = new Map(manifest.files.map((f) => [f.source, f]));
 
@@ -48,9 +49,11 @@ let xeno = 0;
 let deflate = 0;
 for (const s of sources) {
   const e = bySource.get(s);
-  const packed = join(ARCHIVE, e.archive);
-  if (!existsSync(packed)) fail(`archive file missing: ${e.archive}`);
-  if (statSync(packed).size !== e.xeno) fail(`archive size drift: ${e.archive}`);
+  if (existsSync(ARCHIVE)) {
+    const packed = join(ARCHIVE, e.archive);
+    if (!existsSync(packed)) fail(`archive file missing: ${e.archive}`);
+    if (statSync(packed).size !== e.xeno) fail(`archive size drift: ${e.archive}`);
+  }
   raw += e.raw;
   xeno += e.xeno;
   deflate += e.deflate;
