@@ -80,6 +80,9 @@ export interface CompiledProgram {
   varOrder: string[];
   maxStack: number;
   length: number;
+  calls: number;
+  jitAllowed: boolean;
+  jitFn?: ((cols: Float64Array[], out: Float64Array, n: number) => void) | null;
 }
 
 export interface EvalScratch {
@@ -114,7 +117,11 @@ function ensureScratch(scratch: EvalScratch, depth: number): void {
 }
 
 /** Compile a SpearNode AST into a flat postfix RPN bytecode program. */
-export function compileProgram(node: SpearNode, varOrder?: string[]): CompiledProgram {
+export function compileProgram(
+  node: SpearNode,
+  varOrder?: string[],
+  opts?: { jit?: boolean },
+): CompiledProgram {
   const opsList: number[] = [];
   const slotsList: number[] = [];
   const constsList: number[] = [];
@@ -158,12 +165,234 @@ export function compileProgram(node: SpearNode, varOrder?: string[]): CompiledPr
     varOrder: vars,
     maxStack,
     length: opsList.length,
+    calls: 0,
+    jitAllowed: opts?.jit !== false,
+    jitFn: undefined,
   };
 }
 
 /**
+ * Compile validated flat RPN bytecode into a single fused V8 TurboFan loop
+ * (zero intermediate arrays, zero string/name interpolation, CSP-safe fallback).
+ */
+function compileFusedJs(
+  prog: CompiledProgram,
+): ((cols: Float64Array[], out: Float64Array, n: number) => void) | null {
+  try {
+    const ops = prog.ops;
+    const slots = prog.slots;
+    const consts = prog.consts;
+    const len = prog.length;
+    const usedSlots = new Set<number>();
+    const st: string[] = [];
+    const stmts: string[] = [];
+    let tmp = 0;
+    const next = () => `t${tmp++}`;
+    const numLit = (v: number): string =>
+      Number.isFinite(v) ? (Object.is(v, -0) ? "-0" : String(v)) : "0";
+
+    for (let pc = 0; pc < len; pc++) {
+      const op = ops[pc];
+      switch (op) {
+        case OpCode.Var: {
+          const s = slots[pc];
+          usedSlots.add(s);
+          st.push(`c${s}[i]`);
+          break;
+        }
+        case OpCode.Const: {
+          st.push(numLit(consts[pc]));
+          break;
+        }
+        case OpCode.Add: {
+          const b = st.pop()!;
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} + ${b});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Sub: {
+          const b = st.pop()!;
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} - ${b});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Mul: {
+          const b = st.pop()!;
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} * ${b});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Pdiv: {
+          const b = st.pop()!;
+          const a = st.pop()!;
+          const id = tmp++;
+          stmts.push(
+            `const d${id} = (${b} > -1e-4 && ${b} < 1e-4) ? (${b} >= 0 ? 1e-4 : -1e-4) : ${b};`,
+            `const q${id} = ${a} / d${id};`,
+            `const t${id} = q${id} > 1e4 ? 1e4 : (q${id} < -1e4 ? -1e4 : q${id});`,
+          );
+          st.push(`t${id}`);
+          break;
+        }
+        case OpCode.Max: {
+          const b = st.pop()!;
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} > ${b} ? ${a} : ${b});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Min: {
+          const b = st.pop()!;
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} < ${b} ? ${a} : ${b});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Relu: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} > 0 ? ${a} : 0);`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Abs: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} < 0 ? -(${a}) : ${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Neg: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (-(${a}));`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Sq: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} * ${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Cube: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = (${a} * ${a} * ${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Sqrt: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = sqrt(${a} < 0 ? -(${a}) : ${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Exp: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = exp(${a} < -50 ? -50 : (${a} > 50 ? 50 : ${a}));`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Log: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = log(${a} > 1e-30 ? ${a} : 1e-30);`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Sin: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = sin(${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Cos: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = cos(${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Atan: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = atan(${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Asin: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = asin(${a} < -1 ? -1 : (${a} > 1 ? 1 : ${a}));`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Tanh: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = tanh(${a});`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Acos: {
+          const a = st.pop()!;
+          const t = next();
+          stmts.push(`const ${t} = acos(${a} < -1 ? -1 : (${a} > 1 ? 1 : ${a}));`);
+          st.push(t);
+          break;
+        }
+        case OpCode.Erf: {
+          const a = st.pop()!;
+          const id = tmp++;
+          stmts.push(
+            `const x${id} = ${a};`,
+            `const s${id} = x${id} < 0 ? -1 : 1;`,
+            `const ax${id} = x${id} < 0 ? -x${id} : x${id};`,
+            `const u${id} = 1 / (1 + 0.3275911 * ax${id});`,
+            `const y${id} = 1 - ((((1.061405429 * u${id} - 1.453152027) * u${id} + 1.421413741) * u${id} - 0.284496736) * u${id} + 0.254829592) * u${id} * exp(-ax${id} * ax${id});`,
+            `const t${id} = s${id} * y${id};`,
+          );
+          st.push(`t${id}`);
+          break;
+        }
+        default:
+          return null;
+      }
+    }
+    if (st.length !== 1) return null;
+
+    const header: string[] = [
+      "const sqrt = Math.sqrt, exp = Math.exp, sin = Math.sin, cos = Math.cos, log = Math.log, atan = Math.atan, asin = Math.asin, tanh = Math.tanh, acos = Math.acos;",
+    ];
+    for (const s of usedSlots) header.push(`const c${s} = cols[${s}];`);
+    const body = `${header.join("\n")}\nfor (let i = 0; i < n; i++) {\n  ${stmts.join("\n  ")}\n  out[i] = ${st[0]};\n}`;
+    return new Function("cols", "out", "n", body) as (
+      cols: Float64Array[],
+      out: Float64Array,
+      n: number,
+    ) => void;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Evaluate a compiled RPN program into `out` using pooled `scratch` buffers
- * (zero heap allocations, zero-copy input/const operands, inlined erf).
+ * (zero heap allocations, zero-copy input/const operands, inlined erf, and
+ * lazy fused-loop JIT on call >= 2 with CSP-safe fallback).
  * Bit-identical to `evaluateNode`.
  */
 export function evalCompiledInto(
@@ -172,6 +401,14 @@ export function evalCompiledInto(
   out: Float64Array,
   scratch: EvalScratch,
 ): void {
+  prog.calls++;
+  if (prog.calls >= 2 && prog.jitAllowed) {
+    if (prog.jitFn === undefined) prog.jitFn = compileFusedJs(prog);
+    if (prog.jitFn !== null) {
+      prog.jitFn(cols, out, out.length);
+      return;
+    }
+  }
   const n = out.length;
   const ops = prog.ops;
   const slots = prog.slots;

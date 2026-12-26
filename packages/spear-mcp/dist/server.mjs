@@ -40785,7 +40785,7 @@ function ensureScratch(scratch, depth) {
     scratch.constVals = new Float64Array(depth);
   }
 }
-function compileProgram(node2, varOrder) {
+function compileProgram(node2, varOrder, opts) {
   const opsList = [];
   const slotsList = [];
   const constsList = [];
@@ -40826,10 +40826,229 @@ function compileProgram(node2, varOrder) {
     consts: Float64Array.from(constsList),
     varOrder: vars,
     maxStack,
-    length: opsList.length
+    length: opsList.length,
+    calls: 0,
+    jitAllowed: opts?.jit !== false,
+    jitFn: void 0
   };
 }
+function compileFusedJs(prog) {
+  try {
+    const ops = prog.ops;
+    const slots = prog.slots;
+    const consts = prog.consts;
+    const len = prog.length;
+    const usedSlots = /* @__PURE__ */ new Set();
+    const st = [];
+    const stmts = [];
+    let tmp = 0;
+    const next = () => `t${tmp++}`;
+    const numLit = (v) => Number.isFinite(v) ? Object.is(v, -0) ? "-0" : String(v) : "0";
+    for (let pc = 0; pc < len; pc++) {
+      const op = ops[pc];
+      switch (op) {
+        case 0 /* Var */: {
+          const s = slots[pc];
+          usedSlots.add(s);
+          st.push(`c${s}[i]`);
+          break;
+        }
+        case 1 /* Const */: {
+          st.push(numLit(consts[pc]));
+          break;
+        }
+        case 2 /* Add */: {
+          const b = st.pop();
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} + ${b});`);
+          st.push(t);
+          break;
+        }
+        case 3 /* Sub */: {
+          const b = st.pop();
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} - ${b});`);
+          st.push(t);
+          break;
+        }
+        case 4 /* Mul */: {
+          const b = st.pop();
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} * ${b});`);
+          st.push(t);
+          break;
+        }
+        case 5 /* Pdiv */: {
+          const b = st.pop();
+          const a = st.pop();
+          const id = tmp++;
+          stmts.push(
+            `const d${id} = (${b} > -1e-4 && ${b} < 1e-4) ? (${b} >= 0 ? 1e-4 : -1e-4) : ${b};`,
+            `const q${id} = ${a} / d${id};`,
+            `const t${id} = q${id} > 1e4 ? 1e4 : (q${id} < -1e4 ? -1e4 : q${id});`
+          );
+          st.push(`t${id}`);
+          break;
+        }
+        case 12 /* Max */: {
+          const b = st.pop();
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} > ${b} ? ${a} : ${b});`);
+          st.push(t);
+          break;
+        }
+        case 13 /* Min */: {
+          const b = st.pop();
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} < ${b} ? ${a} : ${b});`);
+          st.push(t);
+          break;
+        }
+        case 6 /* Relu */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} > 0 ? ${a} : 0);`);
+          st.push(t);
+          break;
+        }
+        case 7 /* Abs */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} < 0 ? -(${a}) : ${a});`);
+          st.push(t);
+          break;
+        }
+        case 8 /* Neg */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (-(${a}));`);
+          st.push(t);
+          break;
+        }
+        case 9 /* Sq */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} * ${a});`);
+          st.push(t);
+          break;
+        }
+        case 11 /* Cube */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = (${a} * ${a} * ${a});`);
+          st.push(t);
+          break;
+        }
+        case 10 /* Sqrt */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = sqrt(${a} < 0 ? -(${a}) : ${a});`);
+          st.push(t);
+          break;
+        }
+        case 14 /* Exp */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = exp(${a} < -50 ? -50 : (${a} > 50 ? 50 : ${a}));`);
+          st.push(t);
+          break;
+        }
+        case 17 /* Log */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = log(${a} > 1e-30 ? ${a} : 1e-30);`);
+          st.push(t);
+          break;
+        }
+        case 15 /* Sin */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = sin(${a});`);
+          st.push(t);
+          break;
+        }
+        case 16 /* Cos */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = cos(${a});`);
+          st.push(t);
+          break;
+        }
+        case 18 /* Atan */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = atan(${a});`);
+          st.push(t);
+          break;
+        }
+        case 19 /* Asin */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = asin(${a} < -1 ? -1 : (${a} > 1 ? 1 : ${a}));`);
+          st.push(t);
+          break;
+        }
+        case 20 /* Tanh */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = tanh(${a});`);
+          st.push(t);
+          break;
+        }
+        case 21 /* Acos */: {
+          const a = st.pop();
+          const t = next();
+          stmts.push(`const ${t} = acos(${a} < -1 ? -1 : (${a} > 1 ? 1 : ${a}));`);
+          st.push(t);
+          break;
+        }
+        case 22 /* Erf */: {
+          const a = st.pop();
+          const id = tmp++;
+          stmts.push(
+            `const x${id} = ${a};`,
+            `const s${id} = x${id} < 0 ? -1 : 1;`,
+            `const ax${id} = x${id} < 0 ? -x${id} : x${id};`,
+            `const u${id} = 1 / (1 + 0.3275911 * ax${id});`,
+            `const y${id} = 1 - ((((1.061405429 * u${id} - 1.453152027) * u${id} + 1.421413741) * u${id} - 0.284496736) * u${id} + 0.254829592) * u${id} * exp(-ax${id} * ax${id});`,
+            `const t${id} = s${id} * y${id};`
+          );
+          st.push(`t${id}`);
+          break;
+        }
+        default:
+          return null;
+      }
+    }
+    if (st.length !== 1) return null;
+    const header = [
+      "const sqrt = Math.sqrt, exp = Math.exp, sin = Math.sin, cos = Math.cos, log = Math.log, atan = Math.atan, asin = Math.asin, tanh = Math.tanh, acos = Math.acos;"
+    ];
+    for (const s of usedSlots) header.push(`const c${s} = cols[${s}];`);
+    const body = `${header.join("\n")}
+for (let i = 0; i < n; i++) {
+  ${stmts.join("\n  ")}
+  out[i] = ${st[0]};
+}`;
+    return new Function("cols", "out", "n", body);
+  } catch {
+    return null;
+  }
+}
 function evalCompiledInto(prog, cols, out, scratch) {
+  prog.calls++;
+  if (prog.calls >= 2 && prog.jitAllowed) {
+    if (prog.jitFn === void 0) prog.jitFn = compileFusedJs(prog);
+    if (prog.jitFn !== null) {
+      prog.jitFn(cols, out, out.length);
+      return;
+    }
+  }
   const n = out.length;
   const ops = prog.ops;
   const slots = prog.slots;
