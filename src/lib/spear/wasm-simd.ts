@@ -53,6 +53,8 @@ export function toWasmSimd128Bytes(
     domains?: Record<string, [number, number]>;
     rails?: RailElisionCert;
     varOrder?: string[];
+    /** When true, emit a 0-import core-WASM32 scalar-f32 batch module with identical signature (zero 0xfd SIMD opcodes). */
+    scalarOnly?: boolean;
   } = {},
 ): Uint8Array {
   const simp = simplify(node);
@@ -171,8 +173,9 @@ export function toWasmSimd128Bytes(
     }
   };
 
+  const scalarOnly = opts.scalarOnly === true;
   // Emit vector body FIRST so v128Count is finalized before allocating f32 locals.
-  const vecExpr = emitVec(simp);
+  const vecExpr = scalarOnly ? [] : emitVec(simp);
   let nextF32 = numVars + 5 + v128Count;
   let f32Count = 0;
   const f32Pool: number[] = [];
@@ -250,29 +253,35 @@ export function toWasmSimd128Bytes(
   if (v128Count > 0) localDecls.push([...u32(v128Count), 0x7b]); // v128
   if (f32Count > 0) localDecls.push([...u32(f32Count), 0x7d]); // f32
 
+  const simdLoop: number[] = scalarOnly
+    ? []
+    : [
+        // simdEnd = n & ~3
+        0x20, ...u32(nIdx), 0x41, ...u32(0x7ffffffc), 0x71, 0x21, ...u32(simdEndIdx),
+        // SIMD loop: while (i < simdEnd)
+        0x02, 0x40, // block
+        0x03, 0x40, // loop
+        0x20, ...u32(iIdx), 0x20, ...u32(simdEndIdx), 0x4e, // i >= simdEnd (unsigned)
+        0x0d, 0x01, // br_if exit
+        // byteOff = i << 2
+        0x20, ...u32(iIdx), 0x41, 0x02, 0x74, 0x21, ...u32(byteOffIdx),
+        // v128.store(out_ptr + byteOff, vecExpr)
+        0x20, ...u32(outPtrIdx), 0x20, ...u32(byteOffIdx), 0x6a,
+        ...vecExpr,
+        0xfd, 0x0b, 0x02, 0x00,
+        // i += 4
+        0x20, ...u32(iIdx), 0x41, 0x04, 0x6a, 0x21, ...u32(iIdx),
+        0x0c, 0x00, // br loop
+        0x0b, // end loop
+        0x0b, // end block
+      ];
+
   const body: number[] = [
     ...u32(localDecls.length),
     ...localDecls.flat(),
-    // simdEnd = n & ~3
-    0x20, ...u32(nIdx), 0x41, ...u32(0x7ffffffc), 0x71, 0x21, ...u32(simdEndIdx),
     // i = 0
     0x41, 0x00, 0x21, ...u32(iIdx),
-    // SIMD loop: while (i < simdEnd)
-    0x02, 0x40, // block
-    0x03, 0x40, // loop
-    0x20, ...u32(iIdx), 0x20, ...u32(simdEndIdx), 0x4e, // i >= simdEnd (unsigned)
-    0x0d, 0x01, // br_if exit
-    // byteOff = i << 2
-    0x20, ...u32(iIdx), 0x41, 0x02, 0x74, 0x21, ...u32(byteOffIdx),
-    // v128.store(out_ptr + byteOff, vecExpr)
-    0x20, ...u32(outPtrIdx), 0x20, ...u32(byteOffIdx), 0x6a,
-    ...vecExpr,
-    0xfd, 0x0b, 0x02, 0x00,
-    // i += 4
-    0x20, ...u32(iIdx), 0x41, 0x04, 0x6a, 0x21, ...u32(iIdx),
-    0x0c, 0x00, // br loop
-    0x0b, // end loop
-    0x0b, // end block
+    ...simdLoop,
     // Scalar tail loop: while (i < n)
     0x02, 0x40,
     0x03, 0x40,

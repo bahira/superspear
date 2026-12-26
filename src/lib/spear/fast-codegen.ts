@@ -190,58 +190,141 @@ function isFullySimdSafe(node: SpearNode, rails?: RailElisionCert): boolean {
   return ok;
 }
 
-function emitAvx2Expr(nd: SpearNode, varExpr: (v: string) => string): string {
-  switch (nd.op) {
-    case "var": return varExpr(nd.name);
-    case "const": return `_mm256_set1_ps(${cFloat(nd.value)})`;
-    case "add": return `_mm256_add_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "sub": return `_mm256_sub_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "mul": return `_mm256_mul_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "pdiv": return `_mm256_div_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "sqrt": return `_mm256_sqrt_ps(${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "relu": return `_mm256_max_ps(_mm256_setzero_ps(), ${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "abs": return `_mm256_andnot_ps(_mm256_set1_ps(-0.0f), ${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "neg": return `_mm256_sub_ps(_mm256_setzero_ps(), ${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "min": return `_mm256_min_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "max": return `_mm256_max_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "sq": {
-      const a = emitAvx2Expr(nd.children[0], varExpr);
-      return `(__extension__ ({ const __m256 _s = ${a}; _mm256_mul_ps(_s, _s); }))`;
-    }
-    case "cube": {
-      const a = emitAvx2Expr(nd.children[0], varExpr);
-      return `(__extension__ ({ const __m256 _c = ${a}; _mm256_mul_ps(_mm256_mul_ps(_c, _c), _c); }))`;
-    }
-    default:
-      throw new Error(`emitAvx2Expr: unsupported op ${nd.op}`);
-  }
+interface SimdCsePlan {
+  consts: { id: string; val: string }[];
+  stmts: string[];
+  result: string;
 }
 
-function emitNeonExpr(nd: SpearNode, varExpr: (v: string) => string): string {
-  switch (nd.op) {
-    case "var": return varExpr(nd.name);
-    case "const": return `vdupq_n_f32(${cFloat(nd.value)})`;
-    case "add": return `vaddq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "sub": return `vsubq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "mul": return `vmulq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "pdiv": return `vdivq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "sqrt": return `vsqrtq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "relu": return `vmaxq_f32(vdupq_n_f32(0.0f), ${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "abs": return `vabsq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "neg": return `vnegq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "min": return `vminq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "max": return `vmaxq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "sq": {
-      const a = emitNeonExpr(nd.children[0], varExpr);
-      return `vmulq_f32(${a}, ${a})`;
+/**
+ * Build a topological CSE SIMD plan (deduplicated subtrees, hoisted vector
+ * constants, FMA/FMS fusion, zero GNU statement expressions).
+ */
+function buildSimdCsePlan(node: SpearNode, isa: "avx2" | "neon"): SimdCsePlan {
+  const consts: { id: string; val: string }[] = [];
+  const constMap = new Map<string, string>();
+  const stmts: string[] = [];
+  const nodeMap = new Map<string, string>();
+  const vecType = isa === "avx2" ? "__m256" : "float32x4_t";
+  const splat = (lit: string) =>
+    isa === "avx2" ? `_mm256_set1_ps(${lit})` : `vdupq_n_f32(${lit})`;
+  const zeroExpr = () =>
+    isa === "avx2" ? "_mm256_setzero_ps()" : "vdupq_n_f32(0.0f)";
+
+  let constIdx = 0;
+  let tmpIdx = 0;
+
+  const getConst = (v: number): string => {
+    const lit = cFloat(v);
+    const existing = constMap.get(lit);
+    if (existing) return existing;
+    const id = `kc${constIdx++}`;
+    constMap.set(lit, id);
+    consts.push({ id, val: splat(lit) });
+    return id;
+  };
+
+  const emit = (nd: SpearNode): string => {
+    if (nd.op === "var") return `v_${nd.name}`;
+    if (nd.op === "const") return getConst(nd.value);
+    const k = canonicalKey(nd);
+    const existing = nodeMap.get(k);
+    if (existing) return existing;
+
+    let expr: string;
+    if (nd.op === "add") {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (l.op === "mul") {
+        const a = emit(l.children[0]);
+        const b = emit(l.children[1]);
+        const c = emit(r);
+        expr = isa === "avx2" ? `_mm256_fmadd_ps(${a}, ${b}, ${c})` : `vfmaq_f32(${c}, ${a}, ${b})`;
+      } else if (r.op === "mul") {
+        const a = emit(r.children[0]);
+        const b = emit(r.children[1]);
+        const c = emit(l);
+        expr = isa === "avx2" ? `_mm256_fmadd_ps(${a}, ${b}, ${c})` : `vfmaq_f32(${c}, ${a}, ${b})`;
+      } else {
+        const a = emit(l);
+        const b = emit(r);
+        expr = isa === "avx2" ? `_mm256_add_ps(${a}, ${b})` : `vaddq_f32(${a}, ${b})`;
+      }
+    } else if (nd.op === "sub") {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (isa === "avx2" && l.op === "mul") {
+        const a = emit(l.children[0]);
+        const b = emit(l.children[1]);
+        const c = emit(r);
+        expr = `_mm256_fmsub_ps(${a}, ${b}, ${c})`;
+      } else {
+        const a = emit(l);
+        const b = emit(r);
+        expr = isa === "avx2" ? `_mm256_sub_ps(${a}, ${b})` : `vsubq_f32(${a}, ${b})`;
+      }
+    } else if (nd.op === "mul") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_mul_ps(${a}, ${b})` : `vmulq_f32(${a}, ${b})`;
+    } else if (nd.op === "pdiv") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_div_ps(${a}, ${b})` : `vdivq_f32(${a}, ${b})`;
+    } else if (nd.op === "sqrt") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_sqrt_ps(${a})` : `vsqrtq_f32(${a})`;
+    } else if (nd.op === "relu") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2"
+        ? `_mm256_max_ps(${zeroExpr()}, ${a})`
+        : `vmaxq_f32(${zeroExpr()}, ${a})`;
+    } else if (nd.op === "abs") {
+      const a = emit(nd.children[0]);
+      if (isa === "avx2") {
+        const signMask = getConst(-0.0);
+        // Ensure -0.0f mask is emitted explicitly (cFloat normalizes -0 to 0.0f)
+        void signMask;
+        expr = `_mm256_andnot_ps(k_neg0, ${a})`;
+      } else {
+        expr = `vabsq_f32(${a})`;
+      }
+    } else if (nd.op === "neg") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_sub_ps(${zeroExpr()}, ${a})` : `vnegq_f32(${a})`;
+    } else if (nd.op === "min") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_min_ps(${a}, ${b})` : `vminq_f32(${a}, ${b})`;
+    } else if (nd.op === "max") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_max_ps(${a}, ${b})` : `vmaxq_f32(${a}, ${b})`;
+    } else if (nd.op === "sq") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_mul_ps(${a}, ${a})` : `vmulq_f32(${a}, ${a})`;
+    } else if (nd.op === "cube") {
+      const a = emit(nd.children[0]);
+      const sqId = `t${tmpIdx++}`;
+      stmts.push(`        const ${vecType} ${sqId} = ${isa === "avx2" ? `_mm256_mul_ps(${a}, ${a})` : `vmulq_f32(${a}, ${a})`};`);
+      expr = isa === "avx2" ? `_mm256_mul_ps(${sqId}, ${a})` : `vmulq_f32(${sqId}, ${a})`;
+    } else {
+      throw new Error(`buildSimdCsePlan: unsupported op ${nd.op}`);
     }
-    case "cube": {
-      const a = emitNeonExpr(nd.children[0], varExpr);
-      return `vmulq_f32(vmulq_f32(${a}, ${a}), ${a})`;
-    }
-    default:
-      throw new Error(`emitNeonExpr: unsupported op ${nd.op}`);
-  }
+
+    const id = `t${tmpIdx++}`;
+    stmts.push(`        const ${vecType} ${id} = ${expr};`);
+    nodeMap.set(k, id);
+    return id;
+  };
+
+  const result = emit(node);
+  return { consts, stmts, result };
+}
+
+function usesOp(node: SpearNode, target: string): boolean {
+  if (node.op === target) return true;
+  return node.children.some((c) => usesOp(c, target));
 }
 
 // ---------------------------------------------------------------------------
@@ -250,7 +333,9 @@ function emitNeonExpr(nd: SpearNode, varExpr: (v: string) => string): string {
 
 /**
  * Emit strict C99 streaming kernel with interval-proven rail elision, CSE DAG,
- * and optional AVX2+FMA / ARM NEON explicit SIMD paths (auto-vectorizable fallback).
+ * hoisted constants, FMA fusion, and AVX2+FMA / ARM NEON explicit SIMD paths
+ * (falls through to the CSE `restrict` loop under `-ffast-math` so the compiler
+ * can emit `vrsqrtps` + Newton-Raphson).
  */
 export function toFastC99Stream(
   node: SpearNode,
@@ -281,9 +366,9 @@ export function toFastC99Stream(
     "#include <math.h>",
   ];
   if (simdOk) {
-    lines.push("#if defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    lines.push("#if !defined(__FAST_MATH__) && defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
     lines.push("#include <immintrin.h>");
-    lines.push("#elif defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    lines.push("#elif !defined(__FAST_MATH__) && defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
     lines.push("#include <arm_neon.h>");
     lines.push("#endif");
   }
@@ -295,15 +380,25 @@ export function toFastC99Stream(
   }
   lines.push("    size_t i = 0u;");
   if (simdOk) {
-    lines.push("#if defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    const avx = buildSimdCsePlan(simp, "avx2");
+    const neon = buildSimdCsePlan(simp, "neon");
+    const needsNeg0 = usesOp(simp, "abs");
+
+    lines.push("#if !defined(__FAST_MATH__) && defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    if (needsNeg0) lines.push("    const __m256 k_neg0 = _mm256_set1_ps(-0.0f);");
+    for (const c of avx.consts) lines.push(`    const __m256 ${c.id} = ${c.val};`);
     lines.push("    for (; i + 8u <= n; i += 8u) {");
     for (const v of used) lines.push(`        const __m256 v_${v} = _mm256_loadu_ps(in_${v} + i);`);
-    lines.push(`        _mm256_storeu_ps(out + i, ${emitAvx2Expr(simp, (v) => `v_${v}`)});`);
+    for (const s of avx.stmts) lines.push(s);
+    lines.push(`        _mm256_storeu_ps(out + i, ${avx.result});`);
     lines.push("    }");
-    lines.push("#elif defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+
+    lines.push("#elif !defined(__FAST_MATH__) && defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    for (const c of neon.consts) lines.push(`    const float32x4_t ${c.id} = ${c.val};`);
     lines.push("    for (; i + 4u <= n; i += 4u) {");
     for (const v of used) lines.push(`        const float32x4_t v_${v} = vld1q_f32(in_${v} + i);`);
-    lines.push(`        vst1q_f32(out + i, ${emitNeonExpr(simp, (v) => `v_${v}`)});`);
+    for (const s of neon.stmts) lines.push(s);
+    lines.push(`        vst1q_f32(out + i, ${neon.result});`);
     lines.push("    }");
     lines.push("#endif");
   }

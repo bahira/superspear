@@ -709,23 +709,213 @@ export function evalCompiledInto(
   }
 }
 
-/** Drop-in fast replacement for `evaluateNode` backed by the flat RPN VM. */
+let sharedSingleShotScratch: EvalScratch | null = null;
+
+function evalSubInto(
+  nd: SpearNode,
+  vars: Record<string, Float64Array>,
+  dst: Float64Array,
+  n: number,
+  scratch: EvalScratch,
+  depth: number,
+): Float64Array {
+  const op = nd.op;
+  if (op === "var") {
+    const col = vars[nd.name];
+    if (!col) throw new Error(`Unknown variable "${nd.name}"`);
+    return col;
+  }
+  if (op === "const") {
+    dst.fill(nd.value);
+    return dst;
+  }
+  const st = scratch.stack;
+  if (st.length < depth + 2) ensureScratch(scratch, depth + 2);
+  const ch = nd.children;
+  if (ch.length === 2) {
+    const l = ch[0];
+    const r = ch[1];
+    if (l.op === "const" && r.op === "const") {
+      const av = l.value;
+      const bv = r.value;
+      let v = 0;
+      switch (op) {
+        case "add": v = av + bv; break;
+        case "sub": v = av - bv; break;
+        case "mul": v = av * bv; break;
+        case "pdiv": {
+          const d = bv > -1e-4 && bv < 1e-4 ? (bv >= 0 ? 1e-4 : -1e-4) : bv;
+          const q = av / d;
+          v = q > 1e4 ? 1e4 : q < -1e4 ? -1e4 : q;
+          break;
+        }
+        case "max": v = av > bv ? av : bv; break;
+        case "min": v = av < bv ? av : bv; break;
+        default: throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+      }
+      dst.fill(v);
+      return dst;
+    }
+    if (r.op === "const") {
+      const a = l.op === "var" ? vars[l.name] : evalSubInto(l, vars, st[depth], n, scratch, depth + 1);
+      if (!a) throw new Error(`Unknown variable "${l.name}"`);
+      const k = r.value;
+      switch (op) {
+        case "add": for (let i = 0; i < n; i++) dst[i] = a[i] + k; return dst;
+        case "sub": for (let i = 0; i < n; i++) dst[i] = a[i] - k; return dst;
+        case "mul": for (let i = 0; i < n; i++) dst[i] = a[i] * k; return dst;
+        case "pdiv": {
+          const d = k > -1e-4 && k < 1e-4 ? (k >= 0 ? 1e-4 : -1e-4) : k;
+          for (let i = 0; i < n; i++) {
+            let q = a[i] / d;
+            if (q > 1e4) q = 1e4;
+            else if (q < -1e4) q = -1e4;
+            dst[i] = q;
+          }
+          return dst;
+        }
+        case "max": for (let i = 0; i < n; i++) { const av = a[i]; dst[i] = av > k ? av : k; } return dst;
+        case "min": for (let i = 0; i < n; i++) { const av = a[i]; dst[i] = av < k ? av : k; } return dst;
+        default: throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+      }
+    }
+    if (l.op === "const") {
+      const b = r.op === "var" ? vars[r.name] : evalSubInto(r, vars, st[depth], n, scratch, depth + 1);
+      if (!b) throw new Error(`Unknown variable "${r.name}"`);
+      const k = l.value;
+      switch (op) {
+        case "add": for (let i = 0; i < n; i++) dst[i] = k + b[i]; return dst;
+        case "sub": for (let i = 0; i < n; i++) dst[i] = k - b[i]; return dst;
+        case "mul": for (let i = 0; i < n; i++) dst[i] = k * b[i]; return dst;
+        case "pdiv":
+          for (let i = 0; i < n; i++) {
+            let d = b[i];
+            if (d > -1e-4 && d < 1e-4) d = d >= 0 ? 1e-4 : -1e-4;
+            let q = k / d;
+            if (q > 1e4) q = 1e4;
+            else if (q < -1e4) q = -1e4;
+            dst[i] = q;
+          }
+          return dst;
+        case "max": for (let i = 0; i < n; i++) { const bv = b[i]; dst[i] = k > bv ? k : bv; } return dst;
+        case "min": for (let i = 0; i < n; i++) { const bv = b[i]; dst[i] = k < bv ? k : bv; } return dst;
+        default: throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+      }
+    }
+    const a = evalSubInto(l, vars, st[depth], n, scratch, depth + 1);
+    const b = evalSubInto(r, vars, st[depth + 1], n, scratch, depth + 2);
+    switch (op) {
+      case "add": for (let i = 0; i < n; i++) dst[i] = a[i] + b[i]; return dst;
+      case "sub": for (let i = 0; i < n; i++) dst[i] = a[i] - b[i]; return dst;
+      case "mul": for (let i = 0; i < n; i++) dst[i] = a[i] * b[i]; return dst;
+      case "pdiv":
+        for (let i = 0; i < n; i++) {
+          let d = b[i];
+          if (d > -1e-4 && d < 1e-4) d = d >= 0 ? 1e-4 : -1e-4;
+          let q = a[i] / d;
+          if (q > 1e4) q = 1e4;
+          else if (q < -1e4) q = -1e4;
+          dst[i] = q;
+        }
+        return dst;
+      case "max": for (let i = 0; i < n; i++) { const av = a[i], bv = b[i]; dst[i] = av > bv ? av : bv; } return dst;
+      case "min": for (let i = 0; i < n; i++) { const av = a[i], bv = b[i]; dst[i] = av < bv ? av : bv; } return dst;
+      default: throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+    }
+  }
+  const c0 = ch[0];
+  if (c0.op === "const") {
+    const av = c0.value;
+    let v = 0;
+    switch (op) {
+      case "relu": v = av > 0 ? av : 0; break;
+      case "abs": v = av < 0 ? -av : av; break;
+      case "neg": v = -av; break;
+      case "sq": v = av * av; break;
+      case "cube": v = av * av * av; break;
+      case "sqrt": v = Math.sqrt(av < 0 ? -av : av); break;
+      case "exp": v = Math.exp(av < -50 ? -50 : av > 50 ? 50 : av); break;
+      case "sin": v = Math.sin(av); break;
+      case "cos": v = Math.cos(av); break;
+      case "log": v = Math.log(av > 1e-30 ? av : 1e-30); break;
+      case "atan": v = Math.atan(av); break;
+      case "asin": v = Math.asin(av < -1 ? -1 : av > 1 ? 1 : av); break;
+      case "tanh": v = Math.tanh(av); break;
+      case "acos": v = Math.acos(av < -1 ? -1 : av > 1 ? 1 : av); break;
+      case "erf": v = erf(av); break;
+      default: throw new Error(`evalTreeInto: unsupported unary op ${op}`);
+    }
+    dst.fill(v);
+    return dst;
+  }
+  const src = evalSubInto(c0, vars, dst, n, scratch, depth);
+  switch (op) {
+    case "relu": for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av > 0 ? av : 0; } return dst;
+    case "abs": for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av < 0 ? -av : av; } return dst;
+    case "neg": for (let i = 0; i < n; i++) dst[i] = -src[i]; return dst;
+    case "sq": for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av * av; } return dst;
+    case "cube": for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av * av * av; } return dst;
+    case "sqrt": for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = Math.sqrt(av < 0 ? -av : av); } return dst;
+    case "exp": for (let i = 0; i < n; i++) { let av = src[i]; if (av < -50) av = -50; else if (av > 50) av = 50; dst[i] = Math.exp(av); } return dst;
+    case "sin": for (let i = 0; i < n; i++) dst[i] = Math.sin(src[i]); return dst;
+    case "cos": for (let i = 0; i < n; i++) dst[i] = Math.cos(src[i]); return dst;
+    case "log": for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = Math.log(av > 1e-30 ? av : 1e-30); } return dst;
+    case "atan": for (let i = 0; i < n; i++) dst[i] = Math.atan(src[i]); return dst;
+    case "asin": for (let i = 0; i < n; i++) { let av = src[i]; if (av < -1) av = -1; else if (av > 1) av = 1; dst[i] = Math.asin(av); } return dst;
+    case "tanh": for (let i = 0; i < n; i++) dst[i] = Math.tanh(src[i]); return dst;
+    case "acos": for (let i = 0; i < n; i++) { let av = src[i]; if (av < -1) av = -1; else if (av > 1) av = 1; dst[i] = Math.acos(av); } return dst;
+    case "erf":
+      for (let i = 0; i < n; i++) {
+        const x = src[i];
+        const sign = x < 0 ? -1 : 1;
+        const ax = x < 0 ? -x : x;
+        const t = 1 / (1 + 0.3275911 * ax);
+        const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+        dst[i] = sign * y;
+      }
+      return dst;
+    default:
+      throw new Error(`evalTreeInto: unsupported unary op ${op}`);
+  }
+}
+
+/**
+ * Evaluate a SpearNode AST directly into `out` using pooled `scratch` buffers
+ * without compiling bytecode or allocating a `Map` / intermediate arrays.
+ * Bit-identical to `evaluateNode`.
+ */
+export function evalTreeInto(
+  node: SpearNode,
+  vars: Record<string, Float64Array>,
+  out: Float64Array,
+  n: number,
+  scratch: EvalScratch,
+): void {
+  const res = evalSubInto(node, vars, out, n, scratch, 0);
+  if (res !== out) out.set(res.subarray(0, n));
+}
+
+/**
+ * Drop-in fast single-shot replacement for `evaluateNode` backed by `evalTreeInto`.
+ * Passing `scratch` achieves zero heap allocations per call (returns `scratch.out`).
+ * Omitting `scratch` reuses an internal scratch pool for intermediates and returns a fresh `Float64Array`.
+ */
 export function evalNodeFast(
   node: SpearNode,
   vars: Record<string, Float64Array>,
   n: number,
   scratch?: EvalScratch,
 ): Float64Array {
-  const sc = scratch && scratch.rows === n ? scratch : createScratch(n);
-  const prog = compileProgram(node);
-  const cols: Float64Array[] = new Array(prog.varOrder.length);
-  for (let i = 0; i < prog.varOrder.length; i++) {
-    const v = vars[prog.varOrder[i]];
-    if (!v) throw new Error(`Unknown variable "${prog.varOrder[i]}"`);
-    cols[i] = v;
+  if (scratch && scratch.rows === n) {
+    evalTreeInto(node, vars, scratch.out, n, scratch);
+    return scratch.out;
   }
-  evalCompiledInto(prog, cols, sc.out, sc);
-  return sc.out;
+  if (!sharedSingleShotScratch || sharedSingleShotScratch.rows !== n) {
+    sharedSingleShotScratch = createScratch(n);
+  }
+  const out = new Float64Array(n);
+  evalTreeInto(node, vars, out, n, sharedSingleShotScratch);
+  return out;
 }
 
 /** Reuse a precompiled node inside tight GP loops with zero allocation. */
@@ -858,10 +1048,15 @@ export function estimateHardwareCost(
 export interface WallClockRankEntry {
   node: SpearNode;
   nsPerElem: number;
+  workingSetBytes: number;
   source: "measured_c99" | "model_fallback";
 }
 
-function emitQuickCExpr(node: SpearNode, safePdiv?: Set<string>): string {
+function emitQuickCExpr(
+  node: SpearNode,
+  safePdiv?: Set<string>,
+  safeSqrt?: Set<string>,
+): string {
   const f = (v: number): string => {
     const r = Number.isFinite(v) ? roundConst(v) : 0;
     const s = Object.is(r, -0) ? "0" : r.toString();
@@ -886,7 +1081,11 @@ function emitQuickCExpr(node: SpearNode, safePdiv?: Set<string>): string {
       case "neg": return `(-${walk(nd.children[0])})`;
       case "sq": { const a = walk(nd.children[0]); return `(${a} * ${a})`; }
       case "cube": { const a = walk(nd.children[0]); return `((${a} * ${a}) * ${a})`; }
-      case "sqrt": return `sqrtf(fabsf(${walk(nd.children[0])}))`;
+      case "sqrt": {
+        const inner = walk(nd.children[0]);
+        if (safeSqrt && safeSqrt.has(canonicalKey(nd))) return `sqrtf(${inner})`;
+        return `sqrtf(fabsf(${inner}))`;
+      }
       case "max": return `fmaxf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
       case "min": return `fminf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
       case "exp": return `expf(fmaxf(-50.0f, fminf(50.0f, ${walk(nd.children[0])})))`;
@@ -906,20 +1105,22 @@ function emitQuickCExpr(node: SpearNode, safePdiv?: Set<string>): string {
 
 /**
  * Compile and time top-K Pareto candidates with `gcc -std=c99 -O3 -march=native`
- * on N elements, returning them sorted fastest-first (graceful model fallback if gcc absent).
+ * on N elements (default 262144), returning them sorted fastest-first (graceful model fallback if gcc absent).
  */
 export function rankByWallClockC99(
   candidates: SpearNode[],
   vars: string[],
   domains: Record<string, [number, number]>,
-  opts: { n?: number; reps?: number; safePdivKeys?: Set<string> } = {},
+  opts: { n?: number; reps?: number; safePdivKeys?: Set<string>; safeSqrtKeys?: Set<string> } = {},
 ): WallClockRankEntry[] {
   const k = Math.min(8, candidates.length);
   if (k === 0) return [];
   const slice = candidates.slice(0, k);
-  const n = Math.max(1024, Math.min(262144, opts.n ?? 65536));
+  const n = Math.max(1024, Math.min(16_777_216, opts.n ?? 262_144));
   const reps = Math.max(3, Math.min(15, opts.reps ?? 5));
   const allVars = vars.length > 0 ? vars : [...new Set(slice.flatMap((nd) => collectVarNames(nd)))];
+  const workingSetBytes = (allVars.length + 1) * n * 4;
+  const innerIters = n >= 1_048_576 ? 4 : 12;
 
   const tmp = mkdtempSync(join(tmpdir(), "spear-rerank-"));
   try {
@@ -928,7 +1129,10 @@ export function rankByWallClockC99(
     const params = allVars.map((v) => `const float * restrict in_${v}`).join(", ");
     const unused = allVars.map((v) => `(void)in_${v};`).join(" ");
     const fns = slice.map((nd, idx) =>
-      `static void cand_${idx}(${params}${params ? ", " : ""}float * restrict out, size_t n) { ${unused} for (size_t i = 0; i < n; ++i) out[i] = ${emitQuickCExpr(nd, opts.safePdivKeys)}; }`,
+      `#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
+static void cand_${idx}(${params}${params ? ", " : ""}float * restrict out, size_t n) { ${unused} for (size_t i = 0; i < n; ++i) out[i] = ${emitQuickCExpr(nd, opts.safePdivKeys, opts.safeSqrtKeys)}; }`,
     ).join("\n");
 
     const initCols = allVars.map((v, vi) => {
@@ -937,6 +1141,10 @@ export function rankByWallClockC99(
     for (size_t i = 0; i < N; ++i) in_${v}[i] = ${lo.toFixed(6)}f + ${(hi - lo).toFixed(6)}f * ((float)((i * ${(37 + vi * 17)}u) & 4095u) / 4095.0f);`;
     }).join("\n");
     const callArgs = allVars.map((v) => `in_${v}`).join(", ");
+    const perturbLine = allVars.length > 0
+      ? `const size_t pidx = (size_t)(r + it) & 1023u; const float pold = in_${allVars[0]}[pidx]; in_${allVars[0]}[pidx] = pold + 1.0e-7f;`
+      : "";
+    const restoreLine = allVars.length > 0 ? `in_${allVars[0]}[pidx] = pold;` : "";
     const freeCols = allVars.map((v) => `free(in_${v});`).join(" ");
     const benches = slice.map((_, idx) => `
     {
@@ -944,8 +1152,13 @@ export function rankByWallClockC99(
         cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N);
         for (int r = 0; r < ${reps}; ++r) {
             double t0 = now_ns();
-            for (int it = 0; it < 20; ++it) { cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N); sink += out[(size_t)(r + it) & 1023u]; }
-            times[r] = (now_ns() - t0) / ((double)N * 20.0);
+            for (int it = 0; it < ${innerIters}; ++it) {
+                ${perturbLine}
+                cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N);
+                sink += out[N - 1u - ((size_t)(r + it) & 63u)];
+                ${restoreLine}
+            }
+            times[r] = (now_ns() - t0) / ((double)N * ${innerIters}.0);
         }
         qsort(times, ${reps}, sizeof(double), cmp_d);
         printf("%.6f\\n", times[${reps >> 1}]);
@@ -982,6 +1195,7 @@ ${benches}
       .map((node, i) => ({
         node,
         nsPerElem: Number.isFinite(nsList[i]) ? nsList[i] : Infinity,
+        workingSetBytes,
         source: "measured_c99" as const,
       }))
       .sort((a, b) => a.nsPerElem - b.nsPerElem);
@@ -990,6 +1204,7 @@ ${benches}
       .map((node) => ({
         node,
         nsPerElem: estimateHardwareCost(node, { safePdivKeys: opts.safePdivKeys }).estNsPerElem,
+        workingSetBytes,
         source: "model_fallback" as const,
       }))
       .sort((a, b) => a.nsPerElem - b.nsPerElem);
