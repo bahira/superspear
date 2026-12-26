@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2
+
+- README: documented the `speed_audit` MCP tool (one-call bottleneck audit over the 8 cost-profile domains). No kernel or API change.
+
 ## 1.12.1
 
 - Regenerated index.js from the current ledger (the 1.12.0 tarball shipped an older bundle): 143 audited kernels, 79 fast slots after the slow-slot cull.

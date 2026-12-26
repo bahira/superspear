@@ -1,6 +1,6 @@
 {
   "name": "spear-mcp",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "description": "SPEAR MCP server: symbolic regression tools for LLM agents over stdio.",
   "license": "MIT",
   "type": "module",

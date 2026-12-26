@@ -22,7 +22,7 @@
 
 SPEAR is an open-source symbolic regression engine. It searches for closed-form mathematical expressions with seeded genetic programming and Pareto selection, then exports them as WebAssembly, C99/CUDA C, and PyTorch kernels. Every result is tracked in a versioned ledger recording accuracy against computational cost.
 
-The published package (`spear-kernels` `1.12.1`) ships **`143` audited kernels** (`79` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
+The published package (`spear-kernels` `1.12.2`) ships **`143` audited kernels** (`79` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
 
 ## Master Infographic
 
@@ -68,7 +68,7 @@ From a clone of this repo, add the stdio MCP server to any MCP client (Claude De
 { "mcpServers": { "spear": { "command": "npx", "args": ["tsx", "<repo>/src/mcp/server.ts"] } } }
 ```
 
-Exposes eighteen tools: `discover` (supports `profile: "memory_bound"` Roofline + column pruning, `backend: "auto" | "ts" | "rust"` multi-thread `spear-rs` evolution, and `verifySpeed` C99 wall-clock reranking), `speed_audit` (one-call speed audit of any kernel: full cost profile across 8 deployment domains, nearest champions + fast slots, one bottleneck verdict and ordered recommendations), `discover_codec` (packed 4/8-bit algebraic dequantizer & closed-loop DPCM predictor), `fuse_kernels` (multi-output CSE DAG single-pass C99 fusion), `discover_policy` (multi-budget eviction/routing policy), `discover_bf16` (exhaustive BF16 verification + C99 RNE kernel), `discover_index` (learned CDF index with exact error window), `discover_bound` (interval-arithmetic certified B&B envelope), `discover_grad` (Sobolev H¹ forward+backward CSE fusion), `discover_control` (closed-loop adaptive control & speculative draft law), `discover_ode` (RK4 ODE rollout & conserved invariant), `emit_fast` (interval-proven rail elision for C99 AVX2/NEON, 0-import WASM32 SIMD128 `f32x4`, CUDA incl. `cuda_gb10`/`cuda_bf16`/`cuda_fused`/`cuda_dequant4`, Triton incl. `triton_gb10`, and WGSL; GPU runtime execution tagged `unverified`), `list_kernels`, `get_kernel`, `evaluate_kernel`, `run_benchmark`, `run_benchmark_status`, `run_benchmark_cancel`. The bundled server runs with plain Node: `{ "command": "node", "args": ["<repo>/packages/spear-mcp/dist/server.mjs"] }`. The npm name `spear-mcp` currently resolves to a `0.0.0-stage` placeholder on the maintainer account; the `1.12.1` publish is staged and awaits approval on npmjs.com - once approved, `{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config. Postgres is **only** needed by the local web dashboard; everything here runs without it.
+Exposes eighteen tools: `discover` (supports `profile: "memory_bound"` Roofline + column pruning, `backend: "auto" | "ts" | "rust"` multi-thread `spear-rs` evolution, and `verifySpeed` C99 wall-clock reranking), `speed_audit` (one-call speed audit of any kernel: full cost profile across 8 deployment domains, nearest champions + fast slots, one bottleneck verdict and ordered recommendations), `discover_codec` (packed 4/8-bit algebraic dequantizer & closed-loop DPCM predictor), `fuse_kernels` (multi-output CSE DAG single-pass C99 fusion), `discover_policy` (multi-budget eviction/routing policy), `discover_bf16` (exhaustive BF16 verification + C99 RNE kernel), `discover_index` (learned CDF index with exact error window), `discover_bound` (interval-arithmetic certified B&B envelope), `discover_grad` (Sobolev H¹ forward+backward CSE fusion), `discover_control` (closed-loop adaptive control & speculative draft law), `discover_ode` (RK4 ODE rollout & conserved invariant), `emit_fast` (interval-proven rail elision for C99 AVX2/NEON, 0-import WASM32 SIMD128 `f32x4`, CUDA incl. `cuda_gb10`/`cuda_bf16`/`cuda_fused`/`cuda_dequant4`, Triton incl. `triton_gb10`, and WGSL; GPU runtime execution tagged `unverified`), `list_kernels`, `get_kernel`, `evaluate_kernel`, `run_benchmark`, `run_benchmark_status`, `run_benchmark_cancel`. The bundled server runs with plain Node: `{ "command": "node", "args": ["<repo>/packages/spear-mcp/dist/server.mjs"] }`. `spear-mcp` is published on npm: `{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config. Postgres is **only** needed by the local web dashboard; everything here runs without it.
 
 ## Dashboard
 
@@ -83,7 +83,7 @@ Every number comes from [`ledger/`](ledger) and is summarised in [`RESEARCH-REFE
 | Solved to MSE ≤ 1e-12 / ≤ 1e-8 | **84** / **88** |
 | Validated fast slots | **79** |
 | Kernels faster than their exact reference (ALU/SFU cost model) | **45** |
-| Published package | `spear-kernels` 1.12.1, zero runtime dependencies |
+| Published package | `spear-kernels` 1.12.2, zero runtime dependencies |
 
 ## What Is Verified
 
