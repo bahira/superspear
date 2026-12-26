@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="900" viewBox="0 0 1280 900" role="img" aria-label="SPEAR Top 10 Validated Production Use Cases">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d0f"/>
+      <stop offset="1" stop-color="#10161d"/>
+    </linearGradient>
+    <linearGradient id="topBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f4c170"/>
+      <stop offset="0.5" stop-color="#5fb7b2"/>
+      <stop offset="1" stop-color="#57d977"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="900" fill="url(#bg)"/>
+  <rect width="1280" height="5" fill="url(#topBar)"/>
+
+  <!-- Header -->
+  <text x="44" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" fill="#e6e9ec">SPEAR — Top 10 Validated Production Use Cases</text>
+  <text x="44" y="80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#98a1ab">Every card maps directly to shipped C99 headers, 0-import WASM32 SIMD128, or TS/Rust APIs verified in CI</text>
+
+  <!-- Row 1 -->
+  <!-- UC 1 -->
+  <rect x="44" y="108" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="44" y="108" width="5" height="134" rx="2" fill="#f4c170"/>
+  <text x="66" y="138" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#f4c170">01 · JIT AUTOTUNER (&lt; 10 ms) &amp; xeno-lang @spear_fast</text>
+  <text x="530" y="138" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">40.06x</text>
+  <text x="66" y="164" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">4T Rust evolve (8.6 ms wall, 3.5 ms inner) → C99 rerank → XL snippet</text>
+  <text x="66" y="188" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">API: autotuneKernel() · emitXlFastSnippet() · MCP discover</text>
+  <text x="66" y="216" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">src/lib/spear/usecases.ts · limit: 1D–4D hot subgraphs</text>
+
+  <!-- UC 2 -->
+  <rect x="652" y="108" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="652" y="108" width="5" height="134" rx="2" fill="#5fb7b2"/>
+  <text x="674" y="138" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#5fb7b2">02 · DETERMINISTIC BF16 / FP32 CPU INFERENCE</text>
+  <text x="1102" y="138" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#5fb7b2">6.6–14.3x</text>
+  <text x="674" y="164" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Rail-elided AVX2/NEON FP32 + exhaustive RNE BF16 (strict IEEE)</text>
+  <text x="674" y="188" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">silu, gelu, aces_fit, uncharted2, swiglu + spear_bf16_silu_stream</text>
+  <text x="674" y="216" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_fast_kernels.h · -ffast-math 128MiB: 1.36–1.63x</text>
+
+  <!-- Row 2 -->
+  <!-- UC 3 -->
+  <rect x="44" y="258" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="44" y="258" width="5" height="134" rx="2" fill="#57d977"/>
+  <text x="66" y="288" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#57d977">03 · 0-IMPORT WASM32 SIMD128 (f32x4) BROWSER PACK</text>
+  <text x="536" y="288" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#57d977">3.91x</text>
+  <text x="66" y="314" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">5 kernels (silu, aces, uncharted2, srgb_decode, atan_unit) · 0 imports</text>
+  <text x="66" y="338" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">vs in-WASM scalarOnly f32 · in-place 3.91x / w/ copy 2.99x</text>
+  <text x="66" y="366" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">docs/spear-wasm-simd-pack.js · live bench on GitHub Pages</text>
+
+  <!-- UC 4 -->
+  <rect x="652" y="258" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="652" y="258" width="5" height="134" rx="2" fill="#f4c170"/>
+  <text x="674" y="288" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#f4c170">04 · LEARNED CDF INDEX (EXACT WINDOW, 0 MISMATCH)</text>
+  <text x="1142" y="288" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">2.47x</text>
+  <text x="674" y="314" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">O(1) formula predicts index, bounded lower_bound on [pos-err, pos+err]</text>
+  <text x="674" y="338" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">4M DRAM keys: 243.2 → 98.6 ns · 8K L1: 13 → 1 cmp · 0 mismatches</text>
+  <text x="674" y="366" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_learned_index.h · xeno-db / XVM PTE</text>
+
+  <!-- Row 3 -->
+  <!-- UC 5 -->
+  <rect x="44" y="408" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="44" y="408" width="5" height="134" rx="2" fill="#5fb7b2"/>
+  <text x="66" y="438" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#5fb7b2">05 · SE(3) CSE MONO-PASS FUSION (Vaektor / JEPA)</text>
+  <text x="526" y="438" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#5fb7b2">27.49x</text>
+  <text x="66" y="464" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Single-pass (b, c, d) Lie-group coeffs, singularity-free at θ = 0</text>
+  <text x="66" y="488" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">11.039 → 0.402 ns · traffic 24B → 16B (1.50x) · 7 ops saved</text>
+  <text x="66" y="516" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_se3_fused.h · bounded |θ| ≤ 1 rad</text>
+
+  <!-- UC 6 -->
+  <rect x="652" y="408" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="652" y="408" width="5" height="134" rx="2" fill="#57d977"/>
+  <text x="674" y="438" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#57d977">06 · LUT-FREE 4-BIT DEQUANT &amp; 8-BIT DPCM CODEC</text>
+  <text x="1126" y="438" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#57d977">8x RAM</text>
+  <text x="674" y="464" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Algebraic register-only Lloyd-Max curve (no gather / no LUT)</text>
+  <text x="674" y="488" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">+5.25 dB SQNR vs uniform (14.48 vs 9.23 dB) · 1.26x DRAM BW</text>
+  <text x="674" y="516" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_codec_4bit.h · lossy KV / telemetry</text>
+
+  <!-- Row 4 -->
+  <!-- UC 7 -->
+  <rect x="44" y="558" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="44" y="558" width="5" height="134" rx="2" fill="#f4c170"/>
+  <text x="66" y="588" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#f4c170">07 · SOBOLEV H¹ FORWARD+BACKWARD CSE FUSION</text>
+  <text x="526" y="588" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">7.2–10.1x</text>
+  <text x="66" y="614" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Co-evolved f(x) and exact symbolic f′(x) in one streaming C99 pass</text>
+  <text x="66" y="638" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">r² = 0.9989 (f), 0.9968 (f′) · 1.33x lower traffic · IEEE 7.21–7.54x</text>
+  <text x="66" y="666" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_autograd_h1.h · on-device LoRA / MPC</text>
+
+  <!-- UC 8 -->
+  <rect x="652" y="558" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="652" y="558" width="5" height="134" rx="2" fill="#5fb7b2"/>
+  <text x="674" y="588" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#5fb7b2">08 · CERTIFIED BRANCH-AND-BOUND FAST-REJECT FILTER</text>
+  <text x="1108" y="588" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#5fb7b2">46.9% cut</text>
+  <text x="674" y="614" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Outward-rounded interval upper envelope, 0 false negatives proven</text>
+  <text x="674" y="638" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">6 vs 22 ALU units (3.7x cheaper) · minMargin 9.78e-7</text>
+  <text x="674" y="666" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_certified_filter.h · Top-K / omega-inf</text>
+
+  <!-- Row 5 -->
+  <!-- UC 9 -->
+  <rect x="44" y="708" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="44" y="708" width="5" height="134" rx="2" fill="#57d977"/>
+  <text x="66" y="738" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#57d977">09 · ADAPTIVE DRAFT LAW &amp; 2-COL KV EVICTION POLICY</text>
+  <text x="520" y="738" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#57d977">+9.14% t/s</text>
+  <text x="66" y="764" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Closed-loop draft k controller (clamped [1,16]) + noise_col dropped</text>
+  <text x="66" y="788" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">oracle_ratio 1.0000 across budgets · 25% less metadata read (1.36x)</text>
+  <text x="66" y="816" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_kv_draft_policy.h · DFlash2 / LFlash</text>
+
+  <!-- UC 10 -->
+  <rect x="652" y="708" width="584" height="134" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="652" y="708" width="5" height="134" rx="2" fill="#f4c170"/>
+  <text x="674" y="738" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#f4c170">10 · O(1) MCU FIRMWARE &amp; REAL-TIME JS FUSED JIT</text>
+  <text x="1102" y="738" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">19–33x JS</text>
+  <text x="674" y="764" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">6 -Wpedantic O(1) MCU laws (kerr, ik, osc, cdf, aces, uncharted2)</text>
+  <text x="674" y="788" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">createRealtimeJitKernel(): zero-alloc fused V8 loop (143/143 exact)</text>
+  <text x="674" y="816" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">include/usecases/spear_mcu_solvers.h · gpu_runtime=unverified</text>
+
+  <!-- Footer -->
+  <text x="44" y="874" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#62727f">Umbrella header: include/spear_usecases.h · Generator: npx tsx scripts/gen-usecases.ts · CI proof: npx tsx scripts/test-usecases-top10.ts --require-rust</text>
+</svg>

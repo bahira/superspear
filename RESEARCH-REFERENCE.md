@@ -494,19 +494,39 @@ src/lib/spear/
   loop.ts             # grounded loop: UCB, warm-up, anti-stagnation, snapshots
   presets.ts          # single-task labs (activation, KV-cache, custom CSV)
   wasm.ts             # AST → WebAssembly compiler (hand-rolled encoder)
+  wasm-simd.ts        # 0-import WASM32 SIMD128 f32x4 compiler (+ scalarOnly baseline)
+  fast-eval.ts        # evalTreeInto, RPN bytecode VM, fused-loop JIT, NSGA-II, C99 reranker
+  fast-codegen.ts     # interval-proven rail elision, AVX2/NEON C99, CUDA/Triton/WGSL emitters
+  rust-bridge.ts      # hybrid bridge to multi-thread spear-rs evolve
+  memory.ts           # Roofline model, packed codecs, CSE DAG fusion, policy discovery
+  certified-discovery.ts # BF16 exhaustive verify, learned index, interval B&B envelopes
+  calculus-dynamics.ts   # Sobolev H¹ fwd+bwd fusion, control laws, RK4 ODE & invariants
   math-utils.ts       # mse, linf, erf, gaussian primitives
 src/app/              # Next.js dashboard + API routes (Postgres/Drizzle)
 src/mcp/              # MCP stdio server (15 tools)
-scripts/              # hall-of-fame ledger, export audit, parallel farm
-spear-rs/             # Rust port: ledger reader, faithful kernels, emitter, bench
+scripts/              # hall-of-fame ledger, export audit, parallel farm, perf suites
+spear-rs/             # Rust port: ledger reader, faithful kernels, emitter, evolve, bench
   src/ir.rs           # the 22 NodeOps + OP_COST + ledger JSON deserializer
   src/eval.rs         # rails-faithful eval (scalar recursion + postfix VM)
   src/emit.rs         # Champion AST -> drop-in Rust kernel (scalar + fused slice)
+  src/evolve.rs       # multi-thread std::thread::scope evolution with Pareto dedup
   src/measure.rs      # probe grid, error vs law, ns/elem timing, cost audit
-  src/bin/spear.rs    # CLI: list/show/emit/eval/verify/audit/bench/emit-bench
+  src/bin/spear.rs    # CLI: list/show/emit/eval/verify/audit/bench/emit-bench/evolve
   data/laws.json      # generating laws + domains exported from the live TaskDefs
   tests/parity.rs     # VM==recursion, cost parity, emitted code compiled by rustc
 ```
+
+## Next-level performance (CI-verified)
+
+Apples-to-apples benchmarks from CI run [`51874415433`](https://github.com/bahira/superspear/actions/runs/51874415433) (`perf-next-level-proof`, artifact `17883227160`) on `AMD EPYC 9V45 96-Core Processor` (4 vCPU, L1d `96 KiB`, L2 `2 MiB`, L3 `32 MiB`):
+
+- **TS 3-tier evaluator (`143/143` parity, `maxDiff=0`):** single-shot GP (`2400` trees, `rows=400`) `22.9→9.7 ms (2.36x)`; batch (`N=4096, 300 reps`): `aces_fit` `59.3→9.9 ms (6.01x RPN) / 3.1 ms (19.08x fused JIT)`, `uncharted2_tonemap` `115.0→11.3 ms (10.21x) / 3.5 ms (33.27x)`, `gelu` `5.57x / 6.39x`, `rope_rot` `4.94x / 5.57x`.
+- **Evolution (`rows=400, pop=120, gens=60`, 3-run TS avg):** TS legacy `344.1 ms`, TS fast `248.1 ms (1.39x)`, `spear-rs 1T` `18.3 ms (18.79x / 13.55x, unique=7/7)`, `spear-rs 4T` `8.6 ms (40.06x vs legacy / 28.89x vs fast, inner 3.5 ms, r²=0.99815, unique=4/4)`.
+- **C99 separate-TU `noinline` (`rails=2/2`, shared `expf`, fair `bf16_libm`):**
+  - IEEE `-O3 -march=native`: `L1 16K` `f32 7.11x / bf16 13.54x / fb 7.54x`; `L3 1M` `6.75x / 14.32x / 7.21x`; `LRG 16M (128.0 MiB)` `6.62x / 13.99x / 7.23x`.
+  - `-ffast-math -O3 -march=native` (`libmvec_AVX2=true`): `L1 16K` `2.34x / 1.35x / 1.45x`; `L3 1M` `2.24x / 1.36x / 1.36x`; `LRG 16M (128.0 MiB)` `1.63x / 1.36x / 1.13x`.
+- **0-import WASM32 SIMD128 `f32x4` (`N=65539, 300 reps`, `307 B` vs in-WASM `scalarOnly` `f32` `148 B`, `diffScal=0`, `maxErr64=5.99e-7`):** `39.9→10.2 ms (3.91x in-place, 0.519 ns/el)` / `13.3 ms (2.99x w/ JS copy, 0.678 ns/el)`.
+- **Honest caveats:** under `-ffast-math` with `libmvec` AVX2 at `128.0 MiB` R+W, memory bandwidth narrows speedups to `1.13x–1.63x`; CUDA (`416 B`), Triton (`512 B`, `py_compile_ok`), and WGSL (`426 B`) emitters are static-verified only (`gpu_runtime=unverified`).
 
 ## Honesty notes
 

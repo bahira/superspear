@@ -82,6 +82,10 @@ jobs:
         run: npx tsx scripts/test-discovery-axes.ts
       - name: Next-level perf stack (RPN VM, rail elision, C99 SIMD, WASM32 SIMD128, GPU static lint, 15-tool MCP)
         run: npx tsx scripts/test-perf-engine.ts
+      - name: Top 10 production use cases (headers, WASM SIMD128 pack, JIT, C99 harness)
+        run: npx tsx scripts/test-usecases-top10.ts
+      - name: Monetization kit (24-kernel WASM Pro pack, sprint CLI, calibration CLI, HTTP MCP server)
+        run: npx tsx scripts/test-monetization-kit.ts
 
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude
@@ -425,4 +429,45 @@ jobs:
         with:
           name: perf-next-level-proof
           path: /tmp/perf-next-level-proof
+          retention-days: 30
+
+  usecases-top10-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install
+        run: npm ci
+
+      - name: Build spear-rs release binary
+        working-directory: spear-rs
+        run: cargo build --release
+
+      - name: Run Top 10 use cases tests (--require-rust) & hardware harness
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/usecases-top10-proof
+          (lscpu | grep -E "Model name|Architecture|CPU\(s\)|L1d|L2|L3" || uname -a) | tee /tmp/usecases-top10-proof/cpu.txt
+          npx tsx scripts/test-usecases-top10.ts --require-rust | tee /tmp/usecases-top10-proof/tests.txt
+          {
+            echo "## SPEAR Top 10 Production Use Cases CI Proof"
+            echo '```text'
+            cat /tmp/usecases-top10-proof/cpu.txt
+            echo "---"
+            cat /tmp/usecases-top10-proof/tests.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload usecases-top10 proof artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: usecases-top10-proof
+          path: /tmp/usecases-top10-proof
           retention-days: 30

@@ -44,6 +44,7 @@ import {
   discoverInvariant,
 } from "../lib/spear/calculus-dynamics.js";
 import {
+  createScratch,
   evalNodeFast,
   rankByWallClockC99,
 } from "../lib/spear/fast-eval.js";
@@ -257,13 +258,14 @@ server.tool(
         const yVarSafe = yVar;
         const yStdSafe = Math.sqrt(yVarSafe);
         const scaled = new Float64Array(rows);
+        const evalScratch = createScratch(rows);
         const opsList: NodeOp[] = transcendentals !== false
           ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"]
           : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"];
         const transCost = num(transcendentalCost, 20);
         const normLoss = (cand: SpearNode): number => {
           try {
-            const pred = evalNodeFast(cand, varsMap, rows);
+            const pred = evalNodeFast(cand, varsMap, rows, evalScratch);
             for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
             const m = mse(pred, ys);
             const li = linfError(pred, ys);
@@ -274,7 +276,7 @@ server.tool(
           }
         };
         const materialize = (cand: SpearNode): SpearNode => {
-          const pred = evalNodeFast(cand, varsMap, rows);
+          const pred = evalNodeFast(cand, varsMap, rows, evalScratch);
           const { a, b } = fitLinearScaling(pred, ys);
           if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
             return makeNode("const", { value: Number.isFinite(b) ? b : yMean });
@@ -311,7 +313,7 @@ server.tool(
                 generations: gens,
               }, (node) => {
                 try {
-                  const pred = evalNodeFast(node, varsMap, rows);
+                  const pred = evalNodeFast(node, varsMap, rows, evalScratch);
                   for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
                   const { a, b } = fitLinearScaling(pred, ys);
                   if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
@@ -374,7 +376,11 @@ server.tool(
             if (!seenStr.has(s)) { seenStr.add(s); uniqueNodes.push(nd); }
           }
           if (uniqueNodes.length > 0) {
-            const ranked = rankByWallClockC99(uniqueNodes, vars, domMap);
+            const candRails = analyzeSafeRails(uniqueNodes, domMap);
+            const ranked = rankByWallClockC99(uniqueNodes, vars, domMap, {
+              safePdivKeys: candRails.safePdivKeys,
+              safeSqrtKeys: candRails.safeSqrtKeys,
+            });
             if (ranked.length > 0) {
               bestPicked = ranked[0].node;
               measuredNsPerElem = +ranked[0].nsPerElem.toFixed(4);

@@ -1,0 +1,304 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1820" viewBox="0 0 1400 1820" role="img" aria-label="SPEAR (superspear) — Infographie officielle : pipeline, benchmarks CI, Top 10 cas d'usage et offres 24h">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090b0e"/>
+      <stop offset="50%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#0b1016"/>
+    </linearGradient>
+    <linearGradient id="topAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5fb7b2"/>
+      <stop offset="50%" stop-color="#f4c170"/>
+      <stop offset="100%" stop-color="#57d977"/>
+    </linearGradient>
+    <linearGradient id="heroGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4c170" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#5fb7b2" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="barAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b9781b"/>
+      <stop offset="100%" stop-color="#f4c170"/>
+    </linearGradient>
+    <linearGradient id="barTeal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2a7470"/>
+      <stop offset="100%" stop-color="#5fb7b2"/>
+    </linearGradient>
+    <linearGradient id="barGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#257a3f"/>
+      <stop offset="100%" stop-color="#57d977"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity="0.045"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1400" height="1820" fill="url(#bg)"/>
+  <rect width="1400" height="1820" fill="url(#dots)"/>
+  <rect width="1400" height="8" fill="url(#topAccent)"/>
+
+  <!-- ==================== BAND 1: HEADER BANNER ==================== -->
+  <rect x="44" y="34" width="1312" height="206" rx="14" fill="url(#heroGlow)" stroke="#26303c" stroke-width="1.5"/>
+  <!-- Brand mark -->
+  <rect x="76" y="66" width="68" height="68" rx="12" fill="#11161d" stroke="#f4c170" stroke-width="2"/>
+  <text x="110" y="114" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" fill="#f4c170">&#x2211;</text>
+
+  <text x="166" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" letter-spacing="3.5" fill="#5fb7b2">INFOGRAPHIE OFFICIELLE &#183; MIT OPEN-SOURCE</text>
+  <text x="166" y="138" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="46" font-weight="800" fill="#e6edf3" letter-spacing="-0.5">SPEAR <tspan font-weight="400" font-size="30" fill="#8b949e">(superspear)</tspan></text>
+  <text x="76" y="176" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" fill="#b7c2cd">R&#233;gression symbolique &#8594; Kernels C99, BF16 RNE &amp; WASM32 SIMD128 0-import</text>
+  <text x="76" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#7d8896">CI verbatim &#183; 51874415433 (EPYC 9V45) &#183; 51879476409 (Xeon 8573C) &#183; 51883642478 (7/7 verts)</text>
+
+  <!-- 4 KPI Pills -->
+  <g transform="translate(888, 60)">
+    <rect x="0" y="0" width="210" height="68" rx="10" fill="#10151c" stroke="#2c3745"/>
+    <text x="18" y="34" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#f4c170">143</text>
+    <text x="78" y="31" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#e6edf3">kernels audit&#233;s</text>
+    <text x="18" y="54" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#7d8896">46 exacts (MSE = 0)</text>
+
+    <rect x="224" y="0" width="214" height="68" rx="10" fill="#10151c" stroke="#2c3745"/>
+    <text x="242" y="34" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#5fb7b2">91</text>
+    <text x="288" y="31" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#e6edf3">fast slots valid&#233;s</text>
+    <text x="242" y="54" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#7d8896">24 WASM SIMD128 Pro</text>
+
+    <rect x="0" y="80" width="210" height="68" rx="10" fill="#10151c" stroke="#2c3745"/>
+    <text x="18" y="114" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#57d977">7/7</text>
+    <text x="78" y="111" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#e6edf3">jobs CI au vert</text>
+    <text x="18" y="134" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#7d8896">parit&#233; JS/WASM/C/Py</text>
+
+    <rect x="224" y="80" width="214" height="68" rx="10" fill="#10151c" stroke="#2c3745"/>
+    <text x="242" y="114" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#f4c170">15</text>
+    <text x="288" y="111" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#e6edf3">outils MCP natifs</text>
+    <text x="242" y="134" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#7d8896">stdio + HTTP Docker</text>
+  </g>
+
+  <!-- ==================== BAND 2: PIPELINE 4 ÉTAPES ==================== -->
+  <text x="44" y="284" font-family="ui-monospace, Consolas, monospace" font-size="13" letter-spacing="3" fill="#5fb7b2">// 01 &#183; ARCHITECTURE PIPELINE</text>
+  <text x="44" y="314" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#e6edf3">De la formule cible au kernel natif v&#233;rifi&#233; en 4 &#233;tapes</text>
+
+  <!-- Step 1 -->
+  <rect x="44" y="334" width="302" height="148" rx="12" fill="#11161e" stroke="#26303c"/>
+  <rect x="44" y="334" width="302" height="4" rx="2" fill="#f4c170"/>
+  <text x="66" y="366" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2" fill="#f4c170">01 &#183; &#201;VOLUER</text>
+  <text x="66" y="396" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#e6edf3">Rust 4T + TS Fast</text>
+  <text x="66" y="422" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">std::thread::scope &#183; dedup Pareto</text>
+  <text x="66" y="444" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">RPN VM + fused JIT (143/143)</text>
+  <text x="66" y="466" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="700" fill="#f4c170">8.6 ms wall &#183; 40.06x vs legacy</text>
+
+  <text x="358" y="416" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="26" fill="#5c6670">&#8594;</text>
+
+  <!-- Step 2 -->
+  <rect x="380" y="334" width="302" height="148" rx="12" fill="#11161e" stroke="#26303c"/>
+  <rect x="380" y="334" width="302" height="4" rx="2" fill="#5fb7b2"/>
+  <text x="402" y="366" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2" fill="#5fb7b2">02 &#183; PROUVER</text>
+  <text x="402" y="396" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#e6edf3">&#201;lision &amp; Reranking</text>
+  <text x="402" y="422" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">analyzeSafeRails (intervalles)</text>
+  <text x="402" y="444" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">CSE DAG &#183; borne B&amp;B sortante</text>
+  <text x="402" y="466" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="700" fill="#5fb7b2">gcc -O3 noinline (2.0 MiB WS)</text>
+
+  <text x="694" y="416" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="26" fill="#5c6670">&#8594;</text>
+
+  <!-- Step 3 -->
+  <rect x="716" y="334" width="302" height="148" rx="12" fill="#11161e" stroke="#26303c"/>
+  <rect x="716" y="334" width="302" height="4" rx="2" fill="#57d977"/>
+  <text x="738" y="366" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2" fill="#57d977">03 &#183; COMPILER</text>
+  <text x="738" y="396" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#e6edf3">4 Cibles V&#233;rifi&#233;es</text>
+  <text x="738" y="422" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">AVX2/NEON C99 &#183; BF16 RNE</text>
+  <text x="738" y="444" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">WASM32 SIMD128 (0 import)</text>
+  <text x="738" y="466" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="700" fill="#57d977">JS Fused JIT &#183; MCU -Wpedantic</text>
+
+  <text x="1030" y="416" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="26" fill="#5c6670">&#8594;</text>
+
+  <!-- Step 4 -->
+  <rect x="1052" y="334" width="304" height="148" rx="12" fill="#11161e" stroke="#26303c"/>
+  <rect x="1052" y="334" width="304" height="4" rx="2" fill="#f4c170"/>
+  <text x="1074" y="366" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2" fill="#f4c170">04 &#183; D&#201;PLOYER</text>
+  <text x="1074" y="396" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#e6edf3">Drop-In Production</text>
+  <text x="1074" y="422" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">include/spear_usecases.h (9 .h)</text>
+  <text x="1074" y="444" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#9ba7b4">spear-wasm-pro-pack.js (24 k.)</text>
+  <text x="1074" y="466" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="700" fill="#f4c170">AudioWorklet &#183; Sprint/Cal CLI</text>
+
+  <!-- ==================== BAND 3: BENCHMARKS CI ==================== -->
+  <text x="44" y="530" font-family="ui-monospace, Consolas, monospace" font-size="13" letter-spacing="3" fill="#f4c170">// 02 &#183; BENCHMARKS CI POMMES-&#192;-POMMES</text>
+  <text x="44" y="560" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#e6edf3">Gains mesur&#233;s (TU s&#233;par&#233;s <tspan font-family="ui-monospace, Consolas, monospace" font-size="19" fill="#9ba7b4">noinline</tspan> &#183; baseline WASM <tspan font-family="ui-monospace, Consolas, monospace" font-size="19" fill="#9ba7b4">scalarOnly</tspan>)</text>
+
+  <rect x="44" y="580" width="1312" height="352" rx="12" fill="#0f141b" stroke="#26303c"/>
+
+  <!-- Gridlines: x=395 (0x) .. x=975 (40.06x) -> 14.48 px/x -->
+  <line x1="395" y1="604" x2="395" y2="900" stroke="#232c37" stroke-width="1"/>
+  <line x1="540" y1="604" x2="540" y2="900" stroke="#1b222c" stroke-dasharray="4 5"/>
+  <line x1="685" y1="604" x2="685" y2="900" stroke="#1b222c" stroke-dasharray="4 5"/>
+  <line x1="830" y1="604" x2="830" y2="900" stroke="#1b222c" stroke-dasharray="4 5"/>
+  <line x1="975" y1="604" x2="975" y2="900" stroke="#1b222c" stroke-dasharray="4 5"/>
+  <text x="395" y="918" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5c6670">0x</text>
+  <text x="540" y="918" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5c6670">10x</text>
+  <text x="685" y="918" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5c6670">20x</text>
+  <text x="830" y="918" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5c6670">30x</text>
+  <text x="975" y="918" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5c6670">40x</text>
+
+  <!-- Row 1: 40.06x -->
+  <text x="72" y="628" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">spear-rs evolve 4T vs TS legacy</text>
+  <rect x="395" y="613" width="580" height="20" rx="4" fill="url(#barAmber)"/>
+  <text x="992" y="628" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#f4c170">40.06x</text>
+  <text x="1062" y="628" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(344.1 &#8594; 8.6 ms &#183; EPYC 9V45)</text>
+
+  <!-- Row 2: 33.27x -->
+  <text x="72" y="660" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">TS Fused JIT (uncharted2_tonemap)</text>
+  <rect x="395" y="645" width="482" height="20" rx="4" fill="url(#barAmber)"/>
+  <text x="894" y="660" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#f4c170">33.27x</text>
+  <text x="964" y="660" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(115.0 &#8594; 3.5 ms)</text>
+
+  <!-- Row 3: 27.49x -->
+  <text x="72" y="692" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">SE(3) 3-out CSE fusion (DRAM)</text>
+  <rect x="395" y="677" width="398" height="20" rx="4" fill="url(#barTeal)"/>
+  <text x="810" y="692" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#5fb7b2">27.49x</text>
+  <text x="880" y="692" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(11.039 &#8594; 0.402 ns &#183; 24B&#8594;16B)</text>
+
+  <!-- Row 4: 14.32x -->
+  <text x="72" y="724" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">C99 BF16 RNE IEEE (L3 1M)</text>
+  <rect x="395" y="709" width="207" height="20" rx="4" fill="url(#barTeal)"/>
+  <text x="619" y="724" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#5fb7b2">14.32x</text>
+  <text x="689" y="724" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(2.597 &#8594; 0.181 ns &#183; bit-exact RNE)</text>
+
+  <!-- Row 5: 10.14x -->
+  <text x="72" y="756" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">H&#185; Fwd+Bwd CSE (4M unfused)</text>
+  <rect x="395" y="741" width="147" height="20" rx="4" fill="url(#barTeal)"/>
+  <text x="559" y="756" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#5fb7b2">10.14x</text>
+  <text x="629" y="756" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(6.231 &#8594; 0.615 ns &#183; r&#178;=0.9989 / 0.9968)</text>
+
+  <!-- Row 6: 7.11x -->
+  <text x="72" y="788" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">C99 FP32 SiLU IEEE (L1 16K)</text>
+  <rect x="395" y="773" width="103" height="20" rx="4" fill="url(#barGreen)"/>
+  <text x="515" y="788" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#57d977">7.11x</text>
+  <text x="577" y="788" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(1.754 &#8594; 0.247 ns &#183; sans -ffast-math)</text>
+
+  <!-- Row 7: 5.35x -->
+  <text x="72" y="820" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">Learned CDF Index (Xeon 4M, 0 err)</text>
+  <rect x="395" y="805" width="77" height="20" rx="4" fill="url(#barGreen)"/>
+  <text x="489" y="820" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#57d977">5.35x</text>
+  <text x="551" y="820" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(243.0 &#8594; 45.4 ns &#183; 0 mismatch vs bsearch)</text>
+
+  <!-- Row 8: 3.93x -->
+  <text x="72" y="852" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#d0d7de">WASM32 SIMD128 0-import (in-place)</text>
+  <rect x="395" y="837" width="57" height="20" rx="4" fill="url(#barGreen)"/>
+  <text x="469" y="852" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#57d977">3.93x</text>
+  <text x="531" y="852" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#8b949e">(3.11x w/ copy &#183; diffScal=0 &#183; 24 noyaux)</text>
+
+  <!-- Row 9: 1.63x -->
+  <text x="72" y="884" font-family="ui-monospace, Consolas, monospace" font-size="13.5" fill="#9ba7b4">C99 -ffast-math libmvec (128 MiB)</text>
+  <rect x="395" y="869" width="24" height="20" rx="4" fill="#6e7985"/>
+  <text x="436" y="884" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700" fill="#c9d1d9">1.63x</text>
+  <text x="498" y="884" font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#7d8896">(0.289 &#8594; 0.177 ns &#183; plafond bande passante RAM)</text>
+
+  <!-- ==================== BAND 4: TOP 10 USE CASES ==================== -->
+  <text x="44" y="982" font-family="ui-monospace, Consolas, monospace" font-size="13" letter-spacing="3" fill="#57d977">// 03 &#183; TOP 10 CAS D'USAGE VALID&#201;S</text>
+  <text x="44" y="1012" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#e6edf3">10 livrables pr&#234;ts &#224; int&#233;grer (headers C99 &amp; WASM32 SIMD128)</text>
+
+  <!-- 2x5 Grid: left col x=44 w=644, right col x=712 w=644, row h=92 gap=12 -->
+  <!-- Row 1 -->
+  <rect x="44" y="1032" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="44" y="1032" width="5" height="88" rx="2" fill="#f4c170"/>
+  <text x="66" y="1062" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#f4c170">01 &#183; JIT Autotuner &amp; xeno-lang @spear_fast</text>
+  <text x="664" y="1062" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">40.06x</text>
+  <text x="66" y="1086" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">Rust 4T (8.6 ms) &#8594; rerank gcc -O3 &#8594; snippet @spear_fast</text>
+  <text x="66" y="1107" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">src/lib/spear/usecases.ts &#183; autotuneKernel()</text>
+
+  <rect x="712" y="1032" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="712" y="1032" width="5" height="88" rx="2" fill="#5fb7b2"/>
+  <text x="734" y="1062" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#5fb7b2">02 &#183; Inf&#233;rence CPU BF16 / FP32 d&#233;terministe</text>
+  <text x="1332" y="1062" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#5fb7b2">6.6&#8211;14.3x</text>
+  <text x="734" y="1086" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">AVX2/NEON silu, gelu, aces, swiglu + BF16 RNE exhaustif</text>
+  <text x="734" y="1107" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_fast_kernels.h (IEEE strict)</text>
+
+  <!-- Row 2 -->
+  <rect x="44" y="1132" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="44" y="1132" width="5" height="88" rx="2" fill="#57d977"/>
+  <text x="66" y="1162" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#57d977">03 &#183; Pack WASM32 SIMD128 0-import (Navigateur)</text>
+  <text x="664" y="1162" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#57d977">3.93x</text>
+  <text x="66" y="1186" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">24 noyaux Audio/Color/ML/Math + AudioWorklet z&#233;ro-alloc</text>
+  <text x="66" y="1207" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">docs/spear-wasm-pro-pack.js &#183; 0 import &#183; diffScal=0</text>
+
+  <rect x="712" y="1132" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="712" y="1132" width="5" height="88" rx="2" fill="#f4c170"/>
+  <text x="734" y="1162" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#f4c170">04 &#183; Index CDF appris (fen&#234;tre exacte)</text>
+  <text x="1332" y="1162" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">5.35x</text>
+  <text x="734" y="1186" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">Pr&#233;diction O(1) + lower_bound born&#233; (xeno-db / XVM PTE)</text>
+  <text x="734" y="1207" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_learned_index.h &#183; 0 mismatch</text>
+
+  <!-- Row 3 -->
+  <rect x="44" y="1232" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="44" y="1232" width="5" height="88" rx="2" fill="#5fb7b2"/>
+  <text x="66" y="1262" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#5fb7b2">05 &#183; Fusion CSE SE(3) mono-passe (Vaektor / JEPA)</text>
+  <text x="664" y="1262" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#5fb7b2">27.49x</text>
+  <text x="66" y="1286" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">Triplet (b, c, d) sans singularit&#233; &#224; &#952; = 0 &#183; 24B &#8594; 16B</text>
+  <text x="66" y="1307" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_se3_fused.h &#183; 10 ops sauv&#233;es</text>
+
+  <rect x="712" y="1232" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="712" y="1232" width="5" height="88" rx="2" fill="#57d977"/>
+  <text x="734" y="1262" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#57d977">06 &#183; D&#233;quant 4-bit sans LUT &amp; DPCM 8-bit</text>
+  <text x="1332" y="1262" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#57d977">8x RAM</text>
+  <text x="734" y="1286" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">Courbe Lloyd-Max en registres (+5.25 dB SQNR vs uniforme)</text>
+  <text x="734" y="1307" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_codec_4bit.h &#183; KV / t&#233;l&#233;m&#233;trie</text>
+
+  <!-- Row 4 -->
+  <rect x="44" y="1332" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="44" y="1332" width="5" height="88" rx="2" fill="#f4c170"/>
+  <text x="66" y="1362" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#f4c170">07 &#183; Fusion Sobolev H&#185; Forward + Backward</text>
+  <text x="664" y="1362" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">7.2&#8211;10.1x</text>
+  <text x="66" y="1386" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">f(x) et d&#233;riv&#233;e exacte f&#8242;(x) en une seule passe CSE</text>
+  <text x="66" y="1407" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_autograd_h1.h &#183; LoRA / MPC</text>
+
+  <rect x="712" y="1332" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="712" y="1332" width="5" height="88" rx="2" fill="#5fb7b2"/>
+  <text x="734" y="1362" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#5fb7b2">08 &#183; Filtre Fast-Reject certifi&#233; (B&amp;B)</text>
+  <text x="1332" y="1362" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#5fb7b2">66.12%</text>
+  <text x="734" y="1386" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">Enveloppe sup&#233;rieure arrondi sortant &#183; 0 faux n&#233;gatif</text>
+  <text x="734" y="1407" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_certified_filter.h &#183; Top-K</text>
+
+  <!-- Row 5 -->
+  <rect x="44" y="1432" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="44" y="1432" width="5" height="88" rx="2" fill="#57d977"/>
+  <text x="66" y="1462" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#57d977">09 &#183; Draft adaptatif &amp; &#233;viction KV 2-col</text>
+  <text x="664" y="1462" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#57d977">+9.14%</text>
+  <text x="66" y="1486" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">Contr&#244;leur k born&#233; [1,16] + feature noise_col &#233;lagu&#233;e</text>
+  <text x="66" y="1507" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_kv_draft_policy.h &#183; DFlash2</text>
+
+  <rect x="712" y="1432" width="644" height="88" rx="10" fill="#11161e" stroke="#26303c"/>
+  <rect x="712" y="1432" width="5" height="88" rx="2" fill="#f4c170"/>
+  <text x="734" y="1462" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#f4c170">10 &#183; Firmware MCU O(1) &amp; JS Fused JIT</text>
+  <text x="1332" y="1462" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="16" font-weight="700" fill="#f4c170">19&#8211;33x</text>
+  <text x="734" y="1486" font-family="system-ui, sans-serif" font-size="13" fill="#b7c2cd">6 lois -Wpedantic (WCET constant) + boucle V8 z&#233;ro-alloc</text>
+  <text x="734" y="1507" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">include/usecases/spear_mcu_solvers.h &#183; Audio/Color</text>
+
+  <!-- ==================== BAND 5: OFFRES 24H & LIMITES ==================== -->
+  <text x="44" y="1570" font-family="ui-monospace, Consolas, monospace" font-size="13" letter-spacing="3" fill="#f4c170">// 04 &#183; OFFRES PR&#202;TES EN 24H (CODE MIT GRATUIT)</text>
+
+  <!-- 4 pricing cards: width 313, gap 20 -> 4*313 + 3*20 = 1312 -->
+  <rect x="44" y="1588" width="313" height="122" rx="10" fill="#121821" stroke="#f4c170" stroke-opacity="0.65"/>
+  <text x="64" y="1620" font-family="system-ui, sans-serif" font-size="15.5" font-weight="700" fill="#e6edf3">Sprint Kernel 24h</text>
+  <text x="64" y="1654" font-family="ui-monospace, Consolas, monospace" font-size="28" font-weight="700" fill="#57d977">&#8364;490</text>
+  <text x="64" y="1680" font-family="system-ui, sans-serif" font-size="12.5" fill="#9ba7b4">C99 / BF16 / MCU + rapport parit&#233;</text>
+  <text x="64" y="1698" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">scripts/spear-sprint.ts</text>
+
+  <rect x="377" y="1588" width="313" height="122" rx="10" fill="#121821" stroke="#5fb7b2" stroke-opacity="0.65"/>
+  <text x="397" y="1620" font-family="system-ui, sans-serif" font-size="15.5" font-weight="700" fill="#e6edf3">Pack Pro 24 WASM SIMD</text>
+  <text x="397" y="1654" font-family="ui-monospace, Consolas, monospace" font-size="28" font-weight="700" fill="#57d977">&#8364;39</text>
+  <text x="397" y="1680" font-family="system-ui, sans-serif" font-size="12.5" fill="#9ba7b4">Audio/Color/ML + AudioWorklet + .d.ts</text>
+  <text x="397" y="1698" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">packages/spear-wasm-pro/</text>
+
+  <rect x="710" y="1588" width="313" height="122" rx="10" fill="#121821" stroke="#26303c"/>
+  <text x="730" y="1620" font-family="system-ui, sans-serif" font-size="15.5" font-weight="700" fill="#e6edf3">Calibration Dataset</text>
+  <text x="730" y="1654" font-family="ui-monospace, Consolas, monospace" font-size="28" font-weight="700" fill="#57d977">&#8364;300+</text>
+  <text x="730" y="1680" font-family="system-ui, sans-serif" font-size="12.5" fill="#9ba7b4">Index / Codec 4-bit / Filtre certifi&#233;</text>
+  <text x="730" y="1698" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">scripts/spear-calibrate.ts</text>
+
+  <rect x="1043" y="1588" width="313" height="122" rx="10" fill="#121821" stroke="#26303c"/>
+  <text x="1063" y="1620" font-family="system-ui, sans-serif" font-size="15.5" font-weight="700" fill="#e6edf3">Serveur MCP HTTP</text>
+  <text x="1063" y="1654" font-family="ui-monospace, Consolas, monospace" font-size="28" font-weight="700" fill="#57d977">&#8364;19<tspan font-size="14" fill="#9ba7b4">/mo</tspan></text>
+  <text x="1063" y="1680" font-family="system-ui, sans-serif" font-size="12.5" fill="#9ba7b4">Bearer keys, quotas, AST-sandbox&#233;</text>
+  <text x="1063" y="1698" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#5fb7b2">src/mcp/http-server.ts &#183; Dockerfile.mcp</text>
+
+  <!-- Honest limits & footer strip -->
+  <rect x="44" y="1726" width="1312" height="78" rx="10" fill="#0d1117" stroke="#232a31"/>
+  <text x="66" y="1749" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#9ba7b4"><tspan font-weight="700" fill="#f4c170">LIMITES HONN&#202;TES :</tspan> Sous -ffast-math + libmvec AVX2 &#224; 128 MiB R+W, le gain C99 se resserre &#224; 1.13x&#8211;1.63x (plafond bande passante RAM).</text>
+  <text x="66" y="1768" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#9ba7b4">&#201;metteurs GPU (CUDA/Triton/WGSL) statiques uniquement &#183; ex&#233;cution GPU : gpu_runtime=unverified.</text>
+  <text x="66" y="1791" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#5fb7b2">D&#233;mo live : https://bahira.github.io/superspear/#usecases &#183; Commandes : https://ko-fi.com/bahira &#183; Contact : romain@levier-ia.fr &#183; Licence : MIT</text>
+</svg>

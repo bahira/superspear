@@ -39656,81 +39656,119 @@ function isFullySimdSafe(node2, rails) {
   walk(node2);
   return ok2;
 }
-function emitAvx2Expr(nd, varExpr) {
-  switch (nd.op) {
-    case "var":
-      return varExpr(nd.name);
-    case "const":
-      return `_mm256_set1_ps(${cFloat3(nd.value)})`;
-    case "add":
-      return `_mm256_add_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "sub":
-      return `_mm256_sub_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "mul":
-      return `_mm256_mul_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "pdiv":
-      return `_mm256_div_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "sqrt":
-      return `_mm256_sqrt_ps(${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "relu":
-      return `_mm256_max_ps(_mm256_setzero_ps(), ${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "abs":
-      return `_mm256_andnot_ps(_mm256_set1_ps(-0.0f), ${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "neg":
-      return `_mm256_sub_ps(_mm256_setzero_ps(), ${emitAvx2Expr(nd.children[0], varExpr)})`;
-    case "min":
-      return `_mm256_min_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "max":
-      return `_mm256_max_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
-    case "sq": {
-      const a = emitAvx2Expr(nd.children[0], varExpr);
-      return `(__extension__ ({ const __m256 _s = ${a}; _mm256_mul_ps(_s, _s); }))`;
+function buildSimdCsePlan(node2, isa) {
+  const consts = [];
+  const constMap = /* @__PURE__ */ new Map();
+  const stmts = [];
+  const nodeMap = /* @__PURE__ */ new Map();
+  const vecType = isa === "avx2" ? "__m256" : "float32x4_t";
+  const splat = (lit) => isa === "avx2" ? `_mm256_set1_ps(${lit})` : `vdupq_n_f32(${lit})`;
+  const zeroExpr = () => isa === "avx2" ? "_mm256_setzero_ps()" : "vdupq_n_f32(0.0f)";
+  let constIdx = 0;
+  let tmpIdx = 0;
+  const getConst = (v) => {
+    const lit = cFloat3(v);
+    const existing = constMap.get(lit);
+    if (existing) return existing;
+    const id = `kc${constIdx++}`;
+    constMap.set(lit, id);
+    consts.push({ id, val: splat(lit) });
+    return id;
+  };
+  const emit = (nd) => {
+    if (nd.op === "var") return `v_${nd.name}`;
+    if (nd.op === "const") return getConst(nd.value);
+    const k = canonicalKey(nd);
+    const existing = nodeMap.get(k);
+    if (existing) return existing;
+    let expr;
+    if (nd.op === "add") {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (l.op === "mul") {
+        const a = emit(l.children[0]);
+        const b = emit(l.children[1]);
+        const c = emit(r);
+        expr = isa === "avx2" ? `_mm256_fmadd_ps(${a}, ${b}, ${c})` : `vfmaq_f32(${c}, ${a}, ${b})`;
+      } else if (r.op === "mul") {
+        const a = emit(r.children[0]);
+        const b = emit(r.children[1]);
+        const c = emit(l);
+        expr = isa === "avx2" ? `_mm256_fmadd_ps(${a}, ${b}, ${c})` : `vfmaq_f32(${c}, ${a}, ${b})`;
+      } else {
+        const a = emit(l);
+        const b = emit(r);
+        expr = isa === "avx2" ? `_mm256_add_ps(${a}, ${b})` : `vaddq_f32(${a}, ${b})`;
+      }
+    } else if (nd.op === "sub") {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (isa === "avx2" && l.op === "mul") {
+        const a = emit(l.children[0]);
+        const b = emit(l.children[1]);
+        const c = emit(r);
+        expr = `_mm256_fmsub_ps(${a}, ${b}, ${c})`;
+      } else {
+        const a = emit(l);
+        const b = emit(r);
+        expr = isa === "avx2" ? `_mm256_sub_ps(${a}, ${b})` : `vsubq_f32(${a}, ${b})`;
+      }
+    } else if (nd.op === "mul") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_mul_ps(${a}, ${b})` : `vmulq_f32(${a}, ${b})`;
+    } else if (nd.op === "pdiv") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_div_ps(${a}, ${b})` : `vdivq_f32(${a}, ${b})`;
+    } else if (nd.op === "sqrt") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_sqrt_ps(${a})` : `vsqrtq_f32(${a})`;
+    } else if (nd.op === "relu") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_max_ps(${zeroExpr()}, ${a})` : `vmaxq_f32(${zeroExpr()}, ${a})`;
+    } else if (nd.op === "abs") {
+      const a = emit(nd.children[0]);
+      if (isa === "avx2") {
+        const signMask = getConst(-0);
+        void signMask;
+        expr = `_mm256_andnot_ps(k_neg0, ${a})`;
+      } else {
+        expr = `vabsq_f32(${a})`;
+      }
+    } else if (nd.op === "neg") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_sub_ps(${zeroExpr()}, ${a})` : `vnegq_f32(${a})`;
+    } else if (nd.op === "min") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_min_ps(${a}, ${b})` : `vminq_f32(${a}, ${b})`;
+    } else if (nd.op === "max") {
+      const a = emit(nd.children[0]);
+      const b = emit(nd.children[1]);
+      expr = isa === "avx2" ? `_mm256_max_ps(${a}, ${b})` : `vmaxq_f32(${a}, ${b})`;
+    } else if (nd.op === "sq") {
+      const a = emit(nd.children[0]);
+      expr = isa === "avx2" ? `_mm256_mul_ps(${a}, ${a})` : `vmulq_f32(${a}, ${a})`;
+    } else if (nd.op === "cube") {
+      const a = emit(nd.children[0]);
+      const sqId = `t${tmpIdx++}`;
+      stmts.push(`        const ${vecType} ${sqId} = ${isa === "avx2" ? `_mm256_mul_ps(${a}, ${a})` : `vmulq_f32(${a}, ${a})`};`);
+      expr = isa === "avx2" ? `_mm256_mul_ps(${sqId}, ${a})` : `vmulq_f32(${sqId}, ${a})`;
+    } else {
+      throw new Error(`buildSimdCsePlan: unsupported op ${nd.op}`);
     }
-    case "cube": {
-      const a = emitAvx2Expr(nd.children[0], varExpr);
-      return `(__extension__ ({ const __m256 _c = ${a}; _mm256_mul_ps(_mm256_mul_ps(_c, _c), _c); }))`;
-    }
-    default:
-      throw new Error(`emitAvx2Expr: unsupported op ${nd.op}`);
-  }
+    const id = `t${tmpIdx++}`;
+    stmts.push(`        const ${vecType} ${id} = ${expr};`);
+    nodeMap.set(k, id);
+    return id;
+  };
+  const result = emit(node2);
+  return { consts, stmts, result };
 }
-function emitNeonExpr(nd, varExpr) {
-  switch (nd.op) {
-    case "var":
-      return varExpr(nd.name);
-    case "const":
-      return `vdupq_n_f32(${cFloat3(nd.value)})`;
-    case "add":
-      return `vaddq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "sub":
-      return `vsubq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "mul":
-      return `vmulq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "pdiv":
-      return `vdivq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "sqrt":
-      return `vsqrtq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "relu":
-      return `vmaxq_f32(vdupq_n_f32(0.0f), ${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "abs":
-      return `vabsq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "neg":
-      return `vnegq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
-    case "min":
-      return `vminq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "max":
-      return `vmaxq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
-    case "sq": {
-      const a = emitNeonExpr(nd.children[0], varExpr);
-      return `vmulq_f32(${a}, ${a})`;
-    }
-    case "cube": {
-      const a = emitNeonExpr(nd.children[0], varExpr);
-      return `vmulq_f32(vmulq_f32(${a}, ${a}), ${a})`;
-    }
-    default:
-      throw new Error(`emitNeonExpr: unsupported op ${nd.op}`);
-  }
+function usesOp(node2, target) {
+  if (node2.op === target) return true;
+  return node2.children.some((c) => usesOp(c, target));
 }
 function toFastC99Stream(node2, opts = {}) {
   const simp = simplify(node2);
@@ -39752,9 +39790,9 @@ function toFastC99Stream(node2, opts = {}) {
     "#include <math.h>"
   ];
   if (simdOk) {
-    lines.push("#if defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    lines.push("#if !defined(__FAST_MATH__) && defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
     lines.push("#include <immintrin.h>");
-    lines.push("#elif defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    lines.push("#elif !defined(__FAST_MATH__) && defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
     lines.push("#include <arm_neon.h>");
     lines.push("#endif");
   }
@@ -39766,15 +39804,23 @@ function toFastC99Stream(node2, opts = {}) {
   }
   lines.push("    size_t i = 0u;");
   if (simdOk) {
-    lines.push("#if defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    const avx = buildSimdCsePlan(simp, "avx2");
+    const neon = buildSimdCsePlan(simp, "neon");
+    const needsNeg0 = usesOp(simp, "abs");
+    lines.push("#if !defined(__FAST_MATH__) && defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    if (needsNeg0) lines.push("    const __m256 k_neg0 = _mm256_set1_ps(-0.0f);");
+    for (const c of avx.consts) lines.push(`    const __m256 ${c.id} = ${c.val};`);
     lines.push("    for (; i + 8u <= n; i += 8u) {");
     for (const v of used) lines.push(`        const __m256 v_${v} = _mm256_loadu_ps(in_${v} + i);`);
-    lines.push(`        _mm256_storeu_ps(out + i, ${emitAvx2Expr(simp, (v) => `v_${v}`)});`);
+    for (const s of avx.stmts) lines.push(s);
+    lines.push(`        _mm256_storeu_ps(out + i, ${avx.result});`);
     lines.push("    }");
-    lines.push("#elif defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    lines.push("#elif !defined(__FAST_MATH__) && defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    for (const c of neon.consts) lines.push(`    const float32x4_t ${c.id} = ${c.val};`);
     lines.push("    for (; i + 4u <= n; i += 4u) {");
     for (const v of used) lines.push(`        const float32x4_t v_${v} = vld1q_f32(in_${v} + i);`);
-    lines.push(`        vst1q_f32(out + i, ${emitNeonExpr(simp, (v) => `v_${v}`)});`);
+    for (const s of neon.stmts) lines.push(s);
+    lines.push(`        vst1q_f32(out + i, ${neon.result});`);
     lines.push("    }");
     lines.push("#endif");
   }
@@ -40771,31 +40817,6 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-var OP_TO_CODE = {
-  var: 0 /* Var */,
-  const: 1 /* Const */,
-  add: 2 /* Add */,
-  sub: 3 /* Sub */,
-  mul: 4 /* Mul */,
-  pdiv: 5 /* Pdiv */,
-  relu: 6 /* Relu */,
-  abs: 7 /* Abs */,
-  neg: 8 /* Neg */,
-  sq: 9 /* Sq */,
-  sqrt: 10 /* Sqrt */,
-  cube: 11 /* Cube */,
-  max: 12 /* Max */,
-  min: 13 /* Min */,
-  exp: 14 /* Exp */,
-  sin: 15 /* Sin */,
-  cos: 16 /* Cos */,
-  log: 17 /* Log */,
-  atan: 18 /* Atan */,
-  asin: 19 /* Asin */,
-  tanh: 20 /* Tanh */,
-  acos: 21 /* Acos */,
-  erf: 22 /* Erf */
-};
 function createScratch(rows, initialDepth = 12) {
   const stack = [];
   for (let i = 0; i < initialDepth; i++) stack.push(new Float64Array(rows));
@@ -40815,639 +40836,336 @@ function ensureScratch(scratch, depth) {
     scratch.constVals = new Float64Array(depth);
   }
 }
-function compileProgram(node2, varOrder, opts) {
-  const opsList = [];
-  const slotsList = [];
-  const constsList = [];
-  const vars = varOrder ? [...varOrder] : [];
-  const varIdx = /* @__PURE__ */ new Map();
-  vars.forEach((v, i) => varIdx.set(v, i));
-  let depth = 0;
-  let maxStack = 1;
-  const walk = (nd) => {
-    for (let i = 0; i < nd.children.length; i++) walk(nd.children[i]);
-    const code = OP_TO_CODE[nd.op];
-    opsList.push(code);
-    if (code === 0 /* Var */) {
-      let slot = varIdx.get(nd.name);
-      if (slot === void 0) {
-        slot = vars.length;
-        vars.push(nd.name);
-        varIdx.set(nd.name, slot);
-      }
-      slotsList.push(slot);
-      constsList.push(0);
-      depth += 1;
-    } else if (code === 1 /* Const */) {
-      slotsList.push(-1);
-      constsList.push(nd.value);
-      depth += 1;
-    } else {
-      slotsList.push(-1);
-      constsList.push(0);
-      if (nd.children.length === 2) depth -= 1;
-    }
-    if (depth > maxStack) maxStack = depth;
-  };
-  walk(node2);
-  return {
-    ops: Uint8Array.from(opsList),
-    slots: Int32Array.from(slotsList),
-    consts: Float64Array.from(constsList),
-    varOrder: vars,
-    maxStack,
-    length: opsList.length,
-    calls: 0,
-    jitAllowed: opts?.jit !== false,
-    jitFn: void 0
-  };
-}
-function compileFusedJs(prog) {
-  try {
-    const ops = prog.ops;
-    const slots = prog.slots;
-    const consts = prog.consts;
-    const len = prog.length;
-    const usedSlots = /* @__PURE__ */ new Set();
-    const st = [];
-    const stmts = [];
-    let tmp = 0;
-    const next = () => `t${tmp++}`;
-    const numLit = (v) => Number.isFinite(v) ? Object.is(v, -0) ? "-0" : String(v) : "0";
-    for (let pc = 0; pc < len; pc++) {
-      const op = ops[pc];
-      switch (op) {
-        case 0 /* Var */: {
-          const s = slots[pc];
-          usedSlots.add(s);
-          st.push(`c${s}[i]`);
-          break;
-        }
-        case 1 /* Const */: {
-          st.push(numLit(consts[pc]));
-          break;
-        }
-        case 2 /* Add */: {
-          const b = st.pop();
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} + ${b});`);
-          st.push(t);
-          break;
-        }
-        case 3 /* Sub */: {
-          const b = st.pop();
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} - ${b});`);
-          st.push(t);
-          break;
-        }
-        case 4 /* Mul */: {
-          const b = st.pop();
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} * ${b});`);
-          st.push(t);
-          break;
-        }
-        case 5 /* Pdiv */: {
-          const b = st.pop();
-          const a = st.pop();
-          const id = tmp++;
-          stmts.push(
-            `const d${id} = (${b} > -1e-4 && ${b} < 1e-4) ? (${b} >= 0 ? 1e-4 : -1e-4) : ${b};`,
-            `const q${id} = ${a} / d${id};`,
-            `const t${id} = q${id} > 1e4 ? 1e4 : (q${id} < -1e4 ? -1e4 : q${id});`
-          );
-          st.push(`t${id}`);
-          break;
-        }
-        case 12 /* Max */: {
-          const b = st.pop();
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} > ${b} ? ${a} : ${b});`);
-          st.push(t);
-          break;
-        }
-        case 13 /* Min */: {
-          const b = st.pop();
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} < ${b} ? ${a} : ${b});`);
-          st.push(t);
-          break;
-        }
-        case 6 /* Relu */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} > 0 ? ${a} : 0);`);
-          st.push(t);
-          break;
-        }
-        case 7 /* Abs */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} < 0 ? -(${a}) : ${a});`);
-          st.push(t);
-          break;
-        }
-        case 8 /* Neg */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (-(${a}));`);
-          st.push(t);
-          break;
-        }
-        case 9 /* Sq */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} * ${a});`);
-          st.push(t);
-          break;
-        }
-        case 11 /* Cube */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = (${a} * ${a} * ${a});`);
-          st.push(t);
-          break;
-        }
-        case 10 /* Sqrt */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = sqrt(${a} < 0 ? -(${a}) : ${a});`);
-          st.push(t);
-          break;
-        }
-        case 14 /* Exp */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = exp(${a} < -50 ? -50 : (${a} > 50 ? 50 : ${a}));`);
-          st.push(t);
-          break;
-        }
-        case 17 /* Log */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = log(${a} > 1e-30 ? ${a} : 1e-30);`);
-          st.push(t);
-          break;
-        }
-        case 15 /* Sin */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = sin(${a});`);
-          st.push(t);
-          break;
-        }
-        case 16 /* Cos */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = cos(${a});`);
-          st.push(t);
-          break;
-        }
-        case 18 /* Atan */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = atan(${a});`);
-          st.push(t);
-          break;
-        }
-        case 19 /* Asin */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = asin(${a} < -1 ? -1 : (${a} > 1 ? 1 : ${a}));`);
-          st.push(t);
-          break;
-        }
-        case 20 /* Tanh */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = tanh(${a});`);
-          st.push(t);
-          break;
-        }
-        case 21 /* Acos */: {
-          const a = st.pop();
-          const t = next();
-          stmts.push(`const ${t} = acos(${a} < -1 ? -1 : (${a} > 1 ? 1 : ${a}));`);
-          st.push(t);
-          break;
-        }
-        case 22 /* Erf */: {
-          const a = st.pop();
-          const id = tmp++;
-          stmts.push(
-            `const x${id} = ${a};`,
-            `const s${id} = x${id} < 0 ? -1 : 1;`,
-            `const ax${id} = x${id} < 0 ? -x${id} : x${id};`,
-            `const u${id} = 1 / (1 + 0.3275911 * ax${id});`,
-            `const y${id} = 1 - ((((1.061405429 * u${id} - 1.453152027) * u${id} + 1.421413741) * u${id} - 0.284496736) * u${id} + 0.254829592) * u${id} * exp(-ax${id} * ax${id});`,
-            `const t${id} = s${id} * y${id};`
-          );
-          st.push(`t${id}`);
-          break;
-        }
-        default:
-          return null;
-      }
-    }
-    if (st.length !== 1) return null;
-    const header = [
-      "const sqrt = Math.sqrt, exp = Math.exp, sin = Math.sin, cos = Math.cos, log = Math.log, atan = Math.atan, asin = Math.asin, tanh = Math.tanh, acos = Math.acos;"
-    ];
-    for (const s of usedSlots) header.push(`const c${s} = cols[${s}];`);
-    const body = `${header.join("\n")}
-for (let i = 0; i < n; i++) {
-  ${stmts.join("\n  ")}
-  out[i] = ${st[0]};
-}`;
-    return new Function("cols", "out", "n", body);
-  } catch {
-    return null;
+var sharedSingleShotScratch = null;
+function evalSubInto(nd, vars, dst, n, scratch, depth) {
+  const op = nd.op;
+  if (op === "var") {
+    const col = vars[nd.name];
+    if (!col) throw new Error(`Unknown variable "${nd.name}"`);
+    return col;
   }
-}
-function evalCompiledInto(prog, cols, out, scratch) {
-  prog.calls++;
-  if (prog.calls >= 2 && prog.jitAllowed) {
-    if (prog.jitFn === void 0) prog.jitFn = compileFusedJs(prog);
-    if (prog.jitFn !== null) {
-      prog.jitFn(cols, out, out.length);
-      return;
-    }
+  if (op === "const") {
+    dst.fill(nd.value);
+    return dst;
   }
-  const n = out.length;
-  const ops = prog.ops;
-  const slots = prog.slots;
-  const consts = prog.consts;
-  const len = prog.length;
-  ensureScratch(scratch, prog.maxStack + 1);
   const st = scratch.stack;
-  const refs = scratch.refs;
-  const isConst2 = scratch.isConst;
-  const constVals = scratch.constVals;
-  let sp = 0;
-  if (len === 1) {
-    const op0 = ops[0];
-    if (op0 === 0 /* Var */) {
-      out.set(cols[slots[0]]);
-      return;
+  if (st.length < depth + 2) ensureScratch(scratch, depth + 2);
+  const ch = nd.children;
+  if (ch.length === 2) {
+    const l = ch[0];
+    const r = ch[1];
+    if (l.op === "const" && r.op === "const") {
+      const av = l.value;
+      const bv = r.value;
+      let v = 0;
+      switch (op) {
+        case "add":
+          v = av + bv;
+          break;
+        case "sub":
+          v = av - bv;
+          break;
+        case "mul":
+          v = av * bv;
+          break;
+        case "pdiv": {
+          const d = bv > -1e-4 && bv < 1e-4 ? bv >= 0 ? 1e-4 : -1e-4 : bv;
+          const q = av / d;
+          v = q > 1e4 ? 1e4 : q < -1e4 ? -1e4 : q;
+          break;
+        }
+        case "max":
+          v = av > bv ? av : bv;
+          break;
+        case "min":
+          v = av < bv ? av : bv;
+          break;
+        default:
+          throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+      }
+      dst.fill(v);
+      return dst;
     }
-    if (op0 === 1 /* Const */) {
-      out.fill(consts[0]);
-      return;
+    if (r.op === "const") {
+      const a2 = l.op === "var" ? vars[l.name] : evalSubInto(l, vars, st[depth], n, scratch, depth + 1);
+      if (!a2) throw new Error(`Unknown variable "${l.name}"`);
+      const k = r.value;
+      switch (op) {
+        case "add":
+          for (let i = 0; i < n; i++) dst[i] = a2[i] + k;
+          return dst;
+        case "sub":
+          for (let i = 0; i < n; i++) dst[i] = a2[i] - k;
+          return dst;
+        case "mul":
+          for (let i = 0; i < n; i++) dst[i] = a2[i] * k;
+          return dst;
+        case "pdiv": {
+          const d = k > -1e-4 && k < 1e-4 ? k >= 0 ? 1e-4 : -1e-4 : k;
+          for (let i = 0; i < n; i++) {
+            let q = a2[i] / d;
+            if (q > 1e4) q = 1e4;
+            else if (q < -1e4) q = -1e4;
+            dst[i] = q;
+          }
+          return dst;
+        }
+        case "max":
+          for (let i = 0; i < n; i++) {
+            const av = a2[i];
+            dst[i] = av > k ? av : k;
+          }
+          return dst;
+        case "min":
+          for (let i = 0; i < n; i++) {
+            const av = a2[i];
+            dst[i] = av < k ? av : k;
+          }
+          return dst;
+        default:
+          throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+      }
     }
-  }
-  for (let pc = 0; pc < len; pc++) {
-    const op = ops[pc];
-    const isLast = pc === len - 1;
+    if (l.op === "const") {
+      const b2 = r.op === "var" ? vars[r.name] : evalSubInto(r, vars, st[depth], n, scratch, depth + 1);
+      if (!b2) throw new Error(`Unknown variable "${r.name}"`);
+      const k = l.value;
+      switch (op) {
+        case "add":
+          for (let i = 0; i < n; i++) dst[i] = k + b2[i];
+          return dst;
+        case "sub":
+          for (let i = 0; i < n; i++) dst[i] = k - b2[i];
+          return dst;
+        case "mul":
+          for (let i = 0; i < n; i++) dst[i] = k * b2[i];
+          return dst;
+        case "pdiv":
+          for (let i = 0; i < n; i++) {
+            let d = b2[i];
+            if (d > -1e-4 && d < 1e-4) d = d >= 0 ? 1e-4 : -1e-4;
+            let q = k / d;
+            if (q > 1e4) q = 1e4;
+            else if (q < -1e4) q = -1e4;
+            dst[i] = q;
+          }
+          return dst;
+        case "max":
+          for (let i = 0; i < n; i++) {
+            const bv = b2[i];
+            dst[i] = k > bv ? k : bv;
+          }
+          return dst;
+        case "min":
+          for (let i = 0; i < n; i++) {
+            const bv = b2[i];
+            dst[i] = k < bv ? k : bv;
+          }
+          return dst;
+        default:
+          throw new Error(`evalTreeInto: unsupported binary op ${op}`);
+      }
+    }
+    const a = evalSubInto(l, vars, st[depth], n, scratch, depth + 1);
+    const b = evalSubInto(r, vars, st[depth + 1], n, scratch, depth + 2);
     switch (op) {
-      case 0 /* Var */: {
-        const col = cols[slots[pc]];
-        if (isLast) {
-          out.set(col);
-        } else {
-          refs[sp] = col;
-          isConst2[sp] = 0;
-        }
-        sp++;
-        break;
-      }
-      case 1 /* Const */: {
-        const val = consts[pc];
-        if (isLast) {
-          out.fill(val);
-        } else {
-          isConst2[sp] = 1;
-          constVals[sp] = val;
-        }
-        sp++;
-        break;
-      }
-      case 2 /* Add */: {
-        const ri = --sp;
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const lC = isConst2[li];
-        const rC = isConst2[ri];
-        if (lC && rC) {
-          const v = constVals[li] + constVals[ri];
-          if (isLast) dst.fill(v);
-          else constVals[li] = v;
-        } else if (rC) {
-          const a = refs[li];
-          const k = constVals[ri];
-          for (let i = 0; i < n; i++) dst[i] = a[i] + k;
-          refs[li] = dst;
-          isConst2[li] = 0;
-        } else if (lC) {
-          const k = constVals[li];
-          const b = refs[ri];
-          for (let i = 0; i < n; i++) dst[i] = k + b[i];
-          refs[li] = dst;
-          isConst2[li] = 0;
-        } else {
-          const a = refs[li];
-          const b = refs[ri];
-          for (let i = 0; i < n; i++) dst[i] = a[i] + b[i];
-          refs[li] = dst;
-          isConst2[li] = 0;
-        }
-        break;
-      }
-      case 3 /* Sub */: {
-        const ri = --sp;
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const lC = isConst2[li];
-        const rC = isConst2[ri];
-        if (lC && rC) {
-          const v = constVals[li] - constVals[ri];
-          if (isLast) dst.fill(v);
-          else constVals[li] = v;
-        } else if (rC) {
-          const a = refs[li];
-          const k = constVals[ri];
-          for (let i = 0; i < n; i++) dst[i] = a[i] - k;
-          refs[li] = dst;
-          isConst2[li] = 0;
-        } else if (lC) {
-          const k = constVals[li];
-          const b = refs[ri];
-          for (let i = 0; i < n; i++) dst[i] = k - b[i];
-          refs[li] = dst;
-          isConst2[li] = 0;
-        } else {
-          const a = refs[li];
-          const b = refs[ri];
-          for (let i = 0; i < n; i++) dst[i] = a[i] - b[i];
-          refs[li] = dst;
-          isConst2[li] = 0;
-        }
-        break;
-      }
-      case 4 /* Mul */: {
-        const ri = --sp;
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const lC = isConst2[li];
-        const rC = isConst2[ri];
-        if (lC && rC) {
-          const v = constVals[li] * constVals[ri];
-          if (isLast) dst.fill(v);
-          else constVals[li] = v;
-        } else if (rC) {
-          const a = refs[li];
-          const k = constVals[ri];
-          for (let i = 0; i < n; i++) dst[i] = a[i] * k;
-          refs[li] = dst;
-          isConst2[li] = 0;
-        } else if (lC) {
-          const k = constVals[li];
-          const b = refs[ri];
-          for (let i = 0; i < n; i++) dst[i] = k * b[i];
-          refs[li] = dst;
-          isConst2[li] = 0;
-        } else {
-          const a = refs[li];
-          const b = refs[ri];
-          for (let i = 0; i < n; i++) dst[i] = a[i] * b[i];
-          refs[li] = dst;
-          isConst2[li] = 0;
-        }
-        break;
-      }
-      case 5 /* Pdiv */: {
-        const ri = --sp;
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const lC = isConst2[li];
-        const rC = isConst2[ri];
-        const a = lC ? null : refs[li];
-        const ak = lC ? constVals[li] : 0;
-        const b = rC ? null : refs[ri];
-        const bk = rC ? constVals[ri] : 0;
+      case "add":
+        for (let i = 0; i < n; i++) dst[i] = a[i] + b[i];
+        return dst;
+      case "sub":
+        for (let i = 0; i < n; i++) dst[i] = a[i] - b[i];
+        return dst;
+      case "mul":
+        for (let i = 0; i < n; i++) dst[i] = a[i] * b[i];
+        return dst;
+      case "pdiv":
         for (let i = 0; i < n; i++) {
-          let d = rC ? bk : b[i];
+          let d = b[i];
           if (d > -1e-4 && d < 1e-4) d = d >= 0 ? 1e-4 : -1e-4;
-          let r = (lC ? ak : a[i]) / d;
-          if (r > 1e4) r = 1e4;
-          else if (r < -1e4) r = -1e4;
-          dst[i] = r;
+          let q = a[i] / d;
+          if (q > 1e4) q = 1e4;
+          else if (q < -1e4) q = -1e4;
+          dst[i] = q;
         }
-        refs[li] = dst;
-        isConst2[li] = 0;
-        break;
-      }
-      case 12 /* Max */: {
-        const ri = --sp;
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const lC = isConst2[li];
-        const rC = isConst2[ri];
-        const a = lC ? null : refs[li];
-        const ak = lC ? constVals[li] : 0;
-        const b = rC ? null : refs[ri];
-        const bk = rC ? constVals[ri] : 0;
+        return dst;
+      case "max":
         for (let i = 0; i < n; i++) {
-          const av = lC ? ak : a[i];
-          const bv = rC ? bk : b[i];
+          const av = a[i], bv = b[i];
           dst[i] = av > bv ? av : bv;
         }
-        refs[li] = dst;
-        isConst2[li] = 0;
-        break;
-      }
-      case 13 /* Min */: {
-        const ri = --sp;
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const lC = isConst2[li];
-        const rC = isConst2[ri];
-        const a = lC ? null : refs[li];
-        const ak = lC ? constVals[li] : 0;
-        const b = rC ? null : refs[ri];
-        const bk = rC ? constVals[ri] : 0;
+        return dst;
+      case "min":
         for (let i = 0; i < n; i++) {
-          const av = lC ? ak : a[i];
-          const bv = rC ? bk : b[i];
+          const av = a[i], bv = b[i];
           dst[i] = av < bv ? av : bv;
         }
-        refs[li] = dst;
-        isConst2[li] = 0;
-        break;
-      }
-      default: {
-        const li = sp - 1;
-        const dst = isLast ? out : st[li];
-        const a = isConst2[li] ? null : refs[li];
-        if (isConst2[li]) {
-          const av = constVals[li];
-          let v = 0;
-          switch (op) {
-            case 6 /* Relu */:
-              v = av > 0 ? av : 0;
-              break;
-            case 7 /* Abs */:
-              v = av < 0 ? -av : av;
-              break;
-            case 8 /* Neg */:
-              v = -av;
-              break;
-            case 9 /* Sq */:
-              v = av * av;
-              break;
-            case 11 /* Cube */:
-              v = av * av * av;
-              break;
-            case 10 /* Sqrt */:
-              v = Math.sqrt(av < 0 ? -av : av);
-              break;
-            case 14 /* Exp */:
-              v = Math.exp(av < -50 ? -50 : av > 50 ? 50 : av);
-              break;
-            case 15 /* Sin */:
-              v = Math.sin(av);
-              break;
-            case 16 /* Cos */:
-              v = Math.cos(av);
-              break;
-            case 17 /* Log */:
-              v = Math.log(av > 1e-30 ? av : 1e-30);
-              break;
-            case 18 /* Atan */:
-              v = Math.atan(av);
-              break;
-            case 19 /* Asin */:
-              v = Math.asin(av < -1 ? -1 : av > 1 ? 1 : av);
-              break;
-            case 20 /* Tanh */:
-              v = Math.tanh(av);
-              break;
-            case 21 /* Acos */:
-              v = Math.acos(av < -1 ? -1 : av > 1 ? 1 : av);
-              break;
-            case 22 /* Erf */:
-              v = erf(av);
-              break;
-            default:
-              throw new Error(`evalCompiledInto: unsupported opcode ${op}`);
-          }
-          if (isLast) dst.fill(v);
-          else constVals[li] = v;
-          break;
-        }
-        const src = a;
-        switch (op) {
-          case 6 /* Relu */:
-            for (let i = 0; i < n; i++) {
-              const av = src[i];
-              dst[i] = av > 0 ? av : 0;
-            }
-            break;
-          case 7 /* Abs */:
-            for (let i = 0; i < n; i++) {
-              const av = src[i];
-              dst[i] = av < 0 ? -av : av;
-            }
-            break;
-          case 8 /* Neg */:
-            for (let i = 0; i < n; i++) dst[i] = -src[i];
-            break;
-          case 9 /* Sq */:
-            for (let i = 0; i < n; i++) {
-              const av = src[i];
-              dst[i] = av * av;
-            }
-            break;
-          case 11 /* Cube */:
-            for (let i = 0; i < n; i++) {
-              const av = src[i];
-              dst[i] = av * av * av;
-            }
-            break;
-          case 10 /* Sqrt */:
-            for (let i = 0; i < n; i++) {
-              const av = src[i];
-              dst[i] = Math.sqrt(av < 0 ? -av : av);
-            }
-            break;
-          case 14 /* Exp */:
-            for (let i = 0; i < n; i++) {
-              let av = src[i];
-              if (av < -50) av = -50;
-              else if (av > 50) av = 50;
-              dst[i] = Math.exp(av);
-            }
-            break;
-          case 15 /* Sin */:
-            for (let i = 0; i < n; i++) dst[i] = Math.sin(src[i]);
-            break;
-          case 16 /* Cos */:
-            for (let i = 0; i < n; i++) dst[i] = Math.cos(src[i]);
-            break;
-          case 17 /* Log */:
-            for (let i = 0; i < n; i++) {
-              const av = src[i];
-              dst[i] = Math.log(av > 1e-30 ? av : 1e-30);
-            }
-            break;
-          case 18 /* Atan */:
-            for (let i = 0; i < n; i++) dst[i] = Math.atan(src[i]);
-            break;
-          case 19 /* Asin */:
-            for (let i = 0; i < n; i++) {
-              let av = src[i];
-              if (av < -1) av = -1;
-              else if (av > 1) av = 1;
-              dst[i] = Math.asin(av);
-            }
-            break;
-          case 20 /* Tanh */:
-            for (let i = 0; i < n; i++) dst[i] = Math.tanh(src[i]);
-            break;
-          case 21 /* Acos */:
-            for (let i = 0; i < n; i++) {
-              let av = src[i];
-              if (av < -1) av = -1;
-              else if (av > 1) av = 1;
-              dst[i] = Math.acos(av);
-            }
-            break;
-          case 22 /* Erf */:
-            for (let i = 0; i < n; i++) {
-              const x = src[i];
-              const sign = x < 0 ? -1 : 1;
-              const ax = x < 0 ? -x : x;
-              const t = 1 / (1 + 0.3275911 * ax);
-              const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
-              dst[i] = sign * y;
-            }
-            break;
-          default:
-            throw new Error(`evalCompiledInto: unsupported opcode ${op}`);
-        }
-        refs[li] = dst;
-        isConst2[li] = 0;
-        break;
-      }
+        return dst;
+      default:
+        throw new Error(`evalTreeInto: unsupported binary op ${op}`);
     }
   }
+  const c0 = ch[0];
+  if (c0.op === "const") {
+    const av = c0.value;
+    let v = 0;
+    switch (op) {
+      case "relu":
+        v = av > 0 ? av : 0;
+        break;
+      case "abs":
+        v = av < 0 ? -av : av;
+        break;
+      case "neg":
+        v = -av;
+        break;
+      case "sq":
+        v = av * av;
+        break;
+      case "cube":
+        v = av * av * av;
+        break;
+      case "sqrt":
+        v = Math.sqrt(av < 0 ? -av : av);
+        break;
+      case "exp":
+        v = Math.exp(av < -50 ? -50 : av > 50 ? 50 : av);
+        break;
+      case "sin":
+        v = Math.sin(av);
+        break;
+      case "cos":
+        v = Math.cos(av);
+        break;
+      case "log":
+        v = Math.log(av > 1e-30 ? av : 1e-30);
+        break;
+      case "atan":
+        v = Math.atan(av);
+        break;
+      case "asin":
+        v = Math.asin(av < -1 ? -1 : av > 1 ? 1 : av);
+        break;
+      case "tanh":
+        v = Math.tanh(av);
+        break;
+      case "acos":
+        v = Math.acos(av < -1 ? -1 : av > 1 ? 1 : av);
+        break;
+      case "erf":
+        v = erf(av);
+        break;
+      default:
+        throw new Error(`evalTreeInto: unsupported unary op ${op}`);
+    }
+    dst.fill(v);
+    return dst;
+  }
+  const src = evalSubInto(c0, vars, dst, n, scratch, depth);
+  switch (op) {
+    case "relu":
+      for (let i = 0; i < n; i++) {
+        const av = src[i];
+        dst[i] = av > 0 ? av : 0;
+      }
+      return dst;
+    case "abs":
+      for (let i = 0; i < n; i++) {
+        const av = src[i];
+        dst[i] = av < 0 ? -av : av;
+      }
+      return dst;
+    case "neg":
+      for (let i = 0; i < n; i++) dst[i] = -src[i];
+      return dst;
+    case "sq":
+      for (let i = 0; i < n; i++) {
+        const av = src[i];
+        dst[i] = av * av;
+      }
+      return dst;
+    case "cube":
+      for (let i = 0; i < n; i++) {
+        const av = src[i];
+        dst[i] = av * av * av;
+      }
+      return dst;
+    case "sqrt":
+      for (let i = 0; i < n; i++) {
+        const av = src[i];
+        dst[i] = Math.sqrt(av < 0 ? -av : av);
+      }
+      return dst;
+    case "exp":
+      for (let i = 0; i < n; i++) {
+        let av = src[i];
+        if (av < -50) av = -50;
+        else if (av > 50) av = 50;
+        dst[i] = Math.exp(av);
+      }
+      return dst;
+    case "sin":
+      for (let i = 0; i < n; i++) dst[i] = Math.sin(src[i]);
+      return dst;
+    case "cos":
+      for (let i = 0; i < n; i++) dst[i] = Math.cos(src[i]);
+      return dst;
+    case "log":
+      for (let i = 0; i < n; i++) {
+        const av = src[i];
+        dst[i] = Math.log(av > 1e-30 ? av : 1e-30);
+      }
+      return dst;
+    case "atan":
+      for (let i = 0; i < n; i++) dst[i] = Math.atan(src[i]);
+      return dst;
+    case "asin":
+      for (let i = 0; i < n; i++) {
+        let av = src[i];
+        if (av < -1) av = -1;
+        else if (av > 1) av = 1;
+        dst[i] = Math.asin(av);
+      }
+      return dst;
+    case "tanh":
+      for (let i = 0; i < n; i++) dst[i] = Math.tanh(src[i]);
+      return dst;
+    case "acos":
+      for (let i = 0; i < n; i++) {
+        let av = src[i];
+        if (av < -1) av = -1;
+        else if (av > 1) av = 1;
+        dst[i] = Math.acos(av);
+      }
+      return dst;
+    case "erf":
+      for (let i = 0; i < n; i++) {
+        const x = src[i];
+        const sign = x < 0 ? -1 : 1;
+        const ax = x < 0 ? -x : x;
+        const t = 1 / (1 + 0.3275911 * ax);
+        const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+        dst[i] = sign * y;
+      }
+      return dst;
+    default:
+      throw new Error(`evalTreeInto: unsupported unary op ${op}`);
+  }
+}
+function evalTreeInto(node2, vars, out, n, scratch) {
+  const res = evalSubInto(node2, vars, out, n, scratch, 0);
+  if (res !== out) out.set(res.subarray(0, n));
 }
 function evalNodeFast(node2, vars, n, scratch) {
-  const sc = scratch && scratch.rows === n ? scratch : createScratch(n);
-  const prog = compileProgram(node2);
-  const cols = new Array(prog.varOrder.length);
-  for (let i = 0; i < prog.varOrder.length; i++) {
-    const v = vars[prog.varOrder[i]];
-    if (!v) throw new Error(`Unknown variable "${prog.varOrder[i]}"`);
-    cols[i] = v;
+  if (scratch && scratch.rows === n) {
+    evalTreeInto(node2, vars, scratch.out, n, scratch);
+    return scratch.out;
   }
-  evalCompiledInto(prog, cols, sc.out, sc);
-  return sc.out;
+  if (!sharedSingleShotScratch || sharedSingleShotScratch.rows !== n) {
+    sharedSingleShotScratch = createScratch(n);
+  }
+  const out = new Float64Array(n);
+  evalTreeInto(node2, vars, out, n, sharedSingleShotScratch);
+  return out;
 }
 function estimateHardwareCost(node2, opts = {}) {
   const isGpu = opts.profile === "gpu";
@@ -41528,7 +41246,7 @@ function estimateHardwareCost(node2, opts = {}) {
     combinedScore
   };
 }
-function emitQuickCExpr(node2, safePdiv) {
+function emitQuickCExpr(node2, safePdiv, safeSqrt) {
   const f = (v) => {
     const r = Number.isFinite(v) ? roundConst(v) : 0;
     const s = Object.is(r, -0) ? "0" : r.toString();
@@ -41567,8 +41285,11 @@ function emitQuickCExpr(node2, safePdiv) {
         const a = walk(nd.children[0]);
         return `((${a} * ${a}) * ${a})`;
       }
-      case "sqrt":
-        return `sqrtf(fabsf(${walk(nd.children[0])}))`;
+      case "sqrt": {
+        const inner = walk(nd.children[0]);
+        if (safeSqrt && safeSqrt.has(canonicalKey(nd))) return `sqrtf(${inner})`;
+        return `sqrtf(fabsf(${inner}))`;
+      }
       case "max":
         return `fmaxf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
       case "min":
@@ -41601,9 +41322,11 @@ function rankByWallClockC99(candidates, vars, domains, opts = {}) {
   const k = Math.min(8, candidates.length);
   if (k === 0) return [];
   const slice = candidates.slice(0, k);
-  const n = Math.max(1024, Math.min(262144, opts.n ?? 65536));
+  const n = Math.max(1024, Math.min(16777216, opts.n ?? 262144));
   const reps = Math.max(3, Math.min(15, opts.reps ?? 5));
   const allVars = vars.length > 0 ? vars : [...new Set(slice.flatMap((nd) => collectVarNames(nd)))];
+  const workingSetBytes = (allVars.length + 1) * n * 4;
+  const innerIters = n >= 1048576 ? 4 : 12;
   const tmp = mkdtempSync(join(tmpdir(), "spear-rerank-"));
   try {
     const cPath = join(tmp, "rerank.c");
@@ -41611,7 +41334,10 @@ function rankByWallClockC99(candidates, vars, domains, opts = {}) {
     const params = allVars.map((v) => `const float * restrict in_${v}`).join(", ");
     const unused = allVars.map((v) => `(void)in_${v};`).join(" ");
     const fns = slice.map(
-      (nd, idx) => `static void cand_${idx}(${params}${params ? ", " : ""}float * restrict out, size_t n) { ${unused} for (size_t i = 0; i < n; ++i) out[i] = ${emitQuickCExpr(nd, opts.safePdivKeys)}; }`
+      (nd, idx) => `#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
+static void cand_${idx}(${params}${params ? ", " : ""}float * restrict out, size_t n) { ${unused} for (size_t i = 0; i < n; ++i) out[i] = ${emitQuickCExpr(nd, opts.safePdivKeys, opts.safeSqrtKeys)}; }`
     ).join("\n");
     const initCols = allVars.map((v, vi) => {
       const [lo, hi] = domains[v] ?? [-5, 5];
@@ -41619,6 +41345,8 @@ function rankByWallClockC99(candidates, vars, domains, opts = {}) {
     for (size_t i = 0; i < N; ++i) in_${v}[i] = ${lo.toFixed(6)}f + ${(hi - lo).toFixed(6)}f * ((float)((i * ${37 + vi * 17}u) & 4095u) / 4095.0f);`;
     }).join("\n");
     const callArgs = allVars.map((v) => `in_${v}`).join(", ");
+    const perturbLine = allVars.length > 0 ? `const size_t pidx = (size_t)(r + it) & 1023u; const float pold = in_${allVars[0]}[pidx]; in_${allVars[0]}[pidx] = pold + 1.0e-7f;` : "";
+    const restoreLine = allVars.length > 0 ? `in_${allVars[0]}[pidx] = pold;` : "";
     const freeCols = allVars.map((v) => `free(in_${v});`).join(" ");
     const benches = slice.map((_, idx) => `
     {
@@ -41626,8 +41354,13 @@ function rankByWallClockC99(candidates, vars, domains, opts = {}) {
         cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N);
         for (int r = 0; r < ${reps}; ++r) {
             double t0 = now_ns();
-            for (int it = 0; it < 20; ++it) { cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N); sink += out[(size_t)(r + it) & 1023u]; }
-            times[r] = (now_ns() - t0) / ((double)N * 20.0);
+            for (int it = 0; it < ${innerIters}; ++it) {
+                ${perturbLine}
+                cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N);
+                sink += out[N - 1u - ((size_t)(r + it) & 63u)];
+                ${restoreLine}
+            }
+            times[r] = (now_ns() - t0) / ((double)N * ${innerIters}.0);
         }
         qsort(times, ${reps}, sizeof(double), cmp_d);
         printf("%.6f\\n", times[${reps >> 1}]);
@@ -41662,12 +41395,14 @@ ${benches}
     return slice.map((node2, i) => ({
       node: node2,
       nsPerElem: Number.isFinite(nsList[i]) ? nsList[i] : Infinity,
+      workingSetBytes,
       source: "measured_c99"
     })).sort((a, b) => a.nsPerElem - b.nsPerElem);
   } catch {
     return slice.map((node2) => ({
       node: node2,
       nsPerElem: estimateHardwareCost(node2, { safePdivKeys: opts.safePdivKeys }).estNsPerElem,
+      workingSetBytes,
       source: "model_fallback"
     })).sort((a, b) => a.nsPerElem - b.nsPerElem);
   } finally {
@@ -41879,7 +41614,8 @@ function toWasmSimd128Bytes(node2, opts = {}) {
         throw new Error(`emitVec: unsupported op ${nd.op}`);
     }
   };
-  const vecExpr = emitVec(simp);
+  const scalarOnly = opts.scalarOnly === true;
+  const vecExpr = scalarOnly ? [] : emitVec(simp);
   let nextF32 = numVars + 5 + v128Count;
   let f32Count = 0;
   const f32Pool = [];
@@ -41974,9 +41710,7 @@ function toWasmSimd128Bytes(node2, opts = {}) {
   localDecls.push([...u322(3), 127]);
   if (v128Count > 0) localDecls.push([...u322(v128Count), 123]);
   if (f32Count > 0) localDecls.push([...u322(f32Count), 125]);
-  const body = [
-    ...u322(localDecls.length),
-    ...localDecls.flat(),
+  const simdLoop = scalarOnly ? [] : [
     // simdEnd = n & ~3
     32,
     ...u322(nIdx),
@@ -41985,11 +41719,6 @@ function toWasmSimd128Bytes(node2, opts = {}) {
     113,
     33,
     ...u322(simdEndIdx),
-    // i = 0
-    65,
-    0,
-    33,
-    ...u322(iIdx),
     // SIMD loop: while (i < simdEnd)
     2,
     64,
@@ -42038,8 +41767,18 @@ function toWasmSimd128Bytes(node2, opts = {}) {
     // br loop
     11,
     // end loop
-    11,
+    11
     // end block
+  ];
+  const body = [
+    ...u322(localDecls.length),
+    ...localDecls.flat(),
+    // i = 0
+    65,
+    0,
+    33,
+    ...u322(iIdx),
+    ...simdLoop,
     // Scalar tail loop: while (i < n)
     2,
     64,
@@ -42341,11 +42080,12 @@ server.tool(
         const yVarSafe = yVar;
         const yStdSafe = Math.sqrt(yVarSafe);
         const scaled = new Float64Array(rows);
+        const evalScratch = createScratch(rows);
         const opsList = transcendentals !== false ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"] : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"];
         const transCost = num(transcendentalCost, 20);
         const normLoss = (cand) => {
           try {
-            const pred = evalNodeFast(cand, varsMap, rows);
+            const pred = evalNodeFast(cand, varsMap, rows, evalScratch);
             for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
             const m = mse2(pred, ys);
             const li = linfError2(pred, ys);
@@ -42356,7 +42096,7 @@ server.tool(
           }
         };
         const materialize = (cand) => {
-          const pred = evalNodeFast(cand, varsMap, rows);
+          const pred = evalNodeFast(cand, varsMap, rows, evalScratch);
           const { a, b } = fitLinearScaling2(pred, ys);
           if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
             return makeNode2("const", { value: Number.isFinite(b) ? b : yMean });
@@ -42392,7 +42132,7 @@ server.tool(
                 generations: gens
               }, (node2) => {
                 try {
-                  const pred = evalNodeFast(node2, varsMap, rows);
+                  const pred = evalNodeFast(node2, varsMap, rows, evalScratch);
                   for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
                   const { a, b } = fitLinearScaling2(pred, ys);
                   if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
@@ -42452,7 +42192,11 @@ server.tool(
             }
           }
           if (uniqueNodes.length > 0) {
-            const ranked = rankByWallClockC99(uniqueNodes, vars, domMap);
+            const candRails = analyzeSafeRails(uniqueNodes, domMap);
+            const ranked = rankByWallClockC99(uniqueNodes, vars, domMap, {
+              safePdivKeys: candRails.safePdivKeys,
+              safeSqrtKeys: candRails.safeSqrtKeys
+            });
             if (ranked.length > 0) {
               bestPicked = ranked[0].node;
               measuredNsPerElem = +ranked[0].nsPerElem.toFixed(4);

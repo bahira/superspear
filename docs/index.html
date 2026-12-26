@@ -10,6 +10,8 @@
 <meta property="og:title" content="SPEAR — Closed forms, evolved">
 <meta property="og:description" content="143 evolved math kernels — 84 at MSE ≤ 1e-12 — parity-audited WASM/MISRA-C exports, MCP-native. No neural nets, no black boxes.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://bahira.github.io/superspear/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0d0f'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23e9a23b' font-family='Georgia'%3E%E2%88%91%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -220,6 +222,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <a href="#finds">Finds</a>
       <a href="#compose">Compose</a>
       <a href="./dashboard.html">Pulse ⚡</a>
+      <a href="#infographic">Infographic</a>
+      <a href="#perf">Perf</a>
+      <a href="#usecases">Use Cases</a>
+      <a href="#services">Services</a>
       <a href="#mcp">MCP</a>
       <a href="#method">Method</a>
       <a href="#cta">Install</a>
@@ -242,6 +248,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
         </p>
         <div class="cta-row reveal">
           <a class="btn primary" href="#mcp">Try it from your agent ↓</a>
+          <a class="btn" href="#infographic">Infographic ↓</a>
           <a class="btn" href="https://github.com/bahira/superspear" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
       </div>
@@ -266,9 +273,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
 <div class="stats" style="padding:0">
   <div class="wrap">
     <div class="stat"><div class="n" data-count="143">0</div><div class="l">evolved kernels in the registry — activations, physics, finance, quantum, audio, shaders</div></div>
-    <div class="stat"><div class="n" data-count="90">0</div><div class="l">ship a second, validated <b>fast slot</b> (87 strictly cheaper) — two operating points per law</div></div>
+    <div class="stat"><div class="n" data-count="91">0</div><div class="l">ship a second, validated <b>fast slot</b> (88 strictly cheaper) — two operating points per law</div></div>
     <div class="stat"><div class="n" data-count="84">0</div><div class="l">laws solved to <b>MSE ≤ 1e-12</b> (46 at exactly zero)</div></div>
-    <div class="stat"><div class="n">×1.48</div><div class="l">evolved law vs its exact reference on the Gaussian CDF — <b>solved exact</b>, one erf evaluation</div></div>
+    <div class="stat"><div class="n">×40.06</div><div class="l">Rust 4T evolve vs TS legacy · <b>6.6–14.3×</b> strict IEEE C99 · <b>3.9×</b> 0-import WASM SIMD128</div></div>
   </div>
 </div>
 
@@ -445,7 +452,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <div class="step"><div class="idx">02</div><h3>Evolve</h3><p>NSGA-II GP + heritage bootstrap from the champion ledger.</p></div>
       <div class="step"><div class="idx">03</div><h3>Attack</h3><p>OOD extrapolation gate — off-support blow-ups rejected.</p></div>
       <div class="step"><div class="idx">04</div><h3>Verify</h3><p>Holdout scoring, MISRA lint, gcc, C↔WASM parity.</p></div>
-      <div class="step"><div class="idx">05</div><h3>Export</h3><p>torch, CUDA C, strict MISRA-C99, hand-rolled WASM.</p></div>
+      <div class="step"><div class="idx">05</div><h3>Export</h3><p>MISRA-C99/AVX2/NEON, 0-import WASM32 SIMD128, CUDA/Triton/WGSL, torch.</p></div>
       <div class="step"><div class="idx">06</div><h3>Re-inject</h3><p>Champions join the ledger and warm up the next generation.</p></div>
     </div>
   </div>
@@ -468,6 +475,119 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
   </div>
 </section>
 
+<!-- MASTER INFOGRAPHIC -->
+<section id="infographic" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Executive overview · verbatim CI numbers</div>
+      <h2>Everything SPEAR ships, on one sheet.</h2>
+      <p>Compiled verbatim from CI runs <a href="https://github.com/bahira/superspear/actions/runs/51874415433" target="_blank" rel="noopener">51874415433</a> (EPYC 9V45), <a href="https://github.com/bahira/superspear/actions/runs/51879476409" target="_blank" rel="noopener">51879476409</a> (Xeon 8573C), and <a href="https://github.com/bahira/superspear/actions/runs/51883642478" target="_blank" rel="noopener">51883642478</a> (7/7 jobs green). Honest limits: <span class="mono">1.13x–1.63x</span> under <span class="mono">-ffast-math</span> at <span class="mono">128 MiB</span> (RAM bandwidth); GPU emitters static-only (<span class="mono">gpu_runtime=unverified</span>).</p>
+    </div>
+    <img src="./spear-infographic.svg" alt="SPEAR Official Master Infographic — pipeline, CI benchmarks, Top 10 use cases, and 24h commercial offers" style="width:100%;max-width:1040px;display:block;margin:0 auto;height:auto;border:1px solid var(--line);border-radius:10px;background:#090b0e">
+    <div class="cta-row" style="justify-content:center;margin-top:24px">
+      <a class="btn primary" href="./spear-infographic.svg" target="_blank" rel="noopener">Open full-size SVG ↗</a>
+      <a class="btn" href="#usecases">Run live 24-kernel WASM bench ↓</a>
+      <a class="btn" href="#services">24h Commercial Services ↓</a>
+    </div>
+  </div>
+</section>
+
+<!-- NEXT-LEVEL PERF -->
+<section id="perf" style="border-top:1px solid var(--line);background:var(--bg-2)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">CI-verified hardware · run 51874415433</div>
+      <h2>Apples-to-apples speed across every layer.</h2>
+      <p>Measured in CI (<span class="mono">perf-next-level-proof</span>, artifact <span class="mono">17883227160</span>) on <span class="mono">AMD EPYC 9V45 96-Core Processor</span> (4 vCPU, L1d 96 KiB, L2 2 MiB, L3 32 MiB). Separate-TU <span class="mono">noinline</span> C99, in-WASM <span class="mono">scalarOnly</span> baseline, 3-run TS means, and deduplicated Rust Pareto fronts.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket">
+        <div class="top"><h3>Rust <span class="mono">spear-rs evolve</span></h3><div class="mult">×40.06<small>&nbsp;4T vs TS legacy</small></div></div>
+        <p>Multi-thread <span class="mono">std::thread::scope</span> evolution (<span class="mono">rows=400, pop=120, gens=60</span>) with <span class="mono">simplify</span> + <span class="mono">canonical_key</span> Pareto deduplication: 344.1 ms legacy / 248.1 ms fast → 18.3 ms (1T, ×18.79) / 8.6 ms (4T, inner 3.5 ms, ×28.89 vs fast).</p>
+        <div class="f"><span class="o">r² = 0.99815 · unique_front = 4/4 (4T), 7/7 (1T)</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>TS 3-tier evaluator</h3><div class="mult">×19.08–33.27<small>&nbsp;fused JIT</small></div></div>
+        <p>Exact <span class="mono">143/143</span> parity (<span class="mono">maxDiff=0</span>). Batch (<span class="mono">N=4096, 300 reps</span>): <span class="mono">aces_fit</span> 59.3 → 9.9 ms RPN (×6.01) / 3.1 ms JIT (×19.08); <span class="mono">uncharted2_tonemap</span> 115.0 → 11.3 ms RPN (×10.21) / 3.5 ms JIT (×33.27).</p>
+        <div class="f"><span class="o">single-shot GP (2400 trees): 22.9 → 9.7 ms (×2.36, diff=0)</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>0-import WASM32 SIMD128</h3><div class="mult">×3.91<small>&nbsp;in-place f32x4</small></div></div>
+        <p>Hand-rolled <span class="mono">307 B</span> SIMD128 module vs in-WASM <span class="mono">scalarOnly</span> <span class="mono">f32</span> (<span class="mono">148 B</span>, zero <span class="mono">0xfd</span> opcodes), <span class="mono">N=65539, 300 reps</span>: 39.9 ms (2.028 ns/el) → 10.2 ms in-place (0.519 ns/el) / 13.3 ms w/ JS copy (×2.99, 0.678 ns/el).</p>
+        <div class="f"><span class="o">imports = 0 · diffScal = 0 · maxErr64 = 5.99e-7</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Rail-elided C99 SIMD</h3><div class="mult">×6.62–14.32<small>&nbsp;strict IEEE</small></div></div>
+        <p>Interval-proven rail elision (<span class="mono">rails=2/2</span>) with CSE+FMA AVX2/NEON and <span class="mono">!defined(__FAST_MATH__)</span> fallthrough for GCC <span class="mono">vrsqrtps</span>. Fair <span class="mono">bf16_libm</span> (RNE BF16↔F32) and shared <span class="mono">expf</span> in <span class="mono">fwd+bwd</span>.</p>
+        <div class="f"><span class="o">-ffast-math (libmvec AVX2): ×1.13–2.34</span></div>
+      </div>
+    </div>
+    <div class="reg-wrap" style="margin-top:24px">
+      <table class="reg" aria-label="C99 separate-TU benchmarks">
+        <thead><tr>
+          <th>C99 flags / working set (f32 R+W)</th>
+          <th>f32</th>
+          <th>bf16</th>
+          <th>fwd+bwd</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="kid">IEEE -O3 · L1 16K (0.1 MiB)</td><td class="km">1.754 → 0.247 ns (×7.11)</td><td class="km">2.479 → 0.183 ns (×13.54)</td><td class="km">2.046 → 0.271 ns (×7.54)</td></tr>
+          <tr><td class="kid">IEEE -O3 · L3 1M (8.0 MiB)</td><td class="km">1.644 → 0.243 ns (×6.75)</td><td class="km">2.597 → 0.181 ns (×14.32)</td><td class="km">1.915 → 0.265 ns (×7.21)</td></tr>
+          <tr><td class="kid">IEEE -O3 · LRG 16M (128.0 MiB)</td><td class="km">1.641 → 0.248 ns (×6.62)</td><td class="km">2.565 → 0.183 ns (×13.99)</td><td class="km">2.153 → 0.298 ns (×7.23)</td></tr>
+          <tr><td class="kid">-ffast-math · L1 16K (0.1 MiB)</td><td class="km">0.289 → 0.123 ns (×2.34)</td><td class="km">0.372 → 0.276 ns (×1.35)</td><td class="km">0.317 → 0.219 ns (×1.45)</td></tr>
+          <tr><td class="kid">-ffast-math · L3 1M (8.0 MiB)</td><td class="km">0.268 → 0.120 ns (×2.24)</td><td class="km">0.369 → 0.270 ns (×1.36)</td><td class="km">0.290 → 0.214 ns (×1.36)</td></tr>
+          <tr><td class="kid">-ffast-math · LRG 16M (128.0 MiB)</td><td class="km">0.289 → 0.177 ns (×1.63)</td><td class="km">0.364 → 0.268 ns (×1.36)</td><td class="km">0.330 → 0.291 ns (×1.13)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:18px;font-size:.8rem;color:var(--ink-faint);max-width:82ch"><b>Honest limits:</b> under <span class="mono">-ffast-math</span> with <span class="mono">libmvec</span> AVX2 (<span class="mono">_ZGVdN8v_expf</span>), <span class="mono">128.0 MiB</span> streaming narrows to ×1.13–1.63 due to memory bandwidth. Static emitters <span class="mono">triton=512B</span> (<span class="mono">py_compile_ok</span>), <span class="mono">cuda=416B</span>, and <span class="mono">wgsl=426B</span> are compile/lint-checked only (<span class="mono">gpu_runtime=unverified</span>). <a href="https://github.com/bahira/superspear/actions/runs/51874415433" target="_blank" rel="noopener">Inspect CI proof run 51874415433 ↗</a></p>
+  </div>
+</section>
+
+<!-- TOP 10 USE CASES -->
+<section id="usecases" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Shipped deliverables · header-only C99 &amp; 0-import WASM</div>
+      <h2>Top 10 validated use cases, ready to drop in.</h2>
+      <p>Generated deterministically by <span class="mono">npx tsx scripts/gen-usecases.ts</span> and audited in CI (<span class="mono">usecases-top10-proof</span>). Every C99 header passes <span class="mono">-std=c99 -Wall -Werror</span> standalone and via the umbrella <a href="https://github.com/bahira/superspear/blob/main/include/spear_usecases.h" target="_blank" rel="noopener">include/spear_usecases.h</a> (<span class="mono">-Wpedantic</span> on MCU solvers).</p>
+    </div>
+
+    <div style="display:grid;gap:20px;margin-bottom:26px">
+      <img src="./perf-architecture.svg" alt="SPEAR Next-Level Performance Pipeline and CI-verified hardware speedups" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#0b0d0f">
+      <img src="./top10-usecases.svg" alt="SPEAR Top 10 Validated Production Use Cases" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#0b0d0f">
+    </div>
+
+    <div class="grid2" style="margin-bottom:24px">
+      <div class="card bracket">
+        <div class="top"><h3>Live 0-import WASM32 SIMD128 bench</h3><div class="mult">24<small>&nbsp;f32x4 kernels</small></div></div>
+        <p>Run the shipped <a href="./spear-wasm-pro-pack.js" target="_blank" rel="noopener">spear-wasm-pro-pack.js</a> right now: 0-import SIMD128 <span class="mono">f32x4</span> vs 0-import in-WASM <span class="mono">scalarOnly</span> <span class="mono">f32</span> over <span class="mono">N=65539</span> elements (Audio DSP, Color, ML, Math).</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px">
+          <select id="wasmBenchSelect" aria-label="Select WASM SIMD128 kernel" style="font-family:var(--mono);font-size:.76rem;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line-hi);border-radius:3px;color:var(--ink)">
+            <option value="silu_fast">silu_fast (ml)</option>
+          </select>
+          <button type="button" class="btn primary" id="wasmBenchRun" style="padding:10px 18px">Run live bench</button>
+        </div>
+        <div class="f" id="wasmBenchOut" style="min-height:44px">Click <b>Run live bench</b> to measure SIMD128 vs scalar in your browser.</div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Header-only C99 suite</h3><div class="mult">9<small>&nbsp;headers</small></div></div>
+        <p>Drop <a href="https://github.com/bahira/superspear/blob/main/include/spear_usecases.h" target="_blank" rel="noopener">spear_usecases.h</a> or any individual header into your build (<span class="mono">static inline</span>, zero heap, <span class="mono">-lm</span>):</p>
+        <div class="f">
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_fast_kernels.h" target="_blank" rel="noopener">spear_fast_kernels.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_learned_index.h" target="_blank" rel="noopener">spear_learned_index.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_se3_fused.h" target="_blank" rel="noopener">spear_se3_fused.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_codec_4bit.h" target="_blank" rel="noopener">spear_codec_4bit.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_autograd_h1.h" target="_blank" rel="noopener">spear_autograd_h1.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_certified_filter.h" target="_blank" rel="noopener">spear_certified_filter.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_kv_draft_policy.h" target="_blank" rel="noopener">spear_kv_draft_policy.h</a> ·
+          <a href="https://github.com/bahira/superspear/blob/main/include/usecases/spear_mcu_solvers.h" target="_blank" rel="noopener">spear_mcu_solvers.h</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- PYSR HEAD-TO-HEAD -->
 <section id="pysr" style="border-top:1px solid var(--line);background:var(--bg-2)">
   <div class="wrap">
@@ -479,6 +599,39 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <div class="grid2">
       <div class="card bracket"><div class="top"><h3>Success rate @ 16k evals</h3><div class="mult">5 / 1 / 8<small>&nbsp;W / L / T</small></div></div><p>SPEAR ahead on <span class="mono">korns_4</span> (1.00 vs 0.40), <span class="mono">nguyen_5</span> (1.00 vs 0.20), <span class="mono">nguyen_9</span> (0.80 vs 0.40), <span class="mono">vlad_6</span> (1.00 vs 0.40), <span class="mono">II_11_28</span> (1.00 vs 0.80); PySR ahead on <span class="mono">nguyen_1</span> (1.00 vs 0.60).</p><div class="f"><span class="amber">0 non-finite</span> (SPEAR) vs 8 (PySR)</div></div>
       <div class="card bracket"><div class="top"><h3>Full reproducible report</h3><div class="mult">14 × 5<small>&nbsp;seeds</small></div></div><p>Deterministic datasets, mirror runners, cumulative success-rate-vs-budget curves, mean±std <span class="mono">log10 NMSE</span>, and honest wall-clock reporting.</p><div class="f"><a href="https://github.com/bahira/superspear/blob/main/REPORTS/standard-sr-head-to-head.md" target="_blank" rel="noopener">REPORTS/standard-sr-head-to-head.md ↗</a></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Commercial services · 24h delivery</div>
+      <h2>Ship verified speed in 24 hours.</h2>
+      <p>The entire SPEAR codebase stays MIT-licensed and free to use. Order ready-to-deploy bundles, custom kernel conversions, or dataset calibrations directly — no lock-in, full parity receipts included.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket">
+        <div class="top"><h3>24h Custom Kernel Sprint</h3><div class="mult">€490<small>&nbsp;flat</small></div></div>
+        <p>1 hot-path C99, BF16, or Cortex-M/MCU function converted via <span class="mono">scripts/spear-sprint.ts</span>: <span class="mono">-std=c99 -Wall -Werror</span> (<span class="mono">-Wpedantic</span> for MCU), exact error report, and separate-TU benchmark vs your baseline.</p>
+        <div class="f"><a href="https://ko-fi.com/bahira" target="_blank" rel="noopener">Book on Ko-fi ↗</a> · <a href="mailto:romain@levier-ia.fr?subject=SPEAR%2024h%20Kernel%20Sprint">romain@levier-ia.fr</a></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Pro 24-Kernel WASM32 SIMD128 Pack</h3><div class="mult">€39<small>&nbsp;one-shot</small></div></div>
+        <p>6 Audio DSP, 6 Color/Shaders, 6 ML, and 6 Math/Robotics 0-import <span class="mono">f32x4</span> modules with zero-alloc <span class="mono">AudioWorkletProcessor</span> and TypeScript definitions.</p>
+        <div class="f"><a href="https://ko-fi.com/bahira" target="_blank" rel="noopener">Order on Ko-fi ↗</a> · <a href="https://github.com/bahira/superspear/tree/main/packages/spear-wasm-pro" target="_blank" rel="noopener">Inspect pack ↗</a></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Dataset Calibration</h3><div class="mult">€300+<small>&nbsp;per dataset</small></div></div>
+        <p>Calibrated on your CSV/binary distribution via <span class="mono">scripts/spear-calibrate.ts</span>: learned CDF index (<span class="mono">0</span> mismatches), 4-bit LUT-free dequantizer (+5.25 dB SQNR), or certified fast-reject filter (<span class="mono">0</span> FN).</p>
+        <div class="f"><a href="mailto:romain@levier-ia.fr?subject=SPEAR%20Dataset%20Calibration">Request calibration →</a></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Hosted / Self-Hosted MCP Server</h3><div class="mult">€19<small>&nbsp;/ mo</small></div></div>
+        <p>AST-sandboxed HTTP JSON-RPC 2.0 MCP API with Bearer keys and per-key quotas (<span class="mono">discover</span>, <span class="mono">emit_fast</span>, <span class="mono">discover_bf16</span>) — or self-host free with <span class="mono">Dockerfile.mcp</span>.</p>
+        <div class="f"><a href="mailto:romain@levier-ia.fr?subject=SPEAR%20Hosted%20MCP">Request API key →</a> · <a href="https://github.com/bahira/superspear/blob/main/Dockerfile.mcp" target="_blank" rel="noopener">Dockerfile.mcp ↗</a></div>
+      </div>
     </div>
   </div>
 </section>
@@ -715,6 +868,35 @@ $("#replay").addEventListener("click",playTerm);
   const L=v=>oklabL(dec(v),dec(v),dec(v));
   $("#cOklab").textContent="L(32)="+L(32).toFixed(2)+" < L(128)="+L(128).toFixed(2)+" < L(224)="+L(224).toFixed(2)+(L(32)<L(128)&&L(128)<L(224)?" ✓":" ✗");
 })();
+</script>
+<script type="module">
+import { SPEAR_WASM_PRO_KERNELS, benchProWasmKernel } from "./spear-wasm-pro-pack.js";
+const btn = document.getElementById("wasmBenchRun");
+const sel = document.getElementById("wasmBenchSelect");
+const out = document.getElementById("wasmBenchOut");
+if (sel && Array.isArray(SPEAR_WASM_PRO_KERNELS)) {
+  sel.innerHTML = SPEAR_WASM_PRO_KERNELS
+    .map((k) => `<option value="${k.id}"${k.id === "silu_fast" ? " selected" : ""}>${k.id} (${k.domainGroup})</option>`)
+    .join("");
+}
+if (btn && sel && out) {
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    out.textContent = "Running 0-import WASM32 SIMD128 vs scalarOnly f32 (N=65539, 200 reps)…";
+    try {
+      const r = await benchProWasmKernel(sel.value, 65539, 200);
+      out.innerHTML =
+        `<span class="o">${r.id}</span> · ${r.domainGroup} · bytes ${r.simdBytes}/${r.scalarBytes} · 0 imports · diff=${r.diffScal}<br>` +
+        `scalar ${r.scalarMs.toFixed(1)} ms (${r.nsPerElScalar.toFixed(2)} ns/el) → ` +
+        `<span class="amber">in-place ${r.simdInPlaceMs.toFixed(1)} ms (×${r.inPlaceSpeedup.toFixed(2)})</span> · ` +
+        `w/ copy ${r.simdWithCopyMs.toFixed(1)} ms (×${r.withCopySpeedup.toFixed(2)})`;
+    } catch (e) {
+      out.textContent = "WASM SIMD128 unavailable in this browser: " + (e && e.message ? e.message : String(e));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
 </script>
 </body>
 </html>

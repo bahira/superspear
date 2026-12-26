@@ -837,6 +837,22 @@ fn tournament(rng: &mut Rng, pop: &[Ind]) -> usize {
     }
 }
 
+fn canonical_key(n: &Node) -> String {
+    match n.op {
+        Op::Var => format!("v:{}", n.name),
+        Op::Const => format!("c:{:.6}", n.value),
+        op => {
+            let mut s = format!("{:?}(", op);
+            for (i, c) in n.children.iter().enumerate() {
+                if i > 0 { s.push(','); }
+                s.push_str(&canonical_key(c));
+            }
+            s.push(')');
+            s
+        }
+    }
+}
+
 fn run_island(
     req: &EvolveRequest,
     pop_size: usize,
@@ -845,12 +861,13 @@ fn run_island(
     y_std: f64,
     seed: u64,
 ) -> Vec<Ind> {
+    use std::collections::HashSet;
     let mut rng = Rng::new(seed);
     let mut sc = Scratch::new(req.y.len());
     let mut pop: Vec<Ind> = (0..pop_size)
         .map(|i| {
             let depth = 2 + (i % req.max_depth.saturating_sub(1).max(1));
-            let node = random_tree(&mut rng, &req.variables, &req.ops, req.const_range, depth, i % 2 == 0);
+            let node = simplify(&random_tree(&mut rng, &req.variables, &req.ops, req.const_range, depth, i % 2 == 0));
             let fitness = eval_scaled_fitness(&node, &req.variables, &req.x, &req.y, y_mean, y_var, y_std, &mut sc);
             let size = node_size(&node) as f64;
             Ind { node, fitness, size, rank: 0, crowd: 0.0 }
@@ -859,11 +876,16 @@ fn run_island(
     non_dominated_sort(&mut pop);
 
     for _gen in 0..req.generations {
-        let mut combined = pop.clone();
-        combined.reserve(pop_size);
+        let mut combined = Vec::with_capacity(pop_size * 2);
+        let mut seen: HashSet<String> = HashSet::with_capacity(pop_size * 2);
+        for ind in pop.iter().cloned() {
+            if seen.insert(canonical_key(&ind.node)) {
+                combined.push(ind);
+            }
+        }
         for _ in 0..pop_size {
             let r = rng.f64();
-            let child = if r < 0.65 {
+            let raw_child = if r < 0.65 {
                 let pa = tournament(&mut rng, &pop);
                 let pb = tournament(&mut rng, &pop);
                 crossover(&mut rng, &pop[pa].node, &pop[pb].node, req.max_depth)
@@ -873,9 +895,24 @@ fn run_island(
             } else {
                 random_tree(&mut rng, &req.variables, &req.ops, req.const_range, req.max_depth, true)
             };
+            let child = simplify(&raw_child);
+            if !seen.insert(canonical_key(&child)) {
+                continue;
+            }
             let fitness = eval_scaled_fitness(&child, &req.variables, &req.x, &req.y, y_mean, y_var, y_std, &mut sc);
             let size = node_size(&child) as f64;
             combined.push(Ind { node: child, fitness, size, rank: 0, crowd: 0.0 });
+        }
+        // Maintain population diversity if deduplication pruned clones.
+        let mut attempts = 0usize;
+        while combined.len() < pop_size && attempts < pop_size * 2 {
+            attempts += 1;
+            let node = simplify(&random_tree(&mut rng, &req.variables, &req.ops, req.const_range, req.max_depth, true));
+            if seen.insert(canonical_key(&node)) {
+                let fitness = eval_scaled_fitness(&node, &req.variables, &req.x, &req.y, y_mean, y_var, y_std, &mut sc);
+                let size = node_size(&node) as f64;
+                combined.push(Ind { node, fitness, size, rank: 0, crowd: 0.0 });
+            }
         }
         non_dominated_sort(&mut combined);
         combined.sort_by(|a, b| {
@@ -891,10 +928,15 @@ fn run_island(
         a.rank.cmp(&b.rank)
             .then_with(|| b.fitness.partial_cmp(&a.fitness).unwrap_or(std::cmp::Ordering::Equal))
     });
-    pop.into_iter().filter(|i| i.rank == 0).take(12).collect()
+    let mut seen_out = HashSet::new();
+    pop.into_iter()
+        .filter(|i| i.rank == 0 && seen_out.insert(canonical_key(&i.node)))
+        .take(12)
+        .collect()
 }
 
 pub fn run_evolve(req: &EvolveRequest) -> Result<EvolveResponse, String> {
+    use std::collections::HashSet;
     let t0 = Instant::now();
     let rows = req.y.len();
     if rows < 4 {
@@ -949,6 +991,9 @@ pub fn run_evolve(req: &EvolveRequest) -> Result<EvolveResponse, String> {
         return Err("no candidates produced".into());
     }
     fronts.sort_by(|a, b| b.fitness.partial_cmp(&a.fitness).unwrap_or(std::cmp::Ordering::Equal));
+    let mut seen_fronts = HashSet::new();
+    fronts.retain(|ind| seen_fronts.insert(canonical_key(&ind.node)));
+
     let mut sc = Scratch::new(rows);
     let mut best_node = Node::constant(y_mean);
     let mut best_loss = f64::INFINITY;
@@ -957,7 +1002,8 @@ pub fn run_evolve(req: &EvolveRequest) -> Result<EvolveResponse, String> {
     let mut best_cost = i64::MAX;
 
     let mut out_front: Vec<Node> = Vec::new();
-    for ind in fronts.iter().take(10) {
+    let mut seen_out: HashSet<String> = HashSet::new();
+    for ind in fronts.iter().take(12) {
         let (cval, is_const, v_idx) = match sc.eval_into(&ind.node, &req.variables, &req.x) {
             Some(t) => t,
             None => continue,
@@ -974,14 +1020,20 @@ pub fn run_evolve(req: &EvolveRequest) -> Result<EvolveResponse, String> {
             }
         };
         let (ref_node, loss, mse, r2) = refine_constants(&wrapped, &req.variables, &req.x, &req.y, y_var, y_std, &mut sc, 40);
+        let ref_node = simplify(&ref_node);
         let c = node_cost(&ref_node, req.transcendental_cost);
-        out_front.push(ref_node.clone());
+        if seen_out.insert(canonical_key(&ref_node)) {
+            out_front.push(ref_node.clone());
+        }
         if loss < best_loss - 1e-12 || ((loss - best_loss).abs() <= 1e-12 && c < best_cost) {
             best_node = ref_node;
             best_loss = loss;
             best_mse = mse;
             best_r2 = r2;
             best_cost = c;
+        }
+        if out_front.len() >= 10 {
+            break;
         }
     }
 
@@ -1001,6 +1053,7 @@ pub fn run_evolve(req: &EvolveRequest) -> Result<EvolveResponse, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
 
     #[test]
     fn evolve_recovers_quadratic_fast() {
@@ -1023,5 +1076,7 @@ mod tests {
         let res = run_evolve(&req).expect("evolve ok");
         assert!(res.best_r2 > 0.999, "expected R2 > 0.999, got {}", res.best_r2);
         assert!(res.threads == 2);
+        let keys: HashSet<String> = res.front.iter().map(canonical_key).collect();
+        assert_eq!(keys.len(), res.front.len(), "front must not contain duplicate formulas");
     }
 }

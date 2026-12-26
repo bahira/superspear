@@ -21,10 +21,10 @@
   <rect x="60" y="164" width="352" height="4" rx="2" fill="#3ddbd9"/>
   <text x="84" y="206" font-family="ui-monospace, Consolas, monospace" font-size="19" font-weight="700" fill="#3ddbd9">THE LEDGER</text>
   <text x="84" y="244" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">benchmark registry</text>
-  <text x="84" y="274" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#e8eef4">114 tasks · 92 kernels</text>
+  <text x="84" y="274" font-family="ui-monospace, Consolas, monospace" font-size="26" font-weight="700" fill="#e8eef4">143 tasks · 143 kernels</text>
   <text x="84" y="298" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">one JSON per kernel: AST, metric, cost, speed</text>
   <text x="84" y="334" font-family="ui-monospace, Consolas, monospace" font-size="14" fill="#aab8c4">exact solves (MSE = 0)</text>
-  <text x="84" y="362" font-family="ui-monospace, Consolas, monospace" font-size="20" font-weight="700" fill="#e8eef4">44 · 56 fast slots</text>
+  <text x="84" y="362" font-family="ui-monospace, Consolas, monospace" font-size="20" font-weight="700" fill="#e8eef4">46 · 91 fast slots</text>
   <text x="84" y="386" font-family="ui-monospace, Consolas, monospace" font-size="13" fill="#62727f">seeded replay: same seed, same formula</text>
 
   <!-- panel 2 -->
