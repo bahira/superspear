@@ -21,18 +21,18 @@
 c'est un opt-in Ã  valider (islands=1 vs cost-aware, mÃªmes seeds) avant de
 toucher au ledger. Le mÃ©canisme, lui, est prÃªt et testÃ©.
 
-## Câblage loop (2026-12-26)
+## CÃ¢blage loop (2026-12-26)
 
-`GroundedLoopOptions.costObjective` (défaut false) ajoute `cost: estimateCost(ind)`
-au vecteur d'objectifs NSGA-II. A/B mêmes seeds (cold start, silu+sigmoid,
+`GroundedLoopOptions.costObjective` (dÃ©faut false) ajoute `cost: estimateCost(ind)`
+au vecteur d'objectifs NSGA-II. A/B mÃªmes seeds (cold start, silu+sigmoid,
 2 seeds, budget 40) :
 
-| config | silu | sigmoid MSE médiane |
+| config | silu | sigmoid MSE mÃ©diane |
 |---|---|---|
-| sans (défaut) | 2/2 | 8.96e-5 |
+| sans (dÃ©faut) | 2/2 | 8.96e-5 |
 | cost-objective | 2/2 | 1.02e-4 |
 | islands=2 + cost-objective | 2/2 | 1.16e-4 |
 
-Verdict : la MSE se dégrade légèrement (attendu : on paie le coût contre la
-précision) et ce harnais ne mesure pas le gain de coût - donc rien ne justifie
-d'activer l'objectif par défaut sur ces chiffres.
+Verdict : la MSE se dÃ©grade lÃ©gÃ¨rement (attendu : on paie le coÃ»t contre la
+prÃ©cision) et ce harnais ne mesure pas le gain de coÃ»t - donc rien ne justifie
+d'activer l'objectif par dÃ©faut sur ces chiffres.

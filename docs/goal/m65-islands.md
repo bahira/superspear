@@ -34,19 +34,19 @@ islands=2 contre islands=1 sur les mÃªmes seeds avant tout changement de ledger.
 population, taux de solve, et variance inter-seeds. Sans ces chiffres, aucune
 classe de gain n'est revendiquÃ©e.
 
-## Câblage loop (2026-12-26)
+## CÃ¢blage loop (2026-12-26)
 
 `GroundedLoopOptions` gagne `islands`, `islandInterval`, `islandCount`
-(défauts : 1, 8, 2 - donc comportement historique bit-à-bit quand islands=1).
-La migration est un échange en anneau des meilleurs/pires par island, les slots
-ne bougent pas (le régime dual A/B garde ses index), l'élite n'est jamais migrée.
+(dÃ©fauts : 1, 8, 2 - donc comportement historique bit-Ã -bit quand islands=1).
+La migration est un Ã©change en anneau des meilleurs/pires par island, les slots
+ne bougent pas (le rÃ©gime dual A/B garde ses index), l'Ã©lite n'est jamais migrÃ©e.
 
-A/B mêmes seeds (cold start, silu+sigmoid, 2 seeds, budget 40) :
+A/B mÃªmes seeds (cold start, silu+sigmoid, 2 seeds, budget 40) :
 
-| config | silu | sigmoid MSE médiane |
+| config | silu | sigmoid MSE mÃ©diane |
 |---|---|---|
-| islands=1 (défaut) | 2/2 | 8.96e-5 |
+| islands=1 (dÃ©faut) | 2/2 | 8.96e-5 |
 | islands=2 | 2/2 | 8.93e-5 |
 
-Verdict : neutre sur cet échantillon. Aucun gain démontré - ne pas activer par
-défaut sans une course plus large (plus de seeds, budget plus grand).
+Verdict : neutre sur cet Ã©chantillon. Aucun gain dÃ©montrÃ© - ne pas activer par
+dÃ©faut sans une course plus large (plus de seeds, budget plus grand).
