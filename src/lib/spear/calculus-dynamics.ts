@@ -834,6 +834,9 @@ export interface DiscoverInvariantOptions {
   generations?: number;
   populationSize?: number;
   seed?: number;
+  /** Max AST depth for the search (default 4). Quartic invariants (e.g. a
+   *  Duffing energy p^2 + x^4 - x^2) need >= 5. */
+  maxDepth?: number;
 }
 
 export interface DiscoverInvariantResult {
@@ -897,10 +900,11 @@ export function discoverInvariant(
 
   const gens = Math.max(15, Math.min(200, Math.round(opts.generations ?? 70)));
   const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const maxDepth = Math.max(3, Math.min(8, Math.round(opts.maxDepth ?? 4)));
   const ops: NodeOp[] = ["add", "sub", "mul", "sq", "abs", "neg"];
 
   const result = evolve(
-    { variables: vars, constRange: [-3, 3], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    { variables: vars, constRange: [-3, 3], ops, maxDepth, populationSize: pop, generations: gens },
     (node) => {
       try {
         const ev = evalRatio(node);
