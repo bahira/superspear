@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-label="SPEAR Next-Level Performance Architecture and CI-verified hardware speedups">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d0f"/>
+      <stop offset="1" stop-color="#11161d"/>
+    </linearGradient>
+    <linearGradient id="topBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5fb7b2"/>
+      <stop offset="0.55" stop-color="#f4c170"/>
+      <stop offset="1" stop-color="#57d977"/>
+    </linearGradient>
+    <linearGradient id="barAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c98422"/>
+      <stop offset="1" stop-color="#f4c170"/>
+    </linearGradient>
+    <linearGradient id="barTeal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f7d79"/>
+      <stop offset="1" stop-color="#5fb7b2"/>
+    </linearGradient>
+    <linearGradient id="barGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2b8a46"/>
+      <stop offset="1" stop-color="#57d977"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="560" fill="url(#bg)"/>
+  <rect width="1280" height="5" fill="url(#topBar)"/>
+
+  <!-- Header -->
+  <text x="48" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" fill="#e6e9ec">SPEAR — Next-Level Performance Pipeline</text>
+  <text x="48" y="80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#98a1ab">4-stage compilation architecture · verbatim CI hardware speedups (AMD EPYC 9V45, runs 51874415433 &amp; 51876739903)</text>
+
+  <!-- 4 Pipeline Stages -->
+  <!-- Stage 1 -->
+  <rect x="48" y="106" width="268" height="122" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="48" y="106" width="268" height="3" rx="1.5" fill="#f4c170"/>
+  <text x="68" y="135" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#8a6423" letter-spacing="2">01 · EVOLVE</text>
+  <text x="68" y="162" font-family="ui-monospace, Consolas, monospace" font-size="17" font-weight="700" fill="#f4c170">Rust 4T + TS Fast</text>
+  <text x="68" y="186" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">std::thread::scope · dedup Pareto</text>
+  <text x="68" y="206" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#5c6670">8.6 ms wall (3.5 ms inner)</text>
+
+  <text x="326" y="174" font-family="ui-monospace, Consolas, monospace" font-size="22" fill="#5c6670">→</text>
+
+  <!-- Stage 2 -->
+  <rect x="352" y="106" width="268" height="122" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="352" y="106" width="268" height="3" rx="1.5" fill="#5fb7b2"/>
+  <text x="372" y="135" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#5fb7b2" letter-spacing="2">02 · PROVE &amp; RERANK</text>
+  <text x="372" y="162" font-family="ui-monospace, Consolas, monospace" font-size="17" font-weight="700" fill="#5fb7b2">Interval Rail Elision</text>
+  <text x="372" y="186" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">analyzeSafeRails · CSE DAG</text>
+  <text x="372" y="206" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#5c6670">noinline gcc -O3 reranker (2 MiB)</text>
+
+  <text x="630" y="174" font-family="ui-monospace, Consolas, monospace" font-size="22" fill="#5c6670">→</text>
+
+  <!-- Stage 3 -->
+  <rect x="656" y="106" width="268" height="122" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="656" y="106" width="268" height="3" rx="1.5" fill="#57d977"/>
+  <text x="676" y="135" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#57d977" letter-spacing="2">03 · COMPILE</text>
+  <text x="676" y="162" font-family="ui-monospace, Consolas, monospace" font-size="17" font-weight="700" fill="#e6e9ec">4 Verified Backends</text>
+  <text x="676" y="186" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">AVX2/NEON C99 · BF16 RNE</text>
+  <text x="676" y="206" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#5c6670">0-imp WASM32 SIMD128 · JS JIT</text>
+
+  <text x="934" y="174" font-family="ui-monospace, Consolas, monospace" font-size="22" fill="#5c6670">→</text>
+
+  <!-- Stage 4 -->
+  <rect x="960" y="106" width="272" height="122" rx="8" fill="#12171e" stroke="#232a31"/>
+  <rect x="960" y="106" width="272" height="3" rx="1.5" fill="#f4c170"/>
+  <text x="980" y="135" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#8a6423" letter-spacing="2">04 · DEPLOY</text>
+  <text x="980" y="162" font-family="ui-monospace, Consolas, monospace" font-size="17" font-weight="700" fill="#e6e9ec">10 Drop-In Use Cases</text>
+  <text x="980" y="186" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#98a1ab">include/spear_usecases.h</text>
+  <text x="980" y="206" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#5c6670">docs/spear-wasm-simd-pack.js</text>
+
+  <!-- Benchmark Chart Panel -->
+  <rect x="48" y="252" width="1184" height="260" rx="8" fill="#0f141a" stroke="#232a31"/>
+  <text x="72" y="282" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#e6e9ec">VERBATIM CI-VERIFIED SPEEDUPS (APPLES-TO-APPLES, SEPARATE-TU NOINLINE / IN-WASM SCALAR BASELINE)</text>
+
+  <!-- Rows: max width 720px = 42x -->
+  <!-- Row 1: Rust 4T 40.06x -->
+  <text x="72" y="314" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">spear-rs evolve 4T vs TS legacy</text>
+  <rect x="348" y="302" width="687" height="16" rx="3" fill="url(#barAmber)"/>
+  <text x="1046" y="315" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#f4c170">40.06x  (344.1 → 8.6 ms)</text>
+
+  <!-- Row 2: TS Fused JIT 33.27x -->
+  <text x="72" y="338" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">TS fused JIT (uncharted2_tonemap)</text>
+  <rect x="348" y="326" width="570" height="16" rx="3" fill="url(#barAmber)"/>
+  <text x="929" y="339" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#f4c170">33.27x  (115.0 → 3.5 ms)</text>
+
+  <!-- Row 3: SE(3) CSE Fusion 27.49x -->
+  <text x="72" y="362" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">SE(3) 3-out CSE fusion (DRAM)</text>
+  <rect x="348" y="350" width="471" height="16" rx="3" fill="url(#barTeal)"/>
+  <text x="830" y="363" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#5fb7b2">27.49x  (11.039 → 0.402 ns)</text>
+
+  <!-- Row 4: BF16 IEEE 14.32x -->
+  <text x="72" y="386" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">C99 BF16 RNE IEEE (L3 1M)</text>
+  <rect x="348" y="374" width="245" height="16" rx="3" fill="url(#barTeal)"/>
+  <text x="604" y="387" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#5fb7b2">14.32x  (2.597 → 0.181 ns)</text>
+
+  <!-- Row 5: H1 Fwd+Bwd 10.14x -->
+  <text x="72" y="410" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">H¹ Fwd+Bwd CSE (4M unfused)</text>
+  <rect x="348" y="398" width="174" height="16" rx="3" fill="url(#barTeal)"/>
+  <text x="533" y="411" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#5fb7b2">10.14x  (6.231 → 0.615 ns)</text>
+
+  <!-- Row 6: FP32 IEEE 7.11x -->
+  <text x="72" y="434" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">C99 FP32 SiLU IEEE (L1 16K)</text>
+  <rect x="348" y="422" width="122" height="16" rx="3" fill="url(#barGreen)"/>
+  <text x="481" y="435" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#57d977">7.11x   (1.754 → 0.247 ns)</text>
+
+  <!-- Row 7: WASM32 SIMD128 3.91x -->
+  <text x="72" y="458" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">0-import WASM32 SIMD128 (in-place)</text>
+  <rect x="348" y="446" width="67" height="16" rx="3" fill="url(#barGreen)"/>
+  <text x="426" y="459" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#57d977">3.91x   (2.028 → 0.519 ns)</text>
+
+  <!-- Row 8: Learned Index 2.47x -->
+  <text x="72" y="482" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">Learned CDF Index (4M DRAM, 0 err)</text>
+  <rect x="348" y="470" width="42" height="16" rx="3" fill="url(#barGreen)"/>
+  <text x="401" y="483" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#57d977">2.47x   (243.2 → 98.6 ns)</text>
+
+  <!-- Row 9: -ffast-math 128 MiB 1.63x -->
+  <text x="72" y="504" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#c9d1d9">C99 -ffast-math libmvec (128 MiB)</text>
+  <rect x="348" y="492" width="28" height="16" rx="3" fill="#62727f"/>
+  <text x="387" y="505" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#98a1ab">1.63x   (0.289 → 0.177 ns, BW bound)</text>
+
+  <!-- Footer -->
+  <text x="48" y="540" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#62727f">Honest limits: -ffast-math + libmvec AVX2 narrows to 1.13x–1.63x at 128 MiB R+W · CUDA (416 B) / Triton (512 B) / WGSL (426 B) static-checked only (gpu_runtime=unverified)</text>
+</svg>
