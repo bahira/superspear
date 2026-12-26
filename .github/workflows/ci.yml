@@ -82,6 +82,11 @@ jobs:
       - name: Basis refit gate
         run: npx tsx scripts/test-basis-refit.ts
 
+      # Issue #19: interval bounds are conservative against exhaustive
+      # evaluation, and the pruning decision has zero false negatives.
+      - name: Interval bounds gate
+        run: npx tsx scripts/test-interval-gate.ts
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).
