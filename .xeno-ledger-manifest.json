@@ -1,0 +1,1308 @@
+{
+  "codec": "xeno",
+  "generatedBy": "scripts/xeno-ledger.mjs",
+  "files": [
+    {
+      "source": "ledger/a_weighting.json",
+      "archive": "ledger_a_weighting.json.xn",
+      "sha256": "0082ce64fad105fffd909c3b321c6b85c2c3007bb780f45a9e868a7143cb3eb1",
+      "raw": 7243,
+      "xeno": 1007,
+      "deflate": 920,
+      "exact": true
+    },
+    {
+      "source": "ledger/aces_fit.json",
+      "archive": "ledger_aces_fit.json.xn",
+      "sha256": "2996369515476299753ff404048fe08517fb92f42957e3b7328b24c07f44a699",
+      "raw": 4281,
+      "xeno": 938,
+      "deflate": 846,
+      "exact": true
+    },
+    {
+      "source": "ledger/adjusted_r2.json",
+      "archive": "ledger_adjusted_r2.json.xn",
+      "sha256": "1141d63cc9fd455ec97e22470bed779cf03fc82cf632153087c903152f5c5581",
+      "raw": 1843,
+      "xeno": 582,
+      "deflate": 528,
+      "exact": true
+    },
+    {
+      "source": "ledger/airmass.json",
+      "archive": "ledger_airmass.json.xn",
+      "sha256": "9b5f2098ec5f577188d99c2711c5de942abd2db41aedd3be6dea7bbe7858395e",
+      "raw": 1802,
+      "xeno": 556,
+      "deflate": 513,
+      "exact": true
+    },
+    {
+      "source": "ledger/alpha_bar_cosine.json",
+      "archive": "ledger_alpha_bar_cosine.json.xn",
+      "sha256": "b632288c79b2fb34efd21ea7161a83cb4b99434973f62b690e874146238ae98a",
+      "raw": 1661,
+      "xeno": 547,
+      "deflate": 533,
+      "exact": true
+    },
+    {
+      "source": "ledger/amp_damp_fid.json",
+      "archive": "ledger_amp_damp_fid.json.xn",
+      "sha256": "e1670f08efc3892830cd86a14a387df0d164a2a35dc5887931f0e7a6fe55febf",
+      "raw": 16753,
+      "xeno": 1684,
+      "deflate": 1402,
+      "exact": true
+    },
+    {
+      "source": "ledger/arrhenius_lnk.json",
+      "archive": "ledger_arrhenius_lnk.json.xn",
+      "sha256": "54ccdd32c3d38670d892e35ae830781554d6b561e8467039558fc371c22fa823",
+      "raw": 1378,
+      "xeno": 469,
+      "deflate": 459,
+      "exact": true
+    },
+    {
+      "source": "ledger/asin_hard.json",
+      "archive": "ledger_asin_hard.json.xn",
+      "sha256": "deab37d99553396e612a225c51fac932306e6a51793bddb31d4660196408f6ae",
+      "raw": 1059,
+      "xeno": 502,
+      "deflate": 482,
+      "exact": true
+    },
+    {
+      "source": "ledger/atan_unit.json",
+      "archive": "ledger_atan_unit.json.xn",
+      "sha256": "22bc9c7e8c0c4407e0fcc71a274b3b0d41f84c02de6b202f450c1a64e048dc65",
+      "raw": 1176,
+      "xeno": 512,
+      "deflate": 480,
+      "exact": true
+    },
+    {
+      "source": "ledger/back_ease_out.json",
+      "archive": "ledger_back_ease_out.json.xn",
+      "sha256": "aaa2a28efe438f06d9f7e34c490c21cfc735107706fd0956c0ee88eeae3411db",
+      "raw": 3275,
+      "xeno": 828,
+      "deflate": 742,
+      "exact": true
+    },
+    {
+      "source": "ledger/bessel_i0e.json",
+      "archive": "ledger_bessel_i0e.json.xn",
+      "sha256": "f00046b405eb69249fabf7166daa18f2507f71edf9c15594097f0fc673832ae3",
+      "raw": 13484,
+      "xeno": 1226,
+      "deflate": 1080,
+      "exact": true
+    },
+    {
+      "source": "ledger/bessel_j0.json",
+      "archive": "ledger_bessel_j0.json.xn",
+      "sha256": "979cc0f6f8f0409cf72bc1a091aa0b9d91fac64b09d07ba84c87c8f16811de78",
+      "raw": 16486,
+      "xeno": 1341,
+      "deflate": 1201,
+      "exact": true
+    },
+    {
+      "source": "ledger/bessel_j1.json",
+      "archive": "ledger_bessel_j1.json.xn",
+      "sha256": "aca3d8de38342a467f40c7fc6d5f92b1cc236053c3f96526628c51c9fc2afc7b",
+      "raw": 2848,
+      "xeno": 720,
+      "deflate": 648,
+      "exact": true
+    },
+    {
+      "source": "ledger/bessel_j2.json",
+      "archive": "ledger_bessel_j2.json.xn",
+      "sha256": "b58ce9cd72986ec8e453f431a94354eacccc6608d203b7f584d41918ba230392",
+      "raw": 39144,
+      "xeno": 2342,
+      "deflate": 2144,
+      "exact": true
+    },
+    {
+      "source": "ledger/bias_slope.json",
+      "archive": "ledger_bias_slope.json.xn",
+      "sha256": "f0313dfe378a008c30700c38e89aaa7dee15f9e7a3ea13ef23671aa885b9e27f",
+      "raw": 1111,
+      "xeno": 482,
+      "deflate": 452,
+      "exact": true
+    },
+    {
+      "source": "ledger/bilateral_weight.json",
+      "archive": "ledger_bilateral_weight.json.xn",
+      "sha256": "abec09610b461f39358b775cdba9c7409c753681242f3b4492c94538e486156a",
+      "raw": 2964,
+      "xeno": 774,
+      "deflate": 754,
+      "exact": true
+    },
+    {
+      "source": "ledger/bilinear_interp.json",
+      "archive": "ledger_bilinear_interp.json.xn",
+      "sha256": "618560f88413fd4ce70e1b32d9dd685f8dfdefef4de1445ce1c686195312b319",
+      "raw": 1271,
+      "xeno": 529,
+      "deflate": 496,
+      "exact": true
+    },
+    {
+      "source": "ledger/biquad_lp_b0.json",
+      "archive": "ledger_biquad_lp_b0.json.xn",
+      "sha256": "3607c1ef0412eafedca07ec09185a4d59e39e7cc4908d2308ba729a44ef9dd4c",
+      "raw": 1784,
+      "xeno": 571,
+      "deflate": 507,
+      "exact": true
+    },
+    {
+      "source": "ledger/blackbody_b.json",
+      "archive": "ledger_blackbody_b.json.xn",
+      "sha256": "5cef7e3037680b3c61949778b2820977dfd339cb722763bf95f7eabbadd3589e",
+      "raw": 7063,
+      "xeno": 999,
+      "deflate": 908,
+      "exact": true
+    },
+    {
+      "source": "ledger/blackbody_g.json",
+      "archive": "ledger_blackbody_g.json.xn",
+      "sha256": "72b5bf82d2cfc873af35d0403aaf5edc0b524a4bc8560ab887a019977760f68c",
+      "raw": 4794,
+      "xeno": 796,
+      "deflate": 743,
+      "exact": true
+    },
+    {
+      "source": "ledger/blackbody_r.json",
+      "archive": "ledger_blackbody_r.json.xn",
+      "sha256": "90a57c40b0b32b634ac4ff218372d72da1a116de53808088ead7bd40dcb54dbc",
+      "raw": 4877,
+      "xeno": 1068,
+      "deflate": 987,
+      "exact": true
+    },
+    {
+      "source": "ledger/bm25_term.json",
+      "archive": "ledger_bm25_term.json.xn",
+      "sha256": "f151a7ded77b9345cafc8d5dbd4e9e31a9bdcb46af693a47e30f1e5b83519b38",
+      "raw": 1714,
+      "xeno": 551,
+      "deflate": 515,
+      "exact": true
+    },
+    {
+      "source": "ledger/bs_d1_sigma.json",
+      "archive": "ledger_bs_d1_sigma.json.xn",
+      "sha256": "20116fd21905fad7740f39f27584c592cf336971db9fcdf4f2678b143d7e3e64",
+      "raw": 2133,
+      "xeno": 606,
+      "deflate": 556,
+      "exact": true
+    },
+    {
+      "source": "ledger/bs_d2_sigma.json",
+      "archive": "ledger_bs_d2_sigma.json.xn",
+      "sha256": "6dba6383741e683a816fe6a7774c1d457b4e24b9b7f6e99346579857a942f53b",
+      "raw": 2109,
+      "xeno": 706,
+      "deflate": 675,
+      "exact": true
+    },
+    {
+      "source": "ledger/bs_delta.json",
+      "archive": "ledger_bs_delta.json.xn",
+      "sha256": "a77a3633ff8b882ff0a04670103f2c2e515ac197713b82b57b8483f7833844ea",
+      "raw": 2308,
+      "xeno": 617,
+      "deflate": 561,
+      "exact": true
+    },
+    {
+      "source": "ledger/cfg_rescale.json",
+      "archive": "ledger_cfg_rescale.json.xn",
+      "sha256": "b47574a9c1c446c4155633ccb0c8aa7f7662cd5c37552ad92f3e2482a32adaef",
+      "raw": 3104,
+      "xeno": 707,
+      "deflate": 626,
+      "exact": true
+    },
+    {
+      "source": "ledger/chacha_qr.json",
+      "archive": "ledger_chacha_qr.json.xn",
+      "sha256": "622e54d3235fd9b47c7340d75d4d8982d76a53d44ca1c53c4199278eb34e71c8",
+      "raw": 886,
+      "xeno": 410,
+      "deflate": 384,
+      "exact": true
+    },
+    {
+      "source": "ledger/chsh_correlation.json",
+      "archive": "ledger_chsh_correlation.json.xn",
+      "sha256": "c14309238094d8e512dc97c827c54b3213f84bd7fcff4d6626de989e842bf2c0",
+      "raw": 2859,
+      "xeno": 646,
+      "deflate": 570,
+      "exact": true
+    },
+    {
+      "source": "ledger/cobb_douglas.json",
+      "archive": "ledger_cobb_douglas.json.xn",
+      "sha256": "d5773677d99e09970607ad0363729569e71552c551890fd265e09ae9ce6250ba",
+      "raw": 1288,
+      "xeno": 462,
+      "deflate": 449,
+      "exact": true
+    },
+    {
+      "source": "ledger/colebrook_f.json",
+      "archive": "ledger_colebrook_f.json.xn",
+      "sha256": "21f446be666bb8cece7a6360becc47b5a915e322a7772b7f8bb66dea110a08f4",
+      "raw": 1830,
+      "xeno": 556,
+      "deflate": 545,
+      "exact": true
+    },
+    {
+      "source": "ledger/concurrence_pure.json",
+      "archive": "ledger_concurrence_pure.json.xn",
+      "sha256": "d0c7b9042d145fdd720417de69b1e2c37fe57c4dca9641695a835f364fc6be5b",
+      "raw": 1449,
+      "xeno": 499,
+      "deflate": 461,
+      "exact": true
+    },
+    {
+      "source": "ledger/cosh_curve.json",
+      "archive": "ledger_cosh_curve.json.xn",
+      "sha256": "a0b28b8d261c530a318ce44c8f450373d4b4adc14bc2dccecc2a4a231980f5e9",
+      "raw": 2145,
+      "xeno": 723,
+      "deflate": 697,
+      "exact": true
+    },
+    {
+      "source": "ledger/damped_oscillation.json",
+      "archive": "ledger_damped_oscillation.json.xn",
+      "sha256": "05d56fca85877e322817ca6985b923e47b254ed51fd2fbfa394369d858051ea5",
+      "raw": 3471,
+      "xeno": 867,
+      "deflate": 759,
+      "exact": true
+    },
+    {
+      "source": "ledger/damped_pendulum.json",
+      "archive": "ledger_damped_pendulum.json.xn",
+      "sha256": "a4e6d78cd36b1fc188f7e1ed1df8acaafd00573437d3b82cb638eb3bf166b616",
+      "raw": 3273,
+      "xeno": 868,
+      "deflate": 781,
+      "exact": true
+    },
+    {
+      "source": "ledger/dew_point.json",
+      "archive": "ledger_dew_point.json.xn",
+      "sha256": "58d6bb378084b84efe7dd6cc59a351ca00a4a40ecc895218b31bf4243f8d3ffe",
+      "raw": 2849,
+      "xeno": 622,
+      "deflate": 558,
+      "exact": true
+    },
+    {
+      "source": "ledger/diffusion_beta.json",
+      "archive": "ledger_diffusion_beta.json.xn",
+      "sha256": "2c3e5824cf932119a946f47897e2d1588b1e1a7eb92ed1bfeac55d3b0caccf72",
+      "raw": 1965,
+      "xeno": 570,
+      "deflate": 566,
+      "exact": true
+    },
+    {
+      "source": "ledger/distance_modulus.json",
+      "archive": "ledger_distance_modulus.json.xn",
+      "sha256": "890e79244d1c7db4795951abc2cb23f57da10897673b61322e3d9d6990d565ad",
+      "raw": 792,
+      "xeno": 356,
+      "deflate": 346,
+      "exact": true
+    },
+    {
+      "source": "ledger/doppler_effect.json",
+      "archive": "ledger_doppler_effect.json.xn",
+      "sha256": "8475a45e85bb8f28f419605c59042e07651dda0f83c0203627092bf7d44a9789",
+      "raw": 2184,
+      "xeno": 670,
+      "deflate": 637,
+      "exact": true
+    },
+    {
+      "source": "ledger/dpo_logit.json",
+      "archive": "ledger_dpo_logit.json.xn",
+      "sha256": "ae9c9350371e17d375c65f686b2b64072b7d468f988a0f6a5fe3175126054e46",
+      "raw": 3208,
+      "xeno": 701,
+      "deflate": 649,
+      "exact": true
+    },
+    {
+      "source": "ledger/ece.json",
+      "archive": "ledger_ece.json.xn",
+      "sha256": "0e6608679bb58669e6032c5ff5d49951e79f1b737f4f350ba0d857483b1f45a7",
+      "raw": 1356,
+      "xeno": 474,
+      "deflate": 452,
+      "exact": true
+    },
+    {
+      "source": "ledger/edit_distance.json",
+      "archive": "ledger_edit_distance.json.xn",
+      "sha256": "fe6e12101037e57301c39c483ad02e765f29990b47d6bf6466baeb4876aa23cf",
+      "raw": 1510,
+      "xeno": 499,
+      "deflate": 481,
+      "exact": true
+    },
+    {
+      "source": "ledger/eigen3_sym.json",
+      "archive": "ledger_eigen3_sym.json.xn",
+      "sha256": "d5b1b73139e3b7e3b02a50962364b70a4476b538ae64edc86204e26fb87be7ac",
+      "raw": 29568,
+      "xeno": 2166,
+      "deflate": 1951,
+      "exact": true
+    },
+    {
+      "source": "ledger/elliptic_k.json",
+      "archive": "ledger_elliptic_k.json.xn",
+      "sha256": "3aa6c1afeb81656a763453def27b32a7b3f4615182aaa12871d21acffad7d72e",
+      "raw": 31900,
+      "xeno": 1076,
+      "deflate": 992,
+      "exact": true
+    },
+    {
+      "source": "ledger/elo_expectation.json",
+      "archive": "ledger_elo_expectation.json.xn",
+      "sha256": "7b13f0d09a6cfaca6321088b1a4fd05ff99dce36dc1f7fe7f8abdf8f44731b88",
+      "raw": 1728,
+      "xeno": 541,
+      "deflate": 525,
+      "exact": true
+    },
+    {
+      "source": "ledger/ema_smooth.json",
+      "archive": "ledger_ema_smooth.json.xn",
+      "sha256": "77c3823d2477925cc6aa2e982f27dba05ef03b1d9d0734ea22ce28969fa67d60",
+      "raw": 1820,
+      "xeno": 642,
+      "deflate": 614,
+      "exact": true
+    },
+    {
+      "source": "ledger/erf_prob.json",
+      "archive": "ledger_erf_prob.json.xn",
+      "sha256": "85441425697b83497456d0f5d68fd991be5623a88efe185ca088494965878e6b",
+      "raw": 1482,
+      "xeno": 588,
+      "deflate": 563,
+      "exact": true
+    },
+    {
+      "source": "ledger/european_call.json",
+      "archive": "ledger_european_call.json.xn",
+      "sha256": "1594be3e59c7a444fd3f428d5680907265859eb264bf380cf08dcbc9332fcf91",
+      "raw": 1898,
+      "xeno": 673,
+      "deflate": 660,
+      "exact": true
+    },
+    {
+      "source": "ledger/exp_win_hi.json",
+      "archive": "ledger_exp_win_hi.json.xn",
+      "sha256": "01af374ba9b350a9fc60119700d02a1b3e54cf9e8177b5ba514435d6aa60d9e5",
+      "raw": 1094,
+      "xeno": 441,
+      "deflate": 412,
+      "exact": true
+    },
+    {
+      "source": "ledger/fast_exp_alu.json",
+      "archive": "ledger_fast_exp_alu.json.xn",
+      "sha256": "6b788cb5562a2c501c4eefaea73c4dd032ce9a8c1827ebbfd11eb6bd2c27b9a1",
+      "raw": 1795,
+      "xeno": 640,
+      "deflate": 634,
+      "exact": true
+    },
+    {
+      "source": "ledger/fog_exp2.json",
+      "archive": "ledger_fog_exp2.json.xn",
+      "sha256": "bd35607b27ca2746423de5adfc2c8912f3d975ffca63b1ea193515709fc33be3",
+      "raw": 1369,
+      "xeno": 530,
+      "deflate": 500,
+      "exact": true
+    },
+    {
+      "source": "ledger/fp8_e4m3_decode.json",
+      "archive": "ledger_fp8_e4m3_decode.json.xn",
+      "sha256": "afc0783f8aaeb4626760dbdd28cba0861687ac9aac5c9ed2228abfe022d00026",
+      "raw": 2783,
+      "xeno": 592,
+      "deflate": 544,
+      "exact": true
+    },
+    {
+      "source": "ledger/free_fall.json",
+      "archive": "ledger_free_fall.json.xn",
+      "sha256": "93e0fa7b3c7a535a5747e1ad4d1f41983095c6b3aa9d41c971d1140568e494aa",
+      "raw": 1037,
+      "xeno": 479,
+      "deflate": 467,
+      "exact": true
+    },
+    {
+      "source": "ledger/fresnel_schlick.json",
+      "archive": "ledger_fresnel_schlick.json.xn",
+      "sha256": "5460dc9036843d76bc51b4f8156da8d66b3d4de5a4df6215c59b157f4fbdbe56",
+      "raw": 2134,
+      "xeno": 524,
+      "deflate": 482,
+      "exact": true
+    },
+    {
+      "source": "ledger/gae_advantage.json",
+      "archive": "ledger_gae_advantage.json.xn",
+      "sha256": "9374450405a31bd1d5a348d57d2f9b7c85aa2acbbfc9bd5115c5f1d06d0b0a80",
+      "raw": 3058,
+      "xeno": 622,
+      "deflate": 564,
+      "exact": true
+    },
+    {
+      "source": "ledger/gauss_shader.json",
+      "archive": "ledger_gauss_shader.json.xn",
+      "sha256": "f5929f0962907f4f64c703e19a938483d9c6bc11e1162c21641e90e9bcda9c14",
+      "raw": 1964,
+      "xeno": 666,
+      "deflate": 647,
+      "exact": true
+    },
+    {
+      "source": "ledger/gaussian_cdf.json",
+      "archive": "ledger_gaussian_cdf.json.xn",
+      "sha256": "d842eedbc10cea79af9dbbd0a385d391a3f6078849f562e8da4edf761bb0ac06",
+      "raw": 2887,
+      "xeno": 917,
+      "deflate": 904,
+      "exact": true
+    },
+    {
+      "source": "ledger/gaussian_kernel.json",
+      "archive": "ledger_gaussian_kernel.json.xn",
+      "sha256": "05d1657a5ce4054a768cd2ac53a4771e632786ceb82c1bb6dcdf61f8f050114f",
+      "raw": 1711,
+      "xeno": 621,
+      "deflate": 606,
+      "exact": true
+    },
+    {
+      "source": "ledger/gelu.json",
+      "archive": "ledger_gelu.json.xn",
+      "sha256": "a2b8cbf5bab35dd3d421efed9b5b00d974c3df13af67d500c2fd737d0a3d2497",
+      "raw": 2250,
+      "xeno": 711,
+      "deflate": 699,
+      "exact": true
+    },
+    {
+      "source": "ledger/gemv4.json",
+      "archive": "ledger_gemv4.json.xn",
+      "sha256": "ec51b4e07fd78e5b7f747701514ad4a9797ec3e41aadb16a7be8881b7676ef7b",
+      "raw": 1891,
+      "xeno": 564,
+      "deflate": 547,
+      "exact": true
+    },
+    {
+      "source": "ledger/ggx_distribution.json",
+      "archive": "ledger_ggx_distribution.json.xn",
+      "sha256": "b78d50f5251fa611f6bc39185b12ce38f0ded39255372aee8ab28917e0509e4c",
+      "raw": 1484,
+      "xeno": 493,
+      "deflate": 481,
+      "exact": true
+    },
+    {
+      "source": "ledger/gini.json",
+      "archive": "ledger_gini.json.xn",
+      "sha256": "2b9251c515ac372d24cbd99a5c172b981680f6df937ffa98ef7d6dedab9373ce",
+      "raw": 2173,
+      "xeno": 519,
+      "deflate": 467,
+      "exact": true
+    },
+    {
+      "source": "ledger/goertzel_mag.json",
+      "archive": "ledger_goertzel_mag.json.xn",
+      "sha256": "d34147c3da11b285816c3035d0079f0a8bf4b32bfe6817b414940828782b89c2",
+      "raw": 1810,
+      "xeno": 538,
+      "deflate": 492,
+      "exact": true
+    },
+    {
+      "source": "ledger/grover_amplitude.json",
+      "archive": "ledger_grover_amplitude.json.xn",
+      "sha256": "e66dcd72547c3c776571710979be365f37874bb996f8d9483da9b69290750f51",
+      "raw": 2009,
+      "xeno": 620,
+      "deflate": 547,
+      "exact": true
+    },
+    {
+      "source": "ledger/h2o_score.json",
+      "archive": "ledger_h2o_score.json.xn",
+      "sha256": "b0bac8903180904c19c3f4ac566c6441db7d2ed697bcc3a9ee93590336629c86",
+      "raw": 3179,
+      "xeno": 681,
+      "deflate": 617,
+      "exact": true
+    },
+    {
+      "source": "ledger/haversine_angle.json",
+      "archive": "ledger_haversine_angle.json.xn",
+      "sha256": "7e75291765c982018e11f12dc249c83785a34beea17325c91ac7dac767e14f12",
+      "raw": 1519,
+      "xeno": 490,
+      "deflate": 468,
+      "exact": true
+    },
+    {
+      "source": "ledger/hh_gate_m.json",
+      "archive": "ledger_hh_gate_m.json.xn",
+      "sha256": "6f70fa9dc765c63d842bcbb07fae2111c9cac84674e4569afb5d0e942e8af0ca",
+      "raw": 2704,
+      "xeno": 667,
+      "deflate": 617,
+      "exact": true
+    },
+    {
+      "source": "ledger/hill.json",
+      "archive": "ledger_hill.json.xn",
+      "sha256": "713353cab98010de6025304fee15f73347af987e3672de06be912d95c4440de2",
+      "raw": 1115,
+      "xeno": 481,
+      "deflate": 453,
+      "exact": true
+    },
+    {
+      "source": "ledger/huber_loss.json",
+      "archive": "ledger_huber_loss.json.xn",
+      "sha256": "444b5d4e4038117722907c0e5b3d3af3560a634c91d14075204b0649f454eea3",
+      "raw": 2810,
+      "xeno": 821,
+      "deflate": 730,
+      "exact": true
+    },
+    {
+      "source": "ledger/idm_following.json",
+      "archive": "ledger_idm_following.json.xn",
+      "sha256": "5af4a5e2e2c4baa89cc88652efe7ab2e4c7e565614124bdcc823d0b096f7b182",
+      "raw": 5354,
+      "xeno": 917,
+      "deflate": 823,
+      "exact": true
+    },
+    {
+      "source": "ledger/ik_reach.json",
+      "archive": "ledger_ik_reach.json.xn",
+      "sha256": "addceb91d5a18009d97156fd261db6ed60aeaba256c70d8f84258820e0f0d027",
+      "raw": 4213,
+      "xeno": 866,
+      "deflate": 762,
+      "exact": true
+    },
+    {
+      "source": "ledger/implied_vol.json",
+      "archive": "ledger_implied_vol.json.xn",
+      "sha256": "cc52fe79cea68c56e8800ae05799153c9295fa47737492ce9248e5e1da6112e7",
+      "raw": 176691,
+      "xeno": 4414,
+      "deflate": 5161,
+      "exact": true
+    },
+    {
+      "source": "ledger/jaro_winkler.json",
+      "archive": "ledger_jaro_winkler.json.xn",
+      "sha256": "310d69261f9e7faa5677bb73a57ad16af88eb4b011223feeaa789b2736344ef5",
+      "raw": 1859,
+      "xeno": 547,
+      "deflate": 498,
+      "exact": true
+    },
+    {
+      "source": "ledger/karplus_gain.json",
+      "archive": "ledger_karplus_gain.json.xn",
+      "sha256": "bed006c0f8a62e4e75d997f73a7f316a57e478ca00e7bf5a1e66d48ef27a5532",
+      "raw": 1449,
+      "xeno": 510,
+      "deflate": 494,
+      "exact": true
+    },
+    {
+      "source": "ledger/kdv_soliton.json",
+      "archive": "ledger_kdv_soliton.json.xn",
+      "sha256": "70dad96746de57aeb6d1bf201e6f924bb8767dd8bb32528874bcc3a0d3bbcf52",
+      "raw": 5020,
+      "xeno": 968,
+      "deflate": 856,
+      "exact": true
+    },
+    {
+      "source": "ledger/kelly_criterion.json",
+      "archive": "ledger_kelly_criterion.json.xn",
+      "sha256": "389fd2d7bd6bb279da67870e783705b9b19a47436ae1d30a15675b333bebf505",
+      "raw": 1567,
+      "xeno": 545,
+      "deflate": 516,
+      "exact": true
+    },
+    {
+      "source": "ledger/kepler_solver.json",
+      "archive": "ledger_kepler_solver.json.xn",
+      "sha256": "131cd2537b9e4734a8d989d9390a3a51731f7e09b2f035a39e5cb9662066b326",
+      "raw": 467101,
+      "xeno": 4503,
+      "deflate": 9250,
+      "exact": true
+    },
+    {
+      "source": "ledger/kepler.json",
+      "archive": "ledger_kepler.json.xn",
+      "sha256": "786f0794b155a45630aa8600fe75fc928bd75e00ef5f128d74f4a52b26e76d6f",
+      "raw": 1828,
+      "xeno": 629,
+      "deflate": 611,
+      "exact": true
+    },
+    {
+      "source": "ledger/kerr_spin.json",
+      "archive": "ledger_kerr_spin.json.xn",
+      "sha256": "289848a0b5c86d453508881e002e13d0715cd405e48f782eb3eaaa8fe15a7f13",
+      "raw": 2686,
+      "xeno": 691,
+      "deflate": 605,
+      "exact": true
+    },
+    {
+      "source": "ledger/kerr.json",
+      "archive": "ledger_kerr.json.xn",
+      "sha256": "80fab976d7e8e2e4a526538299a1da3cd38fb4616a497f5f31f278eff51b2313",
+      "raw": 2312,
+      "xeno": 643,
+      "deflate": 574,
+      "exact": true
+    },
+    {
+      "source": "ledger/kv_bytes_token.json",
+      "archive": "ledger_kv_bytes_token.json.xn",
+      "sha256": "147db226725cc0bb7dfa0ff20db4c5db5488bb4a075ae00d4063a1346ff8137b",
+      "raw": 1066,
+      "xeno": 411,
+      "deflate": 378,
+      "exact": true
+    },
+    {
+      "source": "ledger/kv_cache.json",
+      "archive": "ledger_kv_cache.json.xn",
+      "sha256": "a415b877b153598e435147c62ba9cc686d67c746be61c58ab65c40e2f7864b52",
+      "raw": 270,
+      "xeno": 200,
+      "deflate": 196,
+      "exact": true
+    },
+    {
+      "source": "ledger/laguerre_l2.json",
+      "archive": "ledger_laguerre_l2.json.xn",
+      "sha256": "e959ddce7ea9a55156a3ba6c866845cb8c7a16cc8a0df306cd3f05dbd5eb5e0f",
+      "raw": 2202,
+      "xeno": 690,
+      "deflate": 658,
+      "exact": true
+    },
+    {
+      "source": "ledger/lambert_w.json",
+      "archive": "ledger_lambert_w.json.xn",
+      "sha256": "753c714f8a649cfe7ae8a9312c8a7a4fbc9dbef71c93112e1c09a369311cecbf",
+      "raw": 1545,
+      "xeno": 586,
+      "deflate": 567,
+      "exact": true
+    },
+    {
+      "source": "ledger/layernorm_scale.json",
+      "archive": "ledger_layernorm_scale.json.xn",
+      "sha256": "2a76b8ef48a1d5e7dca23ac339a88810267567a85f204d184a05f723e4bb1f90",
+      "raw": 813,
+      "xeno": 445,
+      "deflate": 425,
+      "exact": true
+    },
+    {
+      "source": "ledger/legendre_p2.json",
+      "archive": "ledger_legendre_p2.json.xn",
+      "sha256": "e82b316056cd8a17e9b927a2a4b323d051e87c2df241cfb0c04202847853735c",
+      "raw": 1066,
+      "xeno": 513,
+      "deflate": 499,
+      "exact": true
+    },
+    {
+      "source": "ledger/lennard_jones.json",
+      "archive": "ledger_lennard_jones.json.xn",
+      "sha256": "136a86f9357bfb43dedfa4a2a30f7a98ca7da0f9576280d99981ed1fbd79e10f",
+      "raw": 2061,
+      "xeno": 621,
+      "deflate": 557,
+      "exact": true
+    },
+    {
+      "source": "ledger/light_falloff_punctual.json",
+      "archive": "ledger_light_falloff_punctual.json.xn",
+      "sha256": "1cb26b95b6f928d86140d3e815c230ee961408e7dbdbd11df06d2c04bdfbcc46",
+      "raw": 2818,
+      "xeno": 701,
+      "deflate": 640,
+      "exact": true
+    },
+    {
+      "source": "ledger/log_win.json",
+      "archive": "ledger_log_win.json.xn",
+      "sha256": "9e4fe82aae76f5312ea9046f8cae9893fa0484b8feaf239337e4015c9f4ddb98",
+      "raw": 1486,
+      "xeno": 472,
+      "deflate": 439,
+      "exact": true
+    },
+    {
+      "source": "ledger/logistic_growth.json",
+      "archive": "ledger_logistic_growth.json.xn",
+      "sha256": "3b96d2924cf4d7917ee7e84a6f4fb45fb18bd2f0711f76e180775b5f74977ed5",
+      "raw": 3092,
+      "xeno": 838,
+      "deflate": 749,
+      "exact": true
+    },
+    {
+      "source": "ledger/logit_ml.json",
+      "archive": "ledger_logit_ml.json.xn",
+      "sha256": "14e34ccaff49b1e9648fddb24594bbd7bb68e0a9eb904558bfed256294fd2b43",
+      "raw": 1042,
+      "xeno": 491,
+      "deflate": 462,
+      "exact": true
+    },
+    {
+      "source": "ledger/logsumexp2.json",
+      "archive": "ledger_logsumexp2.json.xn",
+      "sha256": "dc9d570129ef9e5a811d6974f3d57525d88f062c4c2a0e1bef9196c32e38b796",
+      "raw": 3484,
+      "xeno": 858,
+      "deflate": 741,
+      "exact": true
+    },
+    {
+      "source": "ledger/lorentz.json",
+      "archive": "ledger_lorentz.json.xn",
+      "sha256": "320ad4edd254504816e47071ad09e9ce9daaa6608b68d3f9ede093a4dbacf3c5",
+      "raw": 1257,
+      "xeno": 493,
+      "deflate": 467,
+      "exact": true
+    },
+    {
+      "source": "ledger/loschmidt_rate.json",
+      "archive": "ledger_loschmidt_rate.json.xn",
+      "sha256": "d65771c146f92d2197e8bf037175d85be7cadaac027127e9d02b92b27382ebee",
+      "raw": 3044,
+      "xeno": 651,
+      "deflate": 596,
+      "exact": true
+    },
+    {
+      "source": "ledger/mel_scale.json",
+      "archive": "ledger_mel_scale.json.xn",
+      "sha256": "dfd95942a08dca5d4d4c29228aeb356b72461cd5ee1ecc3af3eb3e37a172d447",
+      "raw": 1389,
+      "xeno": 564,
+      "deflate": 541,
+      "exact": true
+    },
+    {
+      "source": "ledger/michaelis_menten.json",
+      "archive": "ledger_michaelis_menten.json.xn",
+      "sha256": "48ecc08d9be30ed88c25ec5be3e8ea6e6109c78e064d7b5f5494b60302b037ea",
+      "raw": 1117,
+      "xeno": 484,
+      "deflate": 451,
+      "exact": true
+    },
+    {
+      "source": "ledger/midi_to_hz.json",
+      "archive": "ledger_midi_to_hz.json.xn",
+      "sha256": "62b678572c64b4c66662747fe02d6888413cc16af9f7e4ad47193f9cff137b1c",
+      "raw": 3383,
+      "xeno": 724,
+      "deflate": 662,
+      "exact": true
+    },
+    {
+      "source": "ledger/minp_renorm.json",
+      "archive": "ledger_minp_renorm.json.xn",
+      "sha256": "ef7610b18cb0cd6b21a19ee1d64c91bfd3fb1392e5581cbaddd7f1a076361f37",
+      "raw": 4067,
+      "xeno": 734,
+      "deflate": 652,
+      "exact": true
+    },
+    {
+      "source": "ledger/mish.json",
+      "archive": "ledger_mish.json.xn",
+      "sha256": "ae72988cfc7a682f3ec4a46e86c396dd4952738dc82255a50093b2ebafbdf45a",
+      "raw": 2115,
+      "xeno": 703,
+      "deflate": 678,
+      "exact": true
+    },
+    {
+      "source": "ledger/mm1_queue_wait.json",
+      "archive": "ledger_mm1_queue_wait.json.xn",
+      "sha256": "09126f7180e128381778123550d6386f6662557c505ca4f21368077f171636f9",
+      "raw": 1130,
+      "xeno": 487,
+      "deflate": 455,
+      "exact": true
+    },
+    {
+      "source": "ledger/moe_aux_loss.json",
+      "archive": "ledger_moe_aux_loss.json.xn",
+      "sha256": "4146c7bd63f1b040e9522648f1db45f1dff1a02efa95f88999f2cdf6373d9000",
+      "raw": 1355,
+      "xeno": 472,
+      "deflate": 451,
+      "exact": true
+    },
+    {
+      "source": "ledger/moe_gate2.json",
+      "archive": "ledger_moe_gate2.json.xn",
+      "sha256": "b2dc9ec9100b2d570af9f275acc33afad784eeaea89d122b8cd35a886c0486c3",
+      "raw": 2070,
+      "xeno": 583,
+      "deflate": 526,
+      "exact": true
+    },
+    {
+      "source": "ledger/montgomery_red.json",
+      "archive": "ledger_montgomery_red.json.xn",
+      "sha256": "8a2d2c8c484da1487544124f862c1932bda34b112e39e546669069fb3595a39a",
+      "raw": 1854,
+      "xeno": 582,
+      "deflate": 539,
+      "exact": true
+    },
+    {
+      "source": "ledger/nf4_dequant.json",
+      "archive": "ledger_nf4_dequant.json.xn",
+      "sha256": "c171ce6cd749cd1cff564a69c1d919fe65134f36813537e97639cf8b8c69a9e4",
+      "raw": 678,
+      "xeno": 329,
+      "deflate": 316,
+      "exact": true
+    },
+    {
+      "source": "ledger/oklab_L.json",
+      "archive": "ledger_oklab_L.json.xn",
+      "sha256": "280364f1289f66c384620701f72b54427e8cdb2aa7bfe5d9d49f5713a5be43fe",
+      "raw": 2419,
+      "xeno": 582,
+      "deflate": 534,
+      "exact": true
+    },
+    {
+      "source": "ledger/pendulum_hybrid.json",
+      "archive": "ledger_pendulum_hybrid.json.xn",
+      "sha256": "2bf7fcad462eff7f1677bf091abc6600624cf3f968672a039309c716baf38d7b",
+      "raw": 16276,
+      "xeno": 1217,
+      "deflate": 1129,
+      "exact": true
+    },
+    {
+      "source": "ledger/pmt_finance.json",
+      "archive": "ledger_pmt_finance.json.xn",
+      "sha256": "0b12ac52ae91f3d56ebfb34a86b2d7822c71448f10f17b0b77bb61d7cbb92053",
+      "raw": 4938,
+      "xeno": 955,
+      "deflate": 841,
+      "exact": true
+    },
+    {
+      "source": "ledger/polyblep_saw.json",
+      "archive": "ledger_polyblep_saw.json.xn",
+      "sha256": "3835ea52ef07723175695dc6ff10989de7e3ba02f4645963ecabaa90ca294563",
+      "raw": 2506,
+      "xeno": 561,
+      "deflate": 508,
+      "exact": true
+    },
+    {
+      "source": "ledger/ppo_clip.json",
+      "archive": "ledger_ppo_clip.json.xn",
+      "sha256": "77753b2c8ec42d4a23c2f58b2c8794c8c230bba49123c8163f1f49929bdb9b11",
+      "raw": 1964,
+      "xeno": 601,
+      "deflate": 548,
+      "exact": true
+    },
+    {
+      "source": "ledger/probit_quantile.json",
+      "archive": "ledger_probit_quantile.json.xn",
+      "sha256": "fa55da2b9ed9b4e98196a90545936b7472003ee3a2ecd0d25f4beea596e40661",
+      "raw": 472301,
+      "xeno": 5274,
+      "deflate": 9954,
+      "exact": true
+    },
+    {
+      "source": "ledger/pursuit_curvature.json",
+      "archive": "ledger_pursuit_curvature.json.xn",
+      "sha256": "698806a759528e3fce888438ab2c8b9510316b26667cd7f3a8e20f4669850f38",
+      "raw": 925,
+      "xeno": 386,
+      "deflate": 384,
+      "exact": true
+    },
+    {
+      "source": "ledger/qfi_dephasing.json",
+      "archive": "ledger_qfi_dephasing.json.xn",
+      "sha256": "579eadb1cad01067915dfff78d9f2d489ab60ee3a8128127d7279bbadbb46c50",
+      "raw": 1980,
+      "xeno": 598,
+      "deflate": 572,
+      "exact": true
+    },
+    {
+      "source": "ledger/radix_hit.json",
+      "archive": "ledger_radix_hit.json.xn",
+      "sha256": "f2f6d9dc8153f10f0396c20f00eae2a7fc781f83ddb1a7f66e83fd6de3ab9665",
+      "raw": 452,
+      "xeno": 259,
+      "deflate": 238,
+      "exact": true
+    },
+    {
+      "source": "ledger/rayleigh_phase.json",
+      "archive": "ledger_rayleigh_phase.json.xn",
+      "sha256": "be10f647a31189bccce1dd7b05b21abbe39b6e936d41b2a35fedb6859558629d",
+      "raw": 1822,
+      "xeno": 665,
+      "deflate": 648,
+      "exact": true
+    },
+    {
+      "source": "ledger/rc_circuit.json",
+      "archive": "ledger_rc_circuit.json.xn",
+      "sha256": "5268b5d56135ae649222ab5cf3eb67f0110252151b7249017481a04d0d53357d",
+      "raw": 2340,
+      "xeno": 704,
+      "deflate": 697,
+      "exact": true
+    },
+    {
+      "source": "ledger/repetition_penalty.json",
+      "archive": "ledger_repetition_penalty.json.xn",
+      "sha256": "d14327d2434a10faa919403227dba2358778361ff7dafe1ac341a444030fa49a",
+      "raw": 2147,
+      "xeno": 618,
+      "deflate": 562,
+      "exact": true
+    },
+    {
+      "source": "ledger/rl_distillation.json",
+      "archive": "ledger_rl_distillation.json.xn",
+      "sha256": "76bce5dd7b161a18d4a2b894dc1c4df0136dff211d19c04911708da0471588aa",
+      "raw": 1302,
+      "xeno": 530,
+      "deflate": 510,
+      "exact": true
+    },
+    {
+      "source": "ledger/roc_auc.json",
+      "archive": "ledger_roc_auc.json.xn",
+      "sha256": "9dfd73ffcffdb41929236a0f119846c18447cd0492088b21735de405ab5c908c",
+      "raw": 801,
+      "xeno": 324,
+      "deflate": 312,
+      "exact": true
+    },
+    {
+      "source": "ledger/rope_freq.json",
+      "archive": "ledger_rope_freq.json.xn",
+      "sha256": "70f3d47de04d637a466c3a6b4be234c1758238bdc1699e8b72e6acfe1a01ce8f",
+      "raw": 1157,
+      "xeno": 441,
+      "deflate": 433,
+      "exact": true
+    },
+    {
+      "source": "ledger/rope_rot.json",
+      "archive": "ledger_rope_rot.json.xn",
+      "sha256": "659a2285c8ddc33fdaa8110b4666a577774d9b986a884a703ccdee72859b02b5",
+      "raw": 1741,
+      "xeno": 707,
+      "deflate": 664,
+      "exact": true
+    },
+    {
+      "source": "ledger/rounded_box_sdf.json",
+      "archive": "ledger_rounded_box_sdf.json.xn",
+      "sha256": "494f87fdb58346cae393eaf9d5bf5e4a64776138b05e3a1907e5c4255ed15070",
+      "raw": 2901,
+      "xeno": 720,
+      "deflate": 648,
+      "exact": true
+    },
+    {
+      "source": "ledger/rsi_momentum.json",
+      "archive": "ledger_rsi_momentum.json.xn",
+      "sha256": "ecdded5a048dad7e91771c16276063f30d4b218de7178f64e36ad8e4c7fd7e36",
+      "raw": 1118,
+      "xeno": 501,
+      "deflate": 466,
+      "exact": true
+    },
+    {
+      "source": "ledger/sha_ch.json",
+      "archive": "ledger_sha_ch.json.xn",
+      "sha256": "d02b5f2684c36501a665ba3cb13315736bc0bef0d3319b02a307a273662cd733",
+      "raw": 2009,
+      "xeno": 577,
+      "deflate": 524,
+      "exact": true
+    },
+    {
+      "source": "ledger/sigmoid.json",
+      "archive": "ledger_sigmoid.json.xn",
+      "sha256": "30d1e006d3f8b43f84cd4bdba18bbdc557a6de95b1ee8756fe800179619b9d82",
+      "raw": 2342,
+      "xeno": 683,
+      "deflate": 655,
+      "exact": true
+    },
+    {
+      "source": "ledger/silu.json",
+      "archive": "ledger_silu.json.xn",
+      "sha256": "4c5b17248bd6c6143e1f1a358adea4b8a874b8fcbe327fc945b8bc581a02af39",
+      "raw": 1925,
+      "xeno": 669,
+      "deflate": 653,
+      "exact": true
+    },
+    {
+      "source": "ledger/simplex_noise.json",
+      "archive": "ledger_simplex_noise.json.xn",
+      "sha256": "2a15aa450a7f2cc6b19e3a32ed92a60de8b4e0fd34a96733bad1715a7d35d220",
+      "raw": 1757,
+      "xeno": 497,
+      "deflate": 464,
+      "exact": true
+    },
+    {
+      "source": "ledger/sir_incidence.json",
+      "archive": "ledger_sir_incidence.json.xn",
+      "sha256": "fcaa9b9100dc01ab4a42bcbac872cca36b1cb083f9926adaefaf5c792a605aa3",
+      "raw": 2244,
+      "xeno": 561,
+      "deflate": 497,
+      "exact": true
+    },
+    {
+      "source": "ledger/slerp_weight.json",
+      "archive": "ledger_slerp_weight.json.xn",
+      "sha256": "02687e9ad587a40b95ef62e7021fd19c0ee46b390e3d28217ffa85cfc7e03cc5",
+      "raw": 1625,
+      "xeno": 477,
+      "deflate": 449,
+      "exact": true
+    },
+    {
+      "source": "ledger/smootherstep.json",
+      "archive": "ledger_smootherstep.json.xn",
+      "sha256": "8b5f1a64ea1f31af610221ab3e0ff244b45b11083b9abda13d5476f3b3c41e75",
+      "raw": 2536,
+      "xeno": 654,
+      "deflate": 585,
+      "exact": true
+    },
+    {
+      "source": "ledger/smoothstep.json",
+      "archive": "ledger_smoothstep.json.xn",
+      "sha256": "2f0ae30c98e691690d13c6f2cbd86962b6c460e18f82afe85b93c39f2e21d664",
+      "raw": 1650,
+      "xeno": 591,
+      "deflate": 574,
+      "exact": true
+    },
+    {
+      "source": "ledger/softplus.json",
+      "archive": "ledger_softplus.json.xn",
+      "sha256": "6c86a8ab6eff06f84b3691cbc096e98cc50449c799ef0b49db31862d1a507e1f",
+      "raw": 1722,
+      "xeno": 623,
+      "deflate": 580,
+      "exact": true
+    },
+    {
+      "source": "ledger/solar_elevation.json",
+      "archive": "ledger_solar_elevation.json.xn",
+      "sha256": "ed9f0c80bfbf2833cb01af0379e8093c70350a9a540ef3e921148192dad60651",
+      "raw": 1407,
+      "xeno": 476,
+      "deflate": 469,
+      "exact": true
+    },
+    {
+      "source": "ledger/spring_settle.json",
+      "archive": "ledger_spring_settle.json.xn",
+      "sha256": "aeb3231aa103be2c813e90fcf9db852e340639b5d9f7e9e66e8d6ff725e3b463",
+      "raw": 1298,
+      "xeno": 462,
+      "deflate": 451,
+      "exact": true
+    },
+    {
+      "source": "ledger/sqrt_lo.json",
+      "archive": "ledger_sqrt_lo.json.xn",
+      "sha256": "dd94a2dd9ec19fd1f482d64c6053c44a9f2155492c76405276241e6baf17ed1a",
+      "raw": 868,
+      "xeno": 402,
+      "deflate": 379,
+      "exact": true
+    },
+    {
+      "source": "ledger/srgb_decode.json",
+      "archive": "ledger_srgb_decode.json.xn",
+      "sha256": "a788784e5326448beccf947dd63801c9c6f47230c1c1a4daf447147c124998e5",
+      "raw": 1852,
+      "xeno": 694,
+      "deflate": 658,
+      "exact": true
+    },
+    {
+      "source": "ledger/srgb_gamma.json",
+      "archive": "ledger_srgb_gamma.json.xn",
+      "sha256": "f28be88866db942bdadcce521dc67e467ff1079d0e6c543966b510109e42445e",
+      "raw": 2956,
+      "xeno": 826,
+      "deflate": 825,
+      "exact": true
+    },
+    {
+      "source": "ledger/stefan_boltzmann.json",
+      "archive": "ledger_stefan_boltzmann.json.xn",
+      "sha256": "bae0979aef239b81f1a236604e1a8b72517aa5066fc06be4325ed80bc623f88b",
+      "raw": 799,
+      "xeno": 371,
+      "deflate": 353,
+      "exact": true
+    },
+    {
+      "source": "ledger/swiglu_fused.json",
+      "archive": "ledger_swiglu_fused.json.xn",
+      "sha256": "1d03d54aa6ce0877426426d385edee41503555848d0bf73c95ec6009b528a4b8",
+      "raw": 1866,
+      "xeno": 558,
+      "deflate": 508,
+      "exact": true
+    },
+    {
+      "source": "ledger/tanh_sat.json",
+      "archive": "ledger_tanh_sat.json.xn",
+      "sha256": "7ee3cc7c3851e484159713f6edb32d92bca11ba072ad704ece72cc787c4acdec",
+      "raw": 1599,
+      "xeno": 591,
+      "deflate": 575,
+      "exact": true
+    },
+    {
+      "source": "ledger/temperature_softmax.json",
+      "archive": "ledger_temperature_softmax.json.xn",
+      "sha256": "45575ec38e68d1f72bbb9aed4fb40f02edd50f55e6efa4450fcb6543c0fc85e7",
+      "raw": 2515,
+      "xeno": 715,
+      "deflate": 688,
+      "exact": true
+    },
+    {
+      "source": "ledger/temporal_grad.json",
+      "archive": "ledger_temporal_grad.json.xn",
+      "sha256": "e259ff9e540873e4f31b30deb0a52265d6f4d0d97487fdf78ea1e5c2a22db349",
+      "raw": 711,
+      "xeno": 391,
+      "deflate": 367,
+      "exact": true
+    },
+    {
+      "source": "ledger/uncharted2_tonemap.json",
+      "archive": "ledger_uncharted2_tonemap.json.xn",
+      "sha256": "118b2d046f8c8562d9fd24907c4f8e150727c7bee4e1bff4943695cc15eee06a",
+      "raw": 5383,
+      "xeno": 822,
+      "deflate": 731,
+      "exact": true
+    },
+    {
+      "source": "ledger/web_mercator.json",
+      "archive": "ledger_web_mercator.json.xn",
+      "sha256": "6c5c0f62b5b70f4355b5d5915de89f5dc95a5ed06208ee42597c9e98a03d3100",
+      "raw": 1545,
+      "xeno": 464,
+      "deflate": 472,
+      "exact": true
+    },
+    {
+      "source": "ledger/wind_power_mw.json",
+      "archive": "ledger_wind_power_mw.json.xn",
+      "sha256": "584658eced1cd2c50065a556ab97d41408e27beec0128a015b2ea9863094c73b",
+      "raw": 2355,
+      "xeno": 649,
+      "deflate": 576,
+      "exact": true
+    },
+    {
+      "source": "spear-hall-of-fame.json",
+      "archive": "spear-hall-of-fame.json.xn",
+      "sha256": "6328d845cc26ca3509b42ac705fb61b35d0073a0f516f71718731d2f60216919",
+      "raw": 1635044,
+      "xeno": 44324,
+      "deflate": 61976,
+      "exact": true
+    }
+  ],
+  "totals": {
+    "files": 144,
+    "raw": 3201484,
+    "xeno": 150471,
+    "deflate": 171728
+  }
+}

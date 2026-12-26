@@ -41,6 +41,10 @@ export interface ActivationSpec {
   extraSeeds?: SpearNode[];
 }
 
+// Cold-start ablation (#64): SPEAR_COLD_START=1 removes the exact-law and
+// cross-task bootstrap seeds, so the search must rediscover the shape alone.
+const coldStart = (): boolean => process.env.SPEAR_COLD_START === "1";
+
 export function buildActivationTask(spec: ActivationSpec, points = 400): TaskDef {
   const x = grid(points, spec.lo, spec.hi);
   const y = mapArray(x, spec.fn);
@@ -232,9 +236,9 @@ export function buildActivationTask(spec: ActivationSpec, points = 400): TaskDef
       // shape and must still survive selection, and refineConstants re-fits its
       // constants against the data. On noisy tasks the law is NOT optimal and
       // loses, which is the correct outcome.
-      ...(EXACT_LAWS[spec.id] ? [EXACT_LAWS[spec.id]] : []),
+      ...(!coldStart() && EXACT_LAWS[spec.id] ? [EXACT_LAWS[spec.id]] : []),
       // cultural bootstrap: champions from other tasks, renamed to x
-      ...loadBootstrapSeeds(["x"], spec.id),
+      ...(!coldStart() ? loadBootstrapSeeds(["x"], spec.id) : []),
       ...(spec.extraSeeds ?? []),
       makeNode("sq", { children: [makeNode("var", { name: "x" })] }),
       makeNode("mul", { children: [makeNode("var", { name: "x" }), makeNode("var", { name: "x" })] }),
@@ -631,9 +635,9 @@ export function buildRegressionTask(cfg: {
       }
     },
     seedPool: pureSeeds([
-      ...loadBootstrapSeeds(varNames, cfg.id),
+      ...(!coldStart() ? loadBootstrapSeeds(varNames, cfg.id) : []),
       // the task's own reference law — see the note in buildActivationTask
-      ...(cfg.exactLaw ?? EXACT_LAWS[cfg.id] ? [(cfg.exactLaw ?? EXACT_LAWS[cfg.id]) as SpearNode] : []),
+      ...(!coldStart() && (cfg.exactLaw ?? EXACT_LAWS[cfg.id]) ? [(cfg.exactLaw ?? EXACT_LAWS[cfg.id]) as SpearNode] : []),
       // composite algebraic motifs (softsign / Padé / rsqrt shapes)
       ...compositeSeeds(varNames[0]),
       makeNode("sq", { children: [makeNode("var", { name: varNames[0] })] }),

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1
+
+- Regenerated index.js from the current ledger (the 1.12.0 tarball shipped an older bundle): 143 audited kernels, 79 fast slots after the slow-slot cull.
+
 ## 1.12.0
 
 - Regenerated from the hall-of-fame ledger: 143 audited kernels (was 92), 90 fast slots (was 56).

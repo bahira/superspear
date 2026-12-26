@@ -7,7 +7,7 @@
 //
 // usage: node scripts/xeno-ledger.mjs [outDir]
 // env:   XENO_BIN=/path/to/xeno.exe   (default: ../XENO-2765/bin/xeno.exe)
-import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -33,6 +33,7 @@ const sources = [
 mkdirSync(OUT, { recursive: true });
 
 let raw = 0, xeno = 0, deflate = 0, exact = 0;
+const files = [];
 for (const src of sources) {
   const buf = readFileSync(src);
   const rel = relative(ROOT, src).replace(/[\\/]/g, "_");
@@ -46,6 +47,29 @@ for (const src of sources) {
   raw += buf.length;
   xeno += statSync(packed).size;
   deflate += deflateSync(buf, { level: 9 }).length;
+  files.push({
+    source: relative(ROOT, src).replace(/[\\/]/g, "/"),
+    archive: rel + ".xn",
+    sha256: sha(buf),
+    raw: buf.length,
+    xeno: statSync(packed).size,
+    deflate: deflateSync(buf, { level: 9 }).length,
+    exact: ok,
+  });
+}
+
+// Manifest checked in with the archive: lets CI verify coverage, freshness and
+// the size claim without the xeno binary (scripts/test-xeno-ledger.mjs).
+if (exact === sources.length) {
+  files.sort((a, b) => a.source.localeCompare(b.source));
+  const manifest = {
+    codec: "xeno",
+    generatedBy: "scripts/xeno-ledger.mjs",
+    files,
+    totals: { files: sources.length, raw, xeno, deflate },
+  };
+  // the archive itself is gitignored: the manifest is the checked-in artifact
+  writeFileSync(join(ROOT, ".xeno-ledger-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 }
 
 const pct = (v) => ((100 * v) / raw).toFixed(2) + "%";

@@ -22,7 +22,7 @@
 
 SPEAR is an open-source symbolic regression engine. It searches for closed-form mathematical expressions with seeded genetic programming and Pareto selection, then exports them as WebAssembly, C99/CUDA C, and PyTorch kernels. Every result is tracked in a versioned ledger recording accuracy against computational cost.
 
-The published package (`spear-kernels` `1.12.0`) ships **`143` audited kernels** (`79` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
+The published package (`spear-kernels` `1.12.1`) ships **`143` audited kernels** (`79` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
 
 ## Master Infographic
 
@@ -83,7 +83,7 @@ Every number comes from [`ledger/`](ledger) and is summarised in [`RESEARCH-REFE
 | Solved to MSE ≤ 1e-12 / ≤ 1e-8 | **84** / **88** |
 | Validated fast slots | **79** |
 | Kernels faster than their exact reference (ALU/SFU cost model) | **45** |
-| Published package | `spear-kernels` 1.12.0, zero runtime dependencies |
+| Published package | `spear-kernels` 1.12.1, zero runtime dependencies |
 
 ## What Is Verified
 

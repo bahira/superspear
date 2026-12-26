@@ -1,0 +1,66 @@
+{
+  "damped_pendulum": {
+    "task": "damped_pendulum",
+    "seed": 9999,
+    "points": 24,
+    "formula": "((-1.310633 * ((max(cos(t), 0.682826) * -0.71535) - cos((2.787312 * t)))) + -0.707513)",
+    "metric": 0.0006756423002196924,
+    "ledgerMetric": 0.0006756423002196924,
+    "budget": 0.0001,
+    "maxRelC99Wasm": 0.000004391,
+    "maxRelWasmJs": 0,
+    "runtimes": [
+      "js",
+      "wasm",
+      "c99"
+    ]
+  },
+  "sigmoid": {
+    "task": "sigmoid",
+    "seed": 9999,
+    "points": 24,
+    "formula": "(1 / (1 + exp((-x))))",
+    "metric": 0,
+    "ledgerMetric": 0,
+    "budget": 0.0001,
+    "maxRelC99Wasm": 1.695e-7,
+    "maxRelWasmJs": 0,
+    "runtimes": [
+      "js",
+      "wasm",
+      "c99"
+    ]
+  },
+  "silu": {
+    "task": "silu",
+    "seed": 9999,
+    "points": 24,
+    "formula": "(x / (1 + exp((-x))))",
+    "metric": 0,
+    "ledgerMetric": 0,
+    "budget": 0.0001,
+    "maxRelC99Wasm": 1.285e-7,
+    "maxRelWasmJs": 0,
+    "runtimes": [
+      "js",
+      "wasm",
+      "c99"
+    ]
+  },
+  "softplus": {
+    "task": "softplus",
+    "seed": 9999,
+    "points": 24,
+    "formula": "log(max((1 + exp(x)), 1e-30))",
+    "metric": 0,
+    "ledgerMetric": 0,
+    "budget": 0.0001,
+    "maxRelC99Wasm": 1.171e-7,
+    "maxRelWasmJs": 0,
+    "runtimes": [
+      "js",
+      "wasm",
+      "c99"
+    ]
+  }
+}

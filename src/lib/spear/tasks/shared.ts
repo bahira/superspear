@@ -347,11 +347,26 @@ export function buildKvTask(): TaskDef {
  * renamed to the target task's variables; oversized trees are dropped and the
  * smallest shapes come first. Enabled whenever the ledger file exists.
  */
+// The ledger is ~3 MB and loadBootstrapSeeds runs once per task build: parse it
+// once per path instead of once per task (measured ~28% of a discovery run in
+// I/O before this cache).
+let bootstrapLedgerCache: { path: string; ledger: Record<string, { tree?: SerializedNode; taskId?: string }> } | null = null;
+
+function bootstrapLedger(path: string): Record<string, { tree?: SerializedNode; taskId?: string }> {
+  if (bootstrapLedgerCache === null || bootstrapLedgerCache.path !== path) {
+    bootstrapLedgerCache = {
+      path,
+      ledger: JSON.parse(readFileSync(/*turbopackIgnore: true*/ path, "utf8")) as Record<string, { tree?: SerializedNode; taskId?: string }>,
+    };
+  }
+  return bootstrapLedgerCache.ledger;
+}
+
 export function loadBootstrapSeeds(varNames: string[], excludeId: string, maxSeeds = 5): SpearNode[] {
   if (process.env.SPEAR_NO_BOOTSTRAP === "1") return [];
   try {
     const path = process.env.SPEAR_LEDGER ?? "spear-hall-of-fame.json";
-    const ledger = JSON.parse(readFileSync(/*turbopackIgnore: true*/ path, "utf8")) as Record<string, { tree?: SerializedNode; taskId?: string }>;
+    const ledger = bootstrapLedger(path);
     const candidates: SpearNode[] = [];
     for (const [id, entry] of Object.entries(ledger)) {
       if (id === excludeId || !entry.tree) continue;
