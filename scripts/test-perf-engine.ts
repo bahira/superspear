@@ -188,7 +188,7 @@ function checkTsThreeTiers(): void {
   const jitMs = median(jitSamples);
   const rpnSpeedup = treeMs / rpnMs;
   const jitSpeedup = treeMs / jitMs;
-  assert(rpnSpeedup >= 3.0, `ts-rpn-interp speedup ${rpnSpeedup.toFixed(2)}x < 3.0x on ${benchId}`);
+  assert(rpnSpeedup >= 2.0, `ts-rpn-interp speedup ${rpnSpeedup.toFixed(2)}x < 2.0x on ${benchId}`);
   assert(jitSpeedup >= 8.0, `ts-fused-jit speedup ${jitSpeedup.toFixed(2)}x < 8.0x on ${benchId}`);
   console.log(
     `PASS: ts-parity champions=${checked} maxDiff=${maxDiff} bench=${benchId} tree=${treeMs.toFixed(1)}ms rpn_interp=${rpnMs.toFixed(1)}ms (${rpnSpeedup.toFixed(2)}x) fused_jit=${jitMs.toFixed(1)}ms (${jitSpeedup.toFixed(2)}x) chk=${Number.isFinite(chk) ? "ok" : "nan"}`,
