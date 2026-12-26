@@ -43,7 +43,7 @@ impl Lcg {
 }
 
 fn scope_for(prog: &Program, rng: &mut Lcg) -> Vec<f64> {
-    prog.vars.iter().map(|v| rng.range(-4.0, 4.0)).collect()
+    prog.vars.iter().map(|_v| rng.range(-4.0, 4.0)).collect()
 }
 
 fn close(a: f64, b: f64) -> bool {
@@ -209,7 +209,7 @@ fn emitted_rust_compiles_and_matches_vm() {
         let main = dir.join("main.rs");
         let prog = Program::compile(tree);
         // appelle le kernel scalaire sur une entrée fixed par variable
-        let scope: Vec<f64> = prog.vars.iter().map(|v| rng.range(0.2, 1.4)).collect();
+        let scope: Vec<f64> = prog.vars.iter().map(|_v| rng.range(0.2, 1.4)).collect();
         let args: Vec<String> = scope.iter().map(|v| format!("{:?}", v)).collect();
         let fname = format!("spear_{}", id.replace('-', "_"));
         std::fs::write(
