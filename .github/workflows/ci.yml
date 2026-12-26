@@ -98,6 +98,13 @@ jobs:
       - name: Deployment Pareto gate
         run: npx tsx scripts/test-deployment-pareto.ts
 
+      # Issue #80: family-aware held-out split (deterministic, leak-free), and
+      # a task replayed end-to-end with explicit JS/WASM/C99 tolerances.
+      - name: Held-out split gate
+        run: npx tsx scripts/test-heldout-gate.ts
+      - name: Task replay (silu)
+        run: npx tsx scripts/replay-task.ts silu
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).
