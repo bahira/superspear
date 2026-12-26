@@ -8497,17 +8497,26 @@ function evolve(cfg, fitnessFn) {
   let evals = 0;
   const crossoverRate = cfg.crossoverRate ?? 0.8;
   const mutationRate = cfg.mutationRate ?? 0.35;
-  for (let gen = 0; gen < cfg.generations; gen++) {
-    const results = population.map((ind) => {
+  const fitnessCache = /* @__PURE__ */ new Map();
+  let lastImproveGen = 0;
+  let stoppedEarly = false;
+  let gen = 0;
+  for (; gen < cfg.generations; gen++) {
+    const keys = population.map((ind) => canonicalKey(ind));
+    const results = population.map((ind, i) => {
+      const hit = fitnessCache.get(keys[i]);
+      if (hit) return hit;
       evals++;
-      return fitnessFn(ind);
+      const r = fitnessFn(ind);
+      fitnessCache.set(keys[i], r);
+      return r;
     });
+    if (fitnessCache.size > 2e5) fitnessCache.clear();
     const objs = results.map((r) => ({ fitness: r.fitness, size: r.size, violation: r.violation }));
     for (let i = 0; i < population.length; i++) {
-      const key = canonicalKey(population[i]);
-      const prev = archive.get(key);
+      const prev = archive.get(keys[i]);
       if (!prev || results[i].fitness > prev.obj.fitness) {
-        archive.set(key, { node: population[i], obj: results[i] });
+        archive.set(keys[i], { node: population[i], obj: results[i] });
       }
     }
     let genBest = 0;
@@ -8516,6 +8525,7 @@ function evolve(cfg, fitnessFn) {
       bestFitness = results[genBest].fitness;
       best = population[genBest];
       bestExtra = results[genBest].extra;
+      lastImproveGen = gen;
     }
     history.push({
       generation: gen,
@@ -8523,6 +8533,16 @@ function evolve(cfg, fitnessFn) {
       bestSize: best.size,
       bestExtra
     });
+    if (cfg.stopAtFitness !== void 0 && bestFitness >= cfg.stopAtFitness) {
+      stoppedEarly = true;
+      gen++;
+      break;
+    }
+    if (cfg.stallGenerations !== void 0 && gen - lastImproveGen >= cfg.stallGenerations) {
+      stoppedEarly = true;
+      gen++;
+      break;
+    }
     const ranks = nonDominatedSort(objs);
     const maxRank = Math.max(...ranks);
     const byFront = Array.from({ length: maxRank + 1 }, () => []);
@@ -8559,10 +8579,17 @@ function evolve(cfg, fitnessFn) {
     }
     population = newPop;
   }
-  const frontObjs = population.map((p) => fitnessFn(p));
+  const frontObjs = population.map((p) => {
+    const key = canonicalKey(p);
+    const hit = fitnessCache.get(key);
+    if (hit) return hit;
+    evals++;
+    const r = fitnessFn(p);
+    fitnessCache.set(key, r);
+    return r;
+  });
   const ranksFinal = nonDominatedSort(frontObjs.map((r) => ({ fitness: r.fitness, size: r.size })));
   const frontIdx = population.filter((_, i) => ranksFinal[i] === 0);
-  evals += population.length;
   const archiveFront = [...archive.values()].filter((e) => Number.isFinite(e.obj.fitness)).sort((a, b) => b.obj.fitness - a.obj.fitness).slice(0, 8).map((e) => e.node);
   return {
     best,
@@ -8571,7 +8598,9 @@ function evolve(cfg, fitnessFn) {
     front: frontIdx.length > 0 ? frontIdx : archiveFront,
     history,
     durationMs: Date.now() - t0,
-    evals
+    evals,
+    generationsRun: gen,
+    stoppedEarly
   };
 }
 var BINARY, UNARY, ALL_OPS, ALGEBRAIC_OPS, rngState, OP_COST, TRANSCENDENTAL_OPS, DEFAULT_TRANSCENDENTAL_COST, CLOSED_FORMS, PY;
@@ -40679,9 +40708,10 @@ function discoverInvariant(trajectories, opts = {}) {
   };
   const gens = Math.max(15, Math.min(200, Math.round(opts.generations ?? 70)));
   const pop = Math.max(20, Math.min(300, Math.round(opts.populationSize ?? 120)));
+  const maxDepth = Math.max(3, Math.min(8, Math.round(opts.maxDepth ?? 4)));
   const ops = ["add", "sub", "mul", "sq", "abs", "neg"];
   const result = evolve(
-    { variables: vars, constRange: [-3, 3], ops, maxDepth: 4, populationSize: pop, generations: gens },
+    { variables: vars, constRange: [-3, 3], ops, maxDepth, populationSize: pop, generations: gens },
     (node2) => {
       try {
         const ev = evalRatio(node2);

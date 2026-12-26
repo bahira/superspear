@@ -256,7 +256,7 @@ Arithmetic is documented in [`src/lib/spear/benchmarks.ts`](./src/lib/spear/benc
 
 ### 🎚️ Two operating points per law: `precise` and `fast`
 
-One formula per task hides the accuracy/latency trade-off that real deployments live by. The ledger keeps **two validated forms per task**: the *precise* champion (lowest error ever found) and the *fast* variant (cheapest form that still passes the engine's level-2 validation gate). **90 of 143 ledger kernels** keep a validated fast slot (87 strictly cheaper than their champion); the rest have champions already at minimal algebraic cost (nothing cheaper passes the validation gate).
+One formula per task hides the accuracy/latency trade-off that real deployments live by. The ledger keeps **two validated forms per task**: the *precise* champion (lowest error ever found) and the *fast* variant (cheapest form that still passes the engine's level-2 validation gate). **91 of 143 ledger kernels** keep a validated fast slot (88 strictly cheaper than their champion); the rest have champions already at minimal algebraic cost (nothing cheaper passes the validation gate).
 
 Biggest fast-slot wins (cost = precise → fast, in ALU/SFU units):
 
