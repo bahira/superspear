@@ -119,6 +119,11 @@ jobs:
       - name: Cost-aware Pareto gate
         run: npx tsx scripts/test-pareto-k.ts
 
+      # Issue #42: the checked-in XENO ledger archive covers every source, is
+      # fresh (sha256) and keeps its size claim over deflate-9 (no binary needed).
+      - name: XENO ledger archive gate
+        run: node scripts/test-xeno-ledger.mjs
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).

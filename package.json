@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ledger:archive": "node scripts/xeno-ledger.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
