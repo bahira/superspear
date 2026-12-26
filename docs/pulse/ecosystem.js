@@ -18,7 +18,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno/",
     repo: "bahira/xeno",
     group: "Core",
-    desc: "Bit-exact BF16, XNF8 UE8M0/O_DIRECT, DFlash2, DS41-Fast & SimpleLoop LoopKV hub",
+    desc: "Bit-exact BF16, FITQ 2.0, GB10 ULTRA-SPEED v2 (1412.9 GB/s), CSA2 368 B/tok & S1-S4 Q2-H8 hub",
   },
   {
     id: "xeno-lang",
