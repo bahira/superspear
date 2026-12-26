@@ -65,6 +65,12 @@ jobs:
       - name: MCP server smoke test
         run: node scripts/test-mcp.js
 
+      # discover is minutes long and used to time out clients silently: it now
+      # streams MCP progress notifications, and run_benchmark is a real async
+      # job with a poll tool (issue #73).
+      - name: MCP progress notifications + async benchmark job
+        run: node scripts/test-mcp-async.js
+
       # The "MCP-native" pitch needs a bin, not a clone + npx tsx. The bundle is
       # generated (like the kernels package), so regenerate and fail on drift,
       # then run the same smoke test against the shippable artifact.

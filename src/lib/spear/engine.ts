@@ -1261,6 +1261,8 @@ export interface EvolveConfig extends GpConfig {
   stopAtFitness?: number;
   /** Objective mode: stop after this many generations without a new best. */
   stallGenerations?: number;
+  /** Progress hook: called once per generation (MCP progress notifications, logs). */
+  onGeneration?: (rec: GenerationRecord) => void;
 }
 
 export interface GenerationRecord {
@@ -1336,6 +1338,7 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
       bestSize: best.size,
       bestExtra,
     });
+    cfg.onGeneration?.(history[history.length - 1]);
 
     // Objective mode: the generation budget is an upper bound, not the goal.
     if (cfg.stopAtFitness !== undefined && bestFitness >= cfg.stopAtFitness) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPEAR MCP Server — exposes the symbolic regression engine to LLM agents.
 //
-// Tools: discover, discover_codec, fuse_kernels, discover_policy, discover_bf16, discover_index, discover_bound, discover_grad, discover_control, discover_ode, emit_fast, list_kernels, get_kernel, evaluate_kernel, run_benchmark
+// Tools: discover, discover_codec, fuse_kernels, discover_policy, discover_bf16, discover_index, discover_bound, discover_grad, discover_control, discover_ode, emit_fast, list_kernels, get_kernel, evaluate_kernel, run_benchmark, run_benchmark_status, run_benchmark_cancel
 // Transport: stdio (standard for local MCP servers)
 //
 // Usage: npx tsx src/mcp/server.ts
@@ -61,6 +61,7 @@ import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { spawn, type ChildProcess } from "node:child_process";
 
 // ---------------------------------------------------------------------------
 // Ledger access
@@ -131,7 +132,7 @@ server.tool(
     backend: z.enum(["auto", "ts", "rust"]).optional().describe("Evolution backend: 'auto' (default, uses multi-thread spear-rs if built else TS RPN VM), 'ts', or 'rust'."),
     verifySpeed: z.boolean().optional().describe("When true, compile and time top accurate Pareto candidates with gcc -std=c99 -O3 -march=native to select the fastest measured kernel."),
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
     try {
       const target = parseFormula(formula);
       const vars = [...new Set(collectVarNames(target))];
@@ -287,6 +288,30 @@ server.tool(
           return simplify(cand);
         };
 
+        // MCP progress: a discover run is minutes long and clients time out on
+        // silence. When the request carries a progressToken, stream one
+        // notification per ~5% of the budget (the TS backend only: spear-rs has
+        // no per-generation callback). Fire-and-forget - progress must never
+        // slow or fail the search.
+        const progressToken = extra?._meta?.progressToken;
+        let lastNotified = -1;
+        const notifyProgress = progressToken === undefined
+          ? undefined
+          : (rec: { generation: number; bestFitness: number }) => {
+              const step = Math.max(1, Math.floor(gens / 20));
+              if (rec.generation !== gens - 1 && rec.generation - lastNotified < step) return;
+              lastNotified = rec.generation;
+              void extra.sendNotification({
+                method: "notifications/progress",
+                params: {
+                  progressToken,
+                  progress: rec.generation + 1,
+                  total: gens,
+                  message: `generation ${rec.generation + 1}/${gens} - best fitness ${rec.bestFitness.toFixed(4)}`,
+                },
+              }).catch(() => {});
+            };
+
         const hybrid = evolveHybrid(
           {
             variables: vars,
@@ -311,6 +336,7 @@ server.tool(
                 maxDepth: 5,
                 populationSize: pop,
                 generations: gens,
+                ...(notifyProgress ? { onGeneration: notifyProgress } : {}),
               }, (node) => {
                 try {
                   const pred = evalNodeFast(node, varsMap, rows, evalScratch);
@@ -1020,25 +1046,151 @@ server.tool(
 );
 
 // ---------------------------------------------------------------------------
-// Tool 5: run_benchmark — launch discovery on all tasks
+// Tool 5: run_benchmark - real farm run as an async job
+//
+// The farm takes minutes and writes the hall-of-fame ledger, so a blocking
+// tool call is the wrong shape (clients time out). This is the stdio analog of
+// the REST run/poll pattern (src/app/api/spear/run + runs/[id]): the call
+// returns a job id immediately, the child process keeps running, and
+// run_benchmark_status polls the ring-buffered log.
 // ---------------------------------------------------------------------------
+
+interface BenchmarkJob {
+  id: string;
+  status: "running" | "completed" | "failed" | "cancelled";
+  command: string;
+  startedAt: number;
+  finishedAt?: number;
+  exitCode?: number | null;
+  log: string[];
+  child?: ChildProcess;
+}
+
+const benchmarkJobs = new Map<string, BenchmarkJob>();
+let benchmarkJobSeq = 0;
+const JOB_LOG_LINES = 400;
+
+function repoRootWithFarm(): string | null {
+  let dir = process.cwd();
+  for (let i = 0; i < 6; i++) {
+    if (existsSync(join(dir, "scripts", "run-farm.ts"))) return dir;
+    const up = join(dir, "..");
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+
+function activeBenchmark(): BenchmarkJob | undefined {
+  return [...benchmarkJobs.values()].find((j) => j.status === "running");
+}
+
+function jobSummary(j: BenchmarkJob, lines: number) {
+  return {
+    job_id: j.id,
+    status: j.status,
+    command: j.command,
+    started_at: new Date(j.startedAt).toISOString(),
+    finished_at: j.finishedAt ? new Date(j.finishedAt).toISOString() : null,
+    duration_s: +(((j.finishedAt ?? Date.now()) - j.startedAt) / 1000).toFixed(1),
+    exit_code: j.exitCode ?? null,
+    log_tail: j.log.slice(-lines),
+  };
+}
 
 server.tool(
   "run_benchmark",
-  "Run the SPEAR grounded loop on selected tasks. Returns breakthrough records.",
+  "Launch a real SPEAR farm run (scripts/run-farm.ts) as an async job and return immediately with a job id. Poll with run_benchmark_status; the run merges its findings into the hall-of-fame ledger when it completes. Needs the superspear repo checkout (script + tsx runtime) in the working directory tree.",
   {
     budget: z.number().optional().default(500).describe("Iterations per task (500 recommended)"),
     taskIds: z.array(z.string()).optional().describe("Subset of task IDs (default: all)"),
+    workers: z.number().optional().default(4).describe("Parallel worker processes"),
+    seed: z.number().optional().describe("Farm seed (default: random)"),
   },
-  async ({ budget: bud, taskIds }) => {
-    // This would normally spawn the farm; for MCP simplicity we report status.
-    return ok(JSON.stringify({
-      note: "To launch a real pass, use: npx tsx scripts/run-farm.ts <seed> <budget> <workers> [taskIds]",
-      total_tasks_in_registry: Object.keys(loadLedger()).length,
-      suggested_command: taskIds?.length
-        ? `npx tsx scripts/run-farm.ts $(date +%s) ${bud} ${taskIds.length} ${taskIds.join(",")}`
-        : `npx tsx scripts/run-farm.ts $(date +%s) ${bud} 6`,
-    }));
+  async ({ budget: bud, taskIds, workers, seed }) => {
+    const root = repoRootWithFarm();
+    if (!root) return err("run_benchmark needs the superspear repo: scripts/run-farm.ts not found from the current directory.");
+    const tsxCli = join(root, "node_modules", "tsx", "dist", "cli.mjs");
+    if (!existsSync(tsxCli)) return err(`tsx is not installed in ${root} - run npm install first.`);
+    const running = activeBenchmark();
+    if (running) {
+      return err(`a farm run is already in progress (${running.id}) - the ledger has a single-writer lock; poll or cancel it first.`);
+    }
+    const farmSeed = seed ?? Math.floor(Math.random() * 1e9);
+    const budget = clampInt(bud, 1, 100000);
+    const workerCount = clampInt(workers, 1, 16);
+    const args = [tsxCli, "scripts/run-farm.ts", String(farmSeed), String(budget), String(workerCount)];
+    if (taskIds?.length) args.push(taskIds.join(","));
+    const command = `npx tsx scripts/run-farm.ts ${farmSeed} ${budget} ${workerCount}${taskIds?.length ? " " + taskIds.join(",") : ""}`;
+    const job: BenchmarkJob = {
+      id: `job_${Date.now().toString(36)}_${++benchmarkJobSeq}`,
+      status: "running",
+      command,
+      startedAt: Date.now(),
+      log: [],
+    };
+    const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    job.child = child;
+    const append = (chunk: Buffer) => {
+      for (const line of chunk.toString().split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        job.log.push(line);
+        if (job.log.length > JOB_LOG_LINES) job.log.splice(0, job.log.length - JOB_LOG_LINES);
+      }
+    };
+    child.stdout?.on("data", append);
+    child.stderr?.on("data", append);
+    child.on("error", (e) => {
+      job.status = "failed";
+      job.finishedAt = Date.now();
+      job.log.push(`spawn error: ${String(e)}`);
+    });
+    child.on("exit", (code) => {
+      job.exitCode = code;
+      job.finishedAt = Date.now();
+      if (job.status !== "cancelled") job.status = code === 0 ? "completed" : "failed";
+      job.child = undefined;
+    });
+    benchmarkJobs.set(job.id, job);
+    const finished = [...benchmarkJobs.values()].filter((j) => j.status !== "running");
+    if (finished.length > 20) benchmarkJobs.delete(finished[0].id);
+    return ok({
+      job_id: job.id,
+      status: "running",
+      command,
+      poll_with: "run_benchmark_status",
+      note: "the farm merges into the ledger only on completion (single-writer .farm-lock)",
+    });
+  }
+);
+
+server.tool(
+  "run_benchmark_status",
+  "Poll an async benchmark job started by run_benchmark: status, exit code, duration and the tail of its log.",
+  {
+    jobId: z.string().describe("Job id returned by run_benchmark"),
+    lines: z.number().optional().default(40).describe("Log lines to return from the tail"),
+  },
+  async ({ jobId, lines }) => {
+    const job = benchmarkJobs.get(jobId);
+    if (!job) return err(`unknown job '${jobId}' - jobs live in this server process; start one with run_benchmark.`);
+    return ok(jobSummary(job, clampInt(lines, 1, JOB_LOG_LINES)));
+  }
+);
+
+server.tool(
+  "run_benchmark_cancel",
+  "Cancel a running benchmark job (kills the farm child process; partial results are not merged).",
+  {
+    jobId: z.string().describe("Job id returned by run_benchmark"),
+  },
+  async ({ jobId }) => {
+    const job = benchmarkJobs.get(jobId);
+    if (!job) return err(`unknown job '${jobId}'.`);
+    if (job.status !== "running") return ok({ job_id: job.id, status: job.status, note: "nothing to cancel" });
+    job.status = "cancelled";
+    job.child?.kill();
+    return ok({ job_id: job.id, status: "cancelled", note: "kill signal sent; the ledger is not merged" });
   }
 );
 

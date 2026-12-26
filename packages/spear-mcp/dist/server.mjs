@@ -8533,6 +8533,7 @@ function evolve(cfg, fitnessFn) {
       bestSize: best.size,
       bestExtra
     });
+    cfg.onGeneration?.(history[history.length - 1]);
     if (cfg.stopAtFitness !== void 0 && bestFitness >= cfg.stopAtFitness) {
       stoppedEarly = true;
       gen++;
@@ -41919,6 +41920,7 @@ function evolveHybrid(req, backend, onRust, onTs) {
 // src/mcp/server.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join3 } from "node:path";
+import { spawn } from "node:child_process";
 function findLedger() {
   const here = import.meta.dirname ?? ".";
   const candidates = [
@@ -41972,7 +41974,7 @@ server.tool(
     backend: external_exports.enum(["auto", "ts", "rust"]).optional().describe("Evolution backend: 'auto' (default, uses multi-thread spear-rs if built else TS RPN VM), 'ts', or 'rust'."),
     verifySpeed: external_exports.boolean().optional().describe("When true, compile and time top accurate Pareto candidates with gcc -std=c99 -O3 -march=native to select the fastest measured kernel.")
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
     try {
       const target = parseFormula(formula);
       const vars = [...new Set(collectVarNames2(target))];
@@ -42106,6 +42108,23 @@ server.tool(
           }
           return simplify2(cand);
         };
+        const progressToken = extra?._meta?.progressToken;
+        let lastNotified = -1;
+        const notifyProgress = progressToken === void 0 ? void 0 : (rec) => {
+          const step = Math.max(1, Math.floor(gens / 20));
+          if (rec.generation !== gens - 1 && rec.generation - lastNotified < step) return;
+          lastNotified = rec.generation;
+          void extra.sendNotification({
+            method: "notifications/progress",
+            params: {
+              progressToken,
+              progress: rec.generation + 1,
+              total: gens,
+              message: `generation ${rec.generation + 1}/${gens} - best fitness ${rec.bestFitness.toFixed(4)}`
+            }
+          }).catch(() => {
+          });
+        };
         const hybrid = evolveHybrid(
           {
             variables: vars,
@@ -42129,7 +42148,8 @@ server.tool(
                 ops: opsList,
                 maxDepth: 5,
                 populationSize: pop,
-                generations: gens
+                generations: gens,
+                ...notifyProgress ? { onGeneration: notifyProgress } : {}
               }, (node2) => {
                 try {
                   const pred = evalNodeFast(node2, varsMap, rows, evalScratch);
@@ -42752,19 +42772,125 @@ server.tool(
     return ok(JSON.stringify({ id, slot, inputs, result: val }));
   }
 );
+var benchmarkJobs = /* @__PURE__ */ new Map();
+var benchmarkJobSeq = 0;
+var JOB_LOG_LINES = 400;
+function repoRootWithFarm() {
+  let dir = process.cwd();
+  for (let i = 0; i < 6; i++) {
+    if (existsSync2(join3(dir, "scripts", "run-farm.ts"))) return dir;
+    const up = join3(dir, "..");
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+function activeBenchmark() {
+  return [...benchmarkJobs.values()].find((j) => j.status === "running");
+}
+function jobSummary(j, lines) {
+  return {
+    job_id: j.id,
+    status: j.status,
+    command: j.command,
+    started_at: new Date(j.startedAt).toISOString(),
+    finished_at: j.finishedAt ? new Date(j.finishedAt).toISOString() : null,
+    duration_s: +(((j.finishedAt ?? Date.now()) - j.startedAt) / 1e3).toFixed(1),
+    exit_code: j.exitCode ?? null,
+    log_tail: j.log.slice(-lines)
+  };
+}
 server.tool(
   "run_benchmark",
-  "Run the SPEAR grounded loop on selected tasks. Returns breakthrough records.",
+  "Launch a real SPEAR farm run (scripts/run-farm.ts) as an async job and return immediately with a job id. Poll with run_benchmark_status; the run merges its findings into the hall-of-fame ledger when it completes. Needs the superspear repo checkout (script + tsx runtime) in the working directory tree.",
   {
     budget: external_exports.number().optional().default(500).describe("Iterations per task (500 recommended)"),
-    taskIds: external_exports.array(external_exports.string()).optional().describe("Subset of task IDs (default: all)")
+    taskIds: external_exports.array(external_exports.string()).optional().describe("Subset of task IDs (default: all)"),
+    workers: external_exports.number().optional().default(4).describe("Parallel worker processes"),
+    seed: external_exports.number().optional().describe("Farm seed (default: random)")
   },
-  async ({ budget: bud, taskIds }) => {
-    return ok(JSON.stringify({
-      note: "To launch a real pass, use: npx tsx scripts/run-farm.ts <seed> <budget> <workers> [taskIds]",
-      total_tasks_in_registry: Object.keys(loadLedger()).length,
-      suggested_command: taskIds?.length ? `npx tsx scripts/run-farm.ts $(date +%s) ${bud} ${taskIds.length} ${taskIds.join(",")}` : `npx tsx scripts/run-farm.ts $(date +%s) ${bud} 6`
-    }));
+  async ({ budget: bud, taskIds, workers, seed }) => {
+    const root = repoRootWithFarm();
+    if (!root) return err("run_benchmark needs the superspear repo: scripts/run-farm.ts not found from the current directory.");
+    const tsxCli = join3(root, "node_modules", "tsx", "dist", "cli.mjs");
+    if (!existsSync2(tsxCli)) return err(`tsx is not installed in ${root} - run npm install first.`);
+    const running = activeBenchmark();
+    if (running) {
+      return err(`a farm run is already in progress (${running.id}) - the ledger has a single-writer lock; poll or cancel it first.`);
+    }
+    const farmSeed = seed ?? Math.floor(Math.random() * 1e9);
+    const budget = clampInt(bud, 1, 1e5);
+    const workerCount = clampInt(workers, 1, 16);
+    const args = [tsxCli, "scripts/run-farm.ts", String(farmSeed), String(budget), String(workerCount)];
+    if (taskIds?.length) args.push(taskIds.join(","));
+    const command = `npx tsx scripts/run-farm.ts ${farmSeed} ${budget} ${workerCount}${taskIds?.length ? " " + taskIds.join(",") : ""}`;
+    const job = {
+      id: `job_${Date.now().toString(36)}_${++benchmarkJobSeq}`,
+      status: "running",
+      command,
+      startedAt: Date.now(),
+      log: []
+    };
+    const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    job.child = child;
+    const append = (chunk) => {
+      for (const line of chunk.toString().split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        job.log.push(line);
+        if (job.log.length > JOB_LOG_LINES) job.log.splice(0, job.log.length - JOB_LOG_LINES);
+      }
+    };
+    child.stdout?.on("data", append);
+    child.stderr?.on("data", append);
+    child.on("error", (e) => {
+      job.status = "failed";
+      job.finishedAt = Date.now();
+      job.log.push(`spawn error: ${String(e)}`);
+    });
+    child.on("exit", (code) => {
+      job.exitCode = code;
+      job.finishedAt = Date.now();
+      if (job.status !== "cancelled") job.status = code === 0 ? "completed" : "failed";
+      job.child = void 0;
+    });
+    benchmarkJobs.set(job.id, job);
+    const finished = [...benchmarkJobs.values()].filter((j) => j.status !== "running");
+    if (finished.length > 20) benchmarkJobs.delete(finished[0].id);
+    return ok({
+      job_id: job.id,
+      status: "running",
+      command,
+      poll_with: "run_benchmark_status",
+      note: "the farm merges into the ledger only on completion (single-writer .farm-lock)"
+    });
+  }
+);
+server.tool(
+  "run_benchmark_status",
+  "Poll an async benchmark job started by run_benchmark: status, exit code, duration and the tail of its log.",
+  {
+    jobId: external_exports.string().describe("Job id returned by run_benchmark"),
+    lines: external_exports.number().optional().default(40).describe("Log lines to return from the tail")
+  },
+  async ({ jobId, lines }) => {
+    const job = benchmarkJobs.get(jobId);
+    if (!job) return err(`unknown job '${jobId}' - jobs live in this server process; start one with run_benchmark.`);
+    return ok(jobSummary(job, clampInt(lines, 1, JOB_LOG_LINES)));
+  }
+);
+server.tool(
+  "run_benchmark_cancel",
+  "Cancel a running benchmark job (kills the farm child process; partial results are not merged).",
+  {
+    jobId: external_exports.string().describe("Job id returned by run_benchmark")
+  },
+  async ({ jobId }) => {
+    const job = benchmarkJobs.get(jobId);
+    if (!job) return err(`unknown job '${jobId}'.`);
+    if (job.status !== "running") return ok({ job_id: job.id, status: job.status, note: "nothing to cancel" });
+    job.status = "cancelled";
+    job.child?.kill();
+    return ok({ job_id: job.id, status: "cancelled", note: "kill signal sent; the ledger is not merged" });
   }
 );
 function num(v, fallback) {
