@@ -59,42 +59,5 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-gems.json (exact AST re-evaluated, not the report's numbers)",
-  "fast": {
-    "formula": "((-0.120279 * (Ea / T)) + 29.933606)",
-    "metric": 7.515593813220016e-11,
-    "level": 2,
-    "formulaCost": 6
-  },
-  "fastTree": {
-    "o": "add",
-    "c": [
-      {
-        "o": "mul",
-        "c": [
-          {
-            "o": "const",
-            "v": -0.120279
-          },
-          {
-            "o": "pdiv",
-            "c": [
-              {
-                "o": "var",
-                "n": "Ea"
-              },
-              {
-                "o": "var",
-                "n": "T"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "o": "const",
-        "v": 29.933606
-      }
-    ]
-  }
+  "source": "promoted from REPORTS/farm-gems.json (exact AST re-evaluated, not the report's numbers)"
 }

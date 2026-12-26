@@ -109,6 +109,8 @@ jobs:
         run: npx tsx scripts/test-usecases-top10.ts
       - name: Monetization kit (24-kernel WASM Pro pack, sprint CLI, calibration CLI, HTTP MCP server)
         run: npx tsx scripts/test-monetization-kit.ts
+      - name: DGX Spark GB10 CUDA/Triton codegen & harness static verification (gpu_runtime=unverified)
+        run: npx tsx scripts/test-cuda-gb10-codegen.ts
 
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude

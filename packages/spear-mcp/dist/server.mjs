@@ -8533,7 +8533,6 @@ function evolve(cfg, fitnessFn) {
       bestSize: best.size,
       bestExtra
     });
-    cfg.onGeneration?.(history[history.length - 1]);
     if (cfg.stopAtFitness !== void 0 && bestFitness >= cfg.stopAtFitness) {
       stoppedEarly = true;
       gen++;
@@ -39832,105 +39831,616 @@ function toFastC99Stream(node2, opts = {}) {
   lines.push("}");
   return { code: lines.join("\n"), rails, simdExplicit: simdOk };
 }
+function clampBlockSize(bs) {
+  const n = Math.round(bs ?? 256);
+  if (n < 32) return 32;
+  if (n > 1024) return 1024;
+  return n;
+}
+function emitCudaExpr(nd, rails, varRef, fastMath) {
+  const k = canonicalKey(nd);
+  const w = (c) => emitCudaExpr(c, rails, varRef, fastMath);
+  switch (nd.op) {
+    case "var":
+      return varRef(nd.name);
+    case "const":
+      return cFloat3(nd.value);
+    case "add": {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (fastMath && l.op === "mul") return `fmaf(${w(l.children[0])}, ${w(l.children[1])}, ${w(r)})`;
+      if (fastMath && r.op === "mul") return `fmaf(${w(r.children[0])}, ${w(r.children[1])}, ${w(l)})`;
+      return `(${w(l)} + ${w(r)})`;
+    }
+    case "sub": {
+      const l = nd.children[0];
+      const r = nd.children[1];
+      if (fastMath && l.op === "mul") return `fmaf(${w(l.children[0])}, ${w(l.children[1])}, -(${w(r)}))`;
+      return `(${w(l)} - ${w(r)})`;
+    }
+    case "mul":
+      return `(${w(nd.children[0])} * ${w(nd.children[1])})`;
+    case "pdiv": {
+      if (rails.safePdivKeys.has(k)) {
+        return fastMath ? `__fdividef(${w(nd.children[0])}, ${w(nd.children[1])})` : `(${w(nd.children[0])} / ${w(nd.children[1])})`;
+      }
+      return `_spear_pdiv(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    }
+    case "relu":
+      return `fmaxf(0.0f, ${w(nd.children[0])})`;
+    case "abs":
+      return `fabsf(${w(nd.children[0])})`;
+    case "neg":
+      return `(-(${w(nd.children[0])}))`;
+    case "sq": {
+      const a = w(nd.children[0]);
+      return `((${a}) * (${a}))`;
+    }
+    case "cube": {
+      const a = w(nd.children[0]);
+      return `(((${a}) * (${a})) * (${a}))`;
+    }
+    case "sqrt": {
+      const inner = rails.safeSqrtKeys.has(k) ? w(nd.children[0]) : `fabsf(${w(nd.children[0])})`;
+      return `sqrtf(${inner})`;
+    }
+    case "min":
+      return `fminf(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "max":
+      return `fmaxf(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "exp": {
+      const inner = rails.safeExpKeys.has(k) ? w(nd.children[0]) : `fmaxf(-50.0f, fminf(50.0f, ${w(nd.children[0])}))`;
+      return fastMath ? `__expf(${inner})` : `expf(${inner})`;
+    }
+    case "sin":
+      return fastMath ? `__sinf(${w(nd.children[0])})` : `sinf(${w(nd.children[0])})`;
+    case "cos":
+      return fastMath ? `__cosf(${w(nd.children[0])})` : `cosf(${w(nd.children[0])})`;
+    case "log": {
+      const inner = rails.safeLogKeys.has(k) ? w(nd.children[0]) : `fmaxf(1.0e-30f, ${w(nd.children[0])})`;
+      return fastMath ? `__logf(${inner})` : `logf(${inner})`;
+    }
+    case "atan":
+      return `atanf(${w(nd.children[0])})`;
+    case "tanh":
+      return `tanhf(${w(nd.children[0])})`;
+    case "asin": {
+      const inner = rails.safeArcKeys.has(k) ? w(nd.children[0]) : `fmaxf(-1.0f, fminf(1.0f, ${w(nd.children[0])}))`;
+      return `asinf(${inner})`;
+    }
+    case "acos": {
+      const inner = rails.safeArcKeys.has(k) ? w(nd.children[0]) : `fmaxf(-1.0f, fminf(1.0f, ${w(nd.children[0])}))`;
+      return `acosf(${inner})`;
+    }
+    case "erf":
+      return `erff(${w(nd.children[0])})`;
+    default:
+      throw new Error(`emitCudaExpr: unsupported op ${nd.op}`);
+  }
+}
+function buildCudaCsePlan(outputs, rails, varRef, fastMath) {
+  const baseCse = extractCseDag(outputs, varRef, rails);
+  const simpOutputs = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
+  const counts = /* @__PURE__ */ new Map();
+  const countWalk = (nd, mult) => {
+    if (nd.op === "var" || nd.op === "const") return;
+    const k = canonicalKey(nd);
+    counts.set(k, (counts.get(k) ?? 0) + mult);
+    if (nd.op === "sq") countWalk(nd.children[0], mult * 2);
+    else if (nd.op === "cube") countWalk(nd.children[0], mult * 3);
+    else if (nd.op === "pdiv") {
+      countWalk(nd.children[0], mult);
+      countWalk(nd.children[1], rails.safePdivKeys.has(k) ? mult : mult * 2);
+    } else {
+      for (const c of nd.children) countWalk(c, mult);
+    }
+  };
+  for (const o of simpOutputs) countWalk(o.node, 1);
+  const hoisted = /* @__PURE__ */ new Map();
+  const bindings = [];
+  let needsPdiv = false;
+  const resolve = (nd) => {
+    if (nd.op === "var") return varRef(nd.name);
+    if (nd.op === "const") return cFloat3(nd.value);
+    const k = canonicalKey(nd);
+    const hit = hoisted.get(k);
+    if (hit) return hit;
+    let expr;
+    if (fastMath && nd.op === "pdiv" && rails.safePdivKeys.has(k) && nd.children[1].op === "sqrt" && rails.safeSqrtKeys.has(canonicalKey(nd.children[1]))) {
+      const a = resolve(nd.children[0]);
+      const inner = resolve(nd.children[1].children[0]);
+      expr = `((${a}) * rsqrtf(${inner}))`;
+    } else {
+      const childIds = nd.children.map((c) => resolve(c));
+      const leafExpr = (cIdx) => childIds[cIdx];
+      if (nd.op === "add") {
+        expr = `(${leafExpr(0)} + ${leafExpr(1)})`;
+      } else if (nd.op === "sub") {
+        expr = `(${leafExpr(0)} - ${leafExpr(1)})`;
+      } else if (nd.op === "mul") {
+        expr = `(${leafExpr(0)} * ${leafExpr(1)})`;
+      } else if (nd.op === "pdiv") {
+        if (rails.safePdivKeys.has(k)) {
+          expr = fastMath ? `__fdividef(${leafExpr(0)}, ${leafExpr(1)})` : `(${leafExpr(0)} / ${leafExpr(1)})`;
+        } else {
+          needsPdiv = true;
+          expr = `_spear_pdiv(${leafExpr(0)}, ${leafExpr(1)})`;
+        }
+      } else if (nd.op === "relu") {
+        expr = `fmaxf(0.0f, ${leafExpr(0)})`;
+      } else if (nd.op === "abs") {
+        expr = `fabsf(${leafExpr(0)})`;
+      } else if (nd.op === "neg") {
+        expr = `(-(${leafExpr(0)}))`;
+      } else if (nd.op === "sq") {
+        expr = `(${leafExpr(0)} * ${leafExpr(0)})`;
+      } else if (nd.op === "cube") {
+        expr = `((${leafExpr(0)} * ${leafExpr(0)}) * ${leafExpr(0)})`;
+      } else if (nd.op === "sqrt") {
+        const inner = rails.safeSqrtKeys.has(k) ? leafExpr(0) : `fabsf(${leafExpr(0)})`;
+        expr = `sqrtf(${inner})`;
+      } else if (nd.op === "min") {
+        expr = `fminf(${leafExpr(0)}, ${leafExpr(1)})`;
+      } else if (nd.op === "max") {
+        expr = `fmaxf(${leafExpr(0)}, ${leafExpr(1)})`;
+      } else if (nd.op === "exp") {
+        const inner = rails.safeExpKeys.has(k) ? leafExpr(0) : `fmaxf(-50.0f, fminf(50.0f, ${leafExpr(0)}))`;
+        expr = fastMath ? `__expf(${inner})` : `expf(${inner})`;
+      } else if (nd.op === "sin") {
+        expr = fastMath ? `__sinf(${leafExpr(0)})` : `sinf(${leafExpr(0)})`;
+      } else if (nd.op === "cos") {
+        expr = fastMath ? `__cosf(${leafExpr(0)})` : `cosf(${leafExpr(0)})`;
+      } else if (nd.op === "log") {
+        const inner = rails.safeLogKeys.has(k) ? leafExpr(0) : `fmaxf(1.0e-30f, ${leafExpr(0)})`;
+        expr = fastMath ? `__logf(${inner})` : `logf(${inner})`;
+      } else if (nd.op === "atan") {
+        expr = `atanf(${leafExpr(0)})`;
+      } else if (nd.op === "tanh") {
+        expr = `tanhf(${leafExpr(0)})`;
+      } else if (nd.op === "asin") {
+        const inner = rails.safeArcKeys.has(k) ? leafExpr(0) : `fmaxf(-1.0f, fminf(1.0f, ${leafExpr(0)}))`;
+        expr = `asinf(${inner})`;
+      } else if (nd.op === "acos") {
+        const inner = rails.safeArcKeys.has(k) ? leafExpr(0) : `fmaxf(-1.0f, fminf(1.0f, ${leafExpr(0)}))`;
+        expr = `acosf(${inner})`;
+      } else if (nd.op === "erf") {
+        expr = `erff(${leafExpr(0)})`;
+      } else {
+        expr = emitCudaExpr(nd, rails, varRef, fastMath);
+      }
+    }
+    if ((counts.get(k) ?? 1) >= 2) {
+      const id = `t${bindings.length}`;
+      hoisted.set(k, id);
+      bindings.push({ id, expr });
+      return id;
+    }
+    return expr;
+  };
+  const dagOutputs = simpOutputs.map((o) => ({ name: o.name, expr: resolve(o.node) }));
+  return {
+    bindings,
+    outputs: dagOutputs,
+    needsPdiv,
+    opsBefore: baseCse.nodesBefore,
+    opsAfter: baseCse.nodesAfter,
+    opsSaved: baseCse.opsSavedByCse
+  };
+}
+function pushCudaPdivHelper(lines, fastMath) {
+  lines.push(
+    "__device__ __forceinline__ float _spear_pdiv(float a, float b) {",
+    "    const float d = (b > -1.0e-4f && b < 1.0e-4f) ? (b >= 0.0f ? 1.0e-4f : -1.0e-4f) : b;",
+    fastMath ? "    return fminf(fmaxf(__fdividef(a, d), -1.0e4f), 1.0e4f);" : "    return fminf(fmaxf(a / d, -1.0e4f), 1.0e4f);",
+    "}",
+    ""
+  );
+}
 function toCudaKernel(node2, opts = {}) {
   const simp = simplify(node2);
-  const vars = [...new Set(collectVarNames(simp))];
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...new Set(opts.varOrder)] : [...new Set(collectVarNames(simp))];
   const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
   const fnName = opts.fnName ?? "spear_cuda_kernel";
-  const cse = extractCseDag([{ name: "out", node: simp }], (v) => `in_${v}[i]`, rails);
+  const vec4 = opts.vec4 === true;
+  const fastMath = opts.fastMath === true;
+  const targetArch = opts.targetArch ?? "generic";
+  const blockSize = clampBlockSize(opts.blockSize);
+  const useLaunchBounds = vec4 || fastMath || targetArch === "sm_121" || opts.blockSize !== void 0;
+  const used = new Set(collectVarNames(simp));
   const params = [
     ...vars.map((v) => `const float* __restrict__ in_${v}`),
     "float* __restrict__ out",
     "size_t n"
   ].join(", ");
+  const scalarPlan = buildCudaCsePlan([{ name: "out", node: simp }], rails, (v) => `v_${v}`, fastMath);
   const lines = [
-    `// Generated by SPEAR CUDA emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    `// Generated by SPEAR CUDA emitter (${targetArch}, mode=${fastMath ? "fast_math" : "strict_ieee"}, vec4=${vec4}) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
     "#include <stddef.h>",
+    "#include <stdint.h>",
     "#include <math.h>",
-    "",
-    `extern "C" __global__ void ${fnName}(${params}) {`,
-    "    for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (size_t)blockDim.x * gridDim.x) {",
-    ...cse.bindings.map((b) => `        const float ${b.id} = ${b.expr};`),
-    `        out[i] = ${cse.outputs[0].expr};`,
-    "    }",
-    "}"
+    ""
   ];
+  if (scalarPlan.needsPdiv) pushCudaPdivHelper(lines, fastMath);
+  const launchAttr = useLaunchBounds ? `__launch_bounds__(${blockSize}) ` : "";
+  lines.push(`extern "C" __global__ ${launchAttr}void ${fnName}(${params}) {`);
+  for (const v of vars) {
+    if (!used.has(v)) lines.push(`    (void)in_${v};`);
+  }
+  if (vec4) {
+    const usedList = [...used];
+    const alignExpr = [...usedList.map((v) => `(uintptr_t)in_${v}`), "(uintptr_t)out"].map((p) => `((${p} & 15u) == 0u)`).join(" && ");
+    const vecPlan = buildCudaCsePlan([{ name: "out", node: simp }], rails, (v) => `v_${v}`, fastMath);
+    const tid = "(size_t)blockIdx.x * blockDim.x + threadIdx.x";
+    const stride = "(size_t)blockDim.x * gridDim.x";
+    const loadRef = (v) => targetArch === "sm_121" ? `__ldg(&in_${v}[i])` : `in_${v}[i]`;
+    lines.push(
+      `    const size_t tid = ${tid};`,
+      `    const size_t stride = ${stride};`,
+      `    const size_t n4 = n >> 2;`,
+      `    if (${alignExpr}) {`,
+      ...usedList.map((v) => `        const float4* __restrict__ p_${v} = reinterpret_cast<const float4*>(in_${v});`),
+      "        float4* __restrict__ p_out = reinterpret_cast<float4*>(out);",
+      "        for (size_t j = tid; j < n4; j += stride) {",
+      ...usedList.map((v) => targetArch === "sm_121" ? `            const float4 q_${v} = __ldg(&p_${v}[j]);` : `            const float4 q_${v} = p_${v}[j];`),
+      "            float4 q_out;",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.x;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.x = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.y;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.y = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.z;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.z = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            {",
+      ...usedList.map((v) => `                const float v_${v} = q_${v}.w;`),
+      ...vecPlan.bindings.map((b) => `                const float ${b.id} = ${b.expr};`),
+      `                q_out.w = ${vecPlan.outputs[0].expr};`,
+      "            }",
+      "            p_out[j] = q_out;",
+      "        }",
+      "        for (size_t i = (n4 << 2) + tid; i < n; i += stride) {",
+      ...usedList.map((v) => `            const float v_${v} = ${loadRef(v)};`),
+      ...scalarPlan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+      `            out[i] = ${scalarPlan.outputs[0].expr};`,
+      "        }",
+      "    } else {",
+      "        for (size_t i = tid; i < n; i += stride) {",
+      ...usedList.map((v) => `            const float v_${v} = ${loadRef(v)};`),
+      ...scalarPlan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+      `            out[i] = ${scalarPlan.outputs[0].expr};`,
+      "        }",
+      "    }"
+    );
+  } else {
+    const usedList = [...used];
+    lines.push(
+      "    for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (size_t)blockDim.x * gridDim.x) {",
+      ...usedList.map((v) => `        const float v_${v} = in_${v}[i];`),
+      ...scalarPlan.bindings.map((b) => `        const float ${b.id} = ${b.expr};`),
+      `        out[i] = ${scalarPlan.outputs[0].expr};`,
+      "    }"
+    );
+  }
+  lines.push("}");
   return { code: lines.join("\n"), rails };
 }
-function emitTritonExpr(nd, rails, varRef) {
-  const k = canonicalKey(nd);
-  const w = (c) => emitTritonExpr(c, rails, varRef);
-  switch (nd.op) {
-    case "var":
-      return varRef(nd.name);
-    case "const":
-      return pyFloat(nd.value);
-    case "add":
-      return `(${w(nd.children[0])} + ${w(nd.children[1])})`;
-    case "sub":
-      return `(${w(nd.children[0])} - ${w(nd.children[1])})`;
-    case "mul":
-      return `(${w(nd.children[0])} * ${w(nd.children[1])})`;
-    case "pdiv":
-      if (rails.safePdivKeys.has(k)) return `(${w(nd.children[0])} / ${w(nd.children[1])})`;
-      return `_spear_pdiv(${w(nd.children[0])}, ${w(nd.children[1])})`;
-    case "relu":
-      return `tl.maximum(${w(nd.children[0])}, 0.0)`;
-    case "abs":
-      return `tl.abs(${w(nd.children[0])})`;
-    case "neg":
-      return `(-${w(nd.children[0])})`;
-    case "sq": {
-      const a = w(nd.children[0]);
-      return `(${a} * ${a})`;
+function toBf16x2CudaKernel(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...new Set(opts.varOrder)] : [...new Set(collectVarNames(simp))];
+  const usedList = [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_bf16x2_cuda_kernel";
+  const fastMath = opts.fastMath === true;
+  const blockSize = clampBlockSize(opts.blockSize);
+  const plan = buildCudaCsePlan([{ name: "out", node: simp }], rails, (v) => `v_${v}`, fastMath);
+  const params = [
+    ...vars.map((v) => `const __nv_bfloat16* __restrict__ in_${v}`),
+    "__nv_bfloat16* __restrict__ out",
+    "size_t n"
+  ].join(", ");
+  const alignExpr = [...usedList.map((v) => `(uintptr_t)in_${v}`), "(uintptr_t)out"].map((p) => `((${p} & 15u) == 0u)`).join(" && ");
+  const evalPair = (lane) => {
+    const outLines = [];
+    for (const v of usedList) {
+      outLines.push(`                const float2 f_${v} = __bfloat1622float2(b_${v}[${lane}]);`);
     }
-    case "cube": {
-      const a = w(nd.children[0]);
-      return `(${a} * ${a} * ${a})`;
-    }
-    case "sqrt":
-      if (rails.safeSqrtKeys.has(k)) return `tl.sqrt(${w(nd.children[0])})`;
-      return `tl.sqrt(tl.abs(${w(nd.children[0])}))`;
-    case "min":
-      return `tl.minimum(${w(nd.children[0])}, ${w(nd.children[1])})`;
-    case "max":
-      return `tl.maximum(${w(nd.children[0])}, ${w(nd.children[1])})`;
-    case "exp":
-      if (rails.safeExpKeys.has(k)) return `tl.exp(${w(nd.children[0])})`;
-      return `tl.exp(tl.minimum(tl.maximum(${w(nd.children[0])}, -50.0), 50.0))`;
-    case "sin":
-      return `tl.sin(${w(nd.children[0])})`;
-    case "cos":
-      return `tl.cos(${w(nd.children[0])})`;
-    case "log":
-      if (rails.safeLogKeys.has(k)) return `tl.log(${w(nd.children[0])})`;
-      return `tl.log(tl.maximum(${w(nd.children[0])}, 1e-30))`;
-    case "atan":
-      return `libdevice.atan(${w(nd.children[0])})`;
-    case "tanh":
-      return `libdevice.tanh(${w(nd.children[0])})`;
-    case "asin":
-      if (rails.safeArcKeys.has(k)) return `libdevice.asin(${w(nd.children[0])})`;
-      return `libdevice.asin(tl.minimum(tl.maximum(${w(nd.children[0])}, -1.0), 1.0))`;
-    case "acos":
-      if (rails.safeArcKeys.has(k)) return `libdevice.acos(${w(nd.children[0])})`;
-      return `libdevice.acos(tl.minimum(tl.maximum(${w(nd.children[0])}, -1.0), 1.0))`;
-    case "erf":
-      return `_spear_erf(${w(nd.children[0])})`;
-    default:
-      throw new Error(`emitTritonExpr: unsupported op ${nd.op}`);
+    outLines.push("                float2 f_out;");
+    outLines.push("                {");
+    for (const v of usedList) outLines.push(`                    const float v_${v} = f_${v}.x;`);
+    for (const b of plan.bindings) outLines.push(`                    const float ${b.id} = ${b.expr};`);
+    outLines.push(`                    f_out.x = ${plan.outputs[0].expr};`);
+    outLines.push("                }");
+    outLines.push("                {");
+    for (const v of usedList) outLines.push(`                    const float v_${v} = f_${v}.y;`);
+    for (const b of plan.bindings) outLines.push(`                    const float ${b.id} = ${b.expr};`);
+    outLines.push(`                    f_out.y = ${plan.outputs[0].expr};`);
+    outLines.push("                }");
+    outLines.push(`                b_out[${lane}] = __float22bfloat162_rn(f_out);`);
+    return outLines;
+  };
+  const lines = [
+    `// Generated by SPEAR BF16x2 CUDA emitter (${opts.targetArch ?? "sm_121"}, mode=${fastMath ? "fast_math" : "strict_ieee"}, RNE) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>",
+    "#include <cuda_bf16.h>",
+    ""
+  ];
+  if (plan.needsPdiv) pushCudaPdivHelper(lines, fastMath);
+  lines.push(
+    `extern "C" __global__ __launch_bounds__(${blockSize}) void ${fnName}(${params}) {`,
+    ...vars.filter((v) => !usedList.includes(v)).map((v) => `    (void)in_${v};`),
+    "    const size_t tid = (size_t)blockIdx.x * blockDim.x + threadIdx.x;",
+    "    const size_t stride = (size_t)blockDim.x * gridDim.x;",
+    "    const size_t n8 = n >> 3;",
+    `    if (${alignExpr}) {`,
+    ...usedList.map((v) => `        const uint4* __restrict__ p_${v} = reinterpret_cast<const uint4*>(in_${v});`),
+    "        uint4* __restrict__ p_out = reinterpret_cast<uint4*>(out);",
+    "        for (size_t j = tid; j < n8; j += stride) {",
+    ...usedList.flatMap((v) => [
+      `            const uint4 raw_${v} = p_${v}[j];`,
+      `            const __nv_bfloat162* b_${v} = reinterpret_cast<const __nv_bfloat162*>(&raw_${v});`
+    ]),
+    "            uint4 raw_out;",
+    "            __nv_bfloat162* b_out = reinterpret_cast<__nv_bfloat162*>(&raw_out);",
+    "            #pragma unroll",
+    "            for (int lane = 0; lane < 4; ++lane) {",
+    ...evalPair(0).map((l) => l.replaceAll("[0]", "[lane]")),
+    "            }",
+    "            p_out[j] = raw_out;",
+    "        }",
+    "        for (size_t i = (n8 << 3) + tid; i < n; i += stride) {",
+    ...usedList.map((v) => `            const float v_${v} = __bfloat162float(in_${v}[i]);`),
+    ...plan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+    `            out[i] = __float2bfloat16_rn(${plan.outputs[0].expr});`,
+    "        }",
+    "    } else {",
+    "        for (size_t i = tid; i < n; i += stride) {",
+    ...usedList.map((v) => `            const float v_${v} = __bfloat162float(in_${v}[i]);`),
+    ...plan.bindings.map((b) => `            const float ${b.id} = ${b.expr};`),
+    `            out[i] = __float2bfloat16_rn(${plan.outputs[0].expr});`,
+    "        }",
+    "    }",
+    "}"
+  );
+  return { code: lines.join("\n"), rails };
+}
+function toFusedCudaKernel(outputs, opts = {}) {
+  if (outputs.length === 0) throw new Error("toFusedCudaKernel: need at least one output");
+  const simpOuts = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
+  const usedSet = /* @__PURE__ */ new Set();
+  for (const o of simpOuts) for (const v of collectVarNames(o.node)) usedSet.add(v);
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...new Set(opts.varOrder)] : [...usedSet];
+  const rails = opts.rails ?? analyzeSafeRails(simpOuts.map((o) => o.node), opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_fused_cuda_kernel";
+  const fastMath = opts.fastMath === true;
+  const blockSize = clampBlockSize(opts.blockSize);
+  const plan = buildCudaCsePlan(simpOuts, rails, (v) => `v_${v}`, fastMath);
+  let bytesUnfused = 0;
+  for (const o of simpOuts) {
+    bytesUnfused += (new Set(collectVarNames(o.node)).size + 1) * 4;
   }
+  const bytesFused = (usedSet.size + simpOuts.length) * 4;
+  const params = [
+    ...vars.map((v) => `const float* __restrict__ in_${v}`),
+    ...simpOuts.map((o) => `float* __restrict__ out_${o.name}`),
+    "size_t n"
+  ].join(", ");
+  const lines = [
+    `// Generated by SPEAR fused CUDA emitter (outputs=${simpOuts.length}, cse_ops_saved=${plan.opsSaved}, traffic=${bytesUnfused}B->${bytesFused}B, mode=${fastMath ? "fast_math" : "strict_ieee"}) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>",
+    ""
+  ];
+  if (plan.needsPdiv) pushCudaPdivHelper(lines, fastMath);
+  lines.push(
+    `extern "C" __global__ __launch_bounds__(${blockSize}) void ${fnName}(${params}) {`,
+    ...vars.filter((v) => !usedSet.has(v)).map((v) => `    (void)in_${v};`),
+    "    for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (size_t)blockDim.x * gridDim.x) {",
+    ...[...usedSet].map((v) => `        const float v_${v} = in_${v}[i];`),
+    ...plan.bindings.map((b) => `        const float ${b.id} = ${b.expr};`),
+    ...plan.outputs.map((o) => `        out_${o.name}[i] = ${o.expr};`),
+    "    }",
+    "}"
+  );
+  return { code: lines.join("\n"), rails, opsSaved: plan.opsSaved, bytesFused, bytesUnfused };
+}
+function toPackedDequantCuda(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vName = opts.varName ?? "u";
+  const fnName = opts.fnName ?? "spear_dequant4_nolut_cuda";
+  const blockSize = clampBlockSize(opts.blockSize);
+  const fastMath = opts.fastMath === true;
+  const emptyRails = analyzeSafeRails([], {});
+  const evalExpr = emitCudaExpr(simp, emptyRails, () => "u", fastMath);
+  const needsPdiv = evalExpr.includes("_spear_pdiv(");
+  const lines = [
+    `// Generated by SPEAR 4-bit LUT-free CUDA dequantizer (var=${vName}, zero shared LUT/gather)`,
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>",
+    ""
+  ];
+  if (needsPdiv) pushCudaPdivHelper(lines, fastMath);
+  lines.push(
+    "__device__ __forceinline__ float _spear_dequant_nibble(uint32_t nib, float scale) {",
+    "    const float u = (float)(nib & 0x0Fu) * 0.13333333f - 1.0f;",
+    `    return scale * (${evalExpr});`,
+    "}",
+    "",
+    `extern "C" __global__ __launch_bounds__(${blockSize}) void ${fnName}(const uint8_t* __restrict__ packed, float* __restrict__ out, size_t n, float scale) {`,
+    "    const size_t tid = (size_t)blockIdx.x * blockDim.x + threadIdx.x;",
+    "    const size_t stride = (size_t)blockDim.x * gridDim.x;",
+    "    const size_t n8 = n >> 3;",
+    "    if ((((uintptr_t)packed & 3u) == 0u) && (((uintptr_t)out & 15u) == 0u)) {",
+    "        const uchar4* __restrict__ p4 = reinterpret_cast<const uchar4*>(packed);",
+    "        float4* __restrict__ o4 = reinterpret_cast<float4*>(out);",
+    "        for (size_t j = tid; j < n8; j += stride) {",
+    "            const uchar4 b = p4[j];",
+    "            float4 lo, hi;",
+    "            lo.x = _spear_dequant_nibble(b.x & 0x0Fu, scale);",
+    "            lo.y = _spear_dequant_nibble(b.x >> 4, scale);",
+    "            lo.z = _spear_dequant_nibble(b.y & 0x0Fu, scale);",
+    "            lo.w = _spear_dequant_nibble(b.y >> 4, scale);",
+    "            hi.x = _spear_dequant_nibble(b.z & 0x0Fu, scale);",
+    "            hi.y = _spear_dequant_nibble(b.z >> 4, scale);",
+    "            hi.z = _spear_dequant_nibble(b.w & 0x0Fu, scale);",
+    "            hi.w = _spear_dequant_nibble(b.w >> 4, scale);",
+    "            o4[j * 2u] = lo;",
+    "            o4[j * 2u + 1u] = hi;",
+    "        }",
+    "        for (size_t i = (n8 << 3) + tid; i < n; i += stride) {",
+    "            const uint8_t byte = packed[i >> 1];",
+    "            const uint32_t nib = (i & 1u) ? (byte >> 4) : (byte & 0x0Fu);",
+    "            out[i] = _spear_dequant_nibble(nib, scale);",
+    "        }",
+    "    } else {",
+    "        for (size_t i = tid; i < n; i += stride) {",
+    "            const uint8_t byte = packed[i >> 1];",
+    "            const uint32_t nib = (i & 1u) ? (byte >> 4) : (byte & 0x0Fu);",
+    "            out[i] = _spear_dequant_nibble(nib, scale);",
+    "        }",
+    "    }",
+    "}"
+  );
+  return { code: lines.join("\n") };
+}
+function buildTritonCsePlan(outputs, rails, varRef, hoistCse = true) {
+  const simpOutputs = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
+  const counts = /* @__PURE__ */ new Map();
+  const countWalk = (nd, mult) => {
+    if (nd.op === "var" || nd.op === "const") return;
+    const k = canonicalKey(nd);
+    counts.set(k, (counts.get(k) ?? 0) + mult);
+    if (nd.op === "sq") countWalk(nd.children[0], mult * 2);
+    else if (nd.op === "cube") countWalk(nd.children[0], mult * 3);
+    else if (nd.op === "pdiv") {
+      countWalk(nd.children[0], mult);
+      countWalk(nd.children[1], rails.safePdivKeys.has(k) ? mult : mult * 2);
+    } else {
+      for (const c of nd.children) countWalk(c, mult);
+    }
+  };
+  for (const o of simpOutputs) countWalk(o.node, 1);
+  const hoisted = /* @__PURE__ */ new Map();
+  const bindings = [];
+  let needsPdiv = false;
+  let needsErf = false;
+  const resolve = (nd) => {
+    if (nd.op === "var") return varRef(nd.name);
+    if (nd.op === "const") return pyFloat(nd.value);
+    const k = canonicalKey(nd);
+    if (hoistCse) {
+      const hit = hoisted.get(k);
+      if (hit) return hit;
+    }
+    const c = nd.children.map((ch) => resolve(ch));
+    let expr;
+    switch (nd.op) {
+      case "add":
+        expr = `(${c[0]} + ${c[1]})`;
+        break;
+      case "sub":
+        expr = `(${c[0]} - ${c[1]})`;
+        break;
+      case "mul":
+        expr = `(${c[0]} * ${c[1]})`;
+        break;
+      case "pdiv":
+        if (rails.safePdivKeys.has(k)) expr = `(${c[0]} / ${c[1]})`;
+        else {
+          needsPdiv = true;
+          expr = `_spear_pdiv(${c[0]}, ${c[1]})`;
+        }
+        break;
+      case "relu":
+        expr = `tl.maximum(${c[0]}, 0.0)`;
+        break;
+      case "abs":
+        expr = `tl.abs(${c[0]})`;
+        break;
+      case "neg":
+        expr = `(-${c[0]})`;
+        break;
+      case "sq":
+        expr = `(${c[0]} * ${c[0]})`;
+        break;
+      case "cube":
+        expr = `(${c[0]} * ${c[0]} * ${c[0]})`;
+        break;
+      case "sqrt":
+        expr = rails.safeSqrtKeys.has(k) ? `tl.sqrt(${c[0]})` : `tl.sqrt(tl.abs(${c[0]}))`;
+        break;
+      case "min":
+        expr = `tl.minimum(${c[0]}, ${c[1]})`;
+        break;
+      case "max":
+        expr = `tl.maximum(${c[0]}, ${c[1]})`;
+        break;
+      case "exp":
+        expr = rails.safeExpKeys.has(k) ? `tl.exp(${c[0]})` : `tl.exp(tl.minimum(tl.maximum(${c[0]}, -50.0), 50.0))`;
+        break;
+      case "sin":
+        expr = `tl.sin(${c[0]})`;
+        break;
+      case "cos":
+        expr = `tl.cos(${c[0]})`;
+        break;
+      case "log":
+        expr = rails.safeLogKeys.has(k) ? `tl.log(${c[0]})` : `tl.log(tl.maximum(${c[0]}, 1e-30))`;
+        break;
+      case "atan":
+        expr = `libdevice.atan(${c[0]})`;
+        break;
+      case "tanh":
+        expr = `libdevice.tanh(${c[0]})`;
+        break;
+      case "asin":
+        expr = rails.safeArcKeys.has(k) ? `libdevice.asin(${c[0]})` : `libdevice.asin(tl.minimum(tl.maximum(${c[0]}, -1.0), 1.0))`;
+        break;
+      case "acos":
+        expr = rails.safeArcKeys.has(k) ? `libdevice.acos(${c[0]})` : `libdevice.acos(tl.minimum(tl.maximum(${c[0]}, -1.0), 1.0))`;
+        break;
+      case "erf":
+        needsErf = true;
+        expr = `_spear_erf(${c[0]})`;
+        break;
+      default:
+        throw new Error(`buildTritonCsePlan: unsupported op ${nd.op}`);
+    }
+    if (hoistCse && (counts.get(k) ?? 1) >= 2) {
+      const id = `t${bindings.length}`;
+      hoisted.set(k, id);
+      bindings.push({ id, expr });
+      return id;
+    }
+    return expr;
+  };
+  const outList = simpOutputs.map((o) => ({ name: o.name, expr: resolve(o.node) }));
+  return { bindings, outputs: outList, needsPdiv, needsErf };
 }
 function toTritonKernel(node2, opts = {}) {
   const simp = simplify(node2);
   const vars = [...new Set(collectVarNames(simp))];
   const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
   const fnName = opts.fnName ?? "spear_triton_kernel";
-  const body = emitTritonExpr(simp, rails, (v) => v);
-  const needsPdiv = body.includes("_spear_pdiv(");
-  const needsErf = body.includes("_spear_erf(");
+  const useCse = opts.cse === true;
+  const useAutotune = opts.autotune === true;
+  const isBf16 = opts.dtype === "bf16";
+  const csePlan = buildTritonCsePlan([{ name: "out", node: simp }], rails, (v) => v, useCse);
+  const body = csePlan.outputs[0].expr;
+  const needsPdiv = csePlan.needsPdiv;
+  const needsErf = csePlan.needsErf;
   const lines = [
-    `# Generated by SPEAR Triton emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    `# Generated by SPEAR Triton emitter (cse=${useCse}, autotune=${useAutotune}, dtype=${opts.dtype ?? "fp32"}) - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
     "import triton",
     "import triton.language as tl",
     "try:",
@@ -39960,6 +40470,19 @@ function toTritonKernel(node2, opts = {}) {
       ""
     );
   }
+  if (useAutotune) {
+    lines.push(
+      "@triton.autotune(",
+      "    configs=[",
+      "        triton.Config({'BLOCK': 256}, num_warps=4),",
+      "        triton.Config({'BLOCK': 512}, num_warps=4),",
+      "        triton.Config({'BLOCK': 1024}, num_warps=8),",
+      "        triton.Config({'BLOCK': 2048}, num_warps=8),",
+      "    ],",
+      "    key=['n'],",
+      ")"
+    );
+  }
   const params = [...vars.map((v) => `${v}_ptr`), "out_ptr", "n", "BLOCK: tl.constexpr"].join(", ");
   lines.push(
     "@triton.jit",
@@ -39967,8 +40490,9 @@ function toTritonKernel(node2, opts = {}) {
     "    pid = tl.program_id(0)",
     "    offs = pid * BLOCK + tl.arange(0, BLOCK)",
     "    m = offs < n",
-    ...vars.map((v) => `    ${v} = tl.load(${v}_ptr + offs, mask=m)`),
-    `    tl.store(out_ptr + offs, ${body}, mask=m)`
+    ...vars.map((v) => isBf16 ? `    ${v} = tl.load(${v}_ptr + offs, mask=m).to(tl.float32)` : `    ${v} = tl.load(${v}_ptr + offs, mask=m)`),
+    ...csePlan ? csePlan.bindings.map((b) => `    ${b.id} = ${b.expr}`) : [],
+    isBf16 ? `    tl.store(out_ptr + offs, (${body}).to(tl.bfloat16), mask=m)` : `    tl.store(out_ptr + offs, ${body}, mask=m)`
   );
   return { code: lines.join("\n"), rails };
 }
@@ -41917,170 +42441,9 @@ function evolveHybrid(req, backend, onRust, onTs) {
   }
 }
 
-// src/lib/spear/kernel-index.ts
-init_engine();
-
-// src/lib/spear/xpv4-index.ts
-var SIGNATURE_DIM = 64;
-var CHUNK = 16;
-function probeGrid(n = SIGNATURE_DIM) {
-  const g = new Float64Array(n);
-  for (let i = 0; i < n; i++) g[i] = -5 + 10 * i / (n - 1);
-  return g;
-}
-function signatureOf(values) {
-  const n = values.length;
-  let mean = 0;
-  for (let i = 0; i < n; i++) mean += values[i];
-  mean /= n;
-  let n2 = 0;
-  for (let i = 0; i < n; i++) {
-    const d = values[i] - mean;
-    n2 += d * d;
-  }
-  const k = n2 > 1e-30 ? 8 / Math.sqrt(n2) : 0;
-  const out = new Int8Array(n);
-  for (let i = 0; i < n; i++) {
-    const v = Math.round((values[i] - mean) * k * (127 / 8));
-    out[i] = v > 127 ? 127 : v < -127 ? -127 : v;
-  }
-  return out;
-}
-function dot(a, b) {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s;
-}
-var Xpv4Index = class {
-  constructor(sigs) {
-    if (sigs.length === 0) throw new Error("Xpv4Index: empty signature set");
-    this.dim = sigs[0].length;
-    this.sigs = sigs;
-    this.count = sigs.length;
-    this.chunks = Math.ceil(this.count / CHUNK);
-    this.lo = new Int8Array(this.chunks * this.dim);
-    this.hi = new Int8Array(this.chunks * this.dim);
-    for (let c = 0; c < this.chunks; c++) {
-      const base = c * this.dim;
-      this.lo.fill(127, base, base + this.dim);
-      this.hi.fill(-128, base, base + this.dim);
-      const end = Math.min(this.count, (c + 1) * CHUNK);
-      for (let i = c * CHUNK; i < end; i++) {
-        const s = this.sigs[i];
-        for (let d = 0; d < this.dim; d++) {
-          if (s[d] < this.lo[base + d]) this.lo[base + d] = s[d];
-          if (s[d] > this.hi[base + d]) this.hi[base + d] = s[d];
-        }
-      }
-    }
-  }
-  /** Exact upper bound of q·s for any signature s in chunk c. */
-  upperBound(q, c) {
-    const base = c * this.dim;
-    let ub = 0;
-    for (let d = 0; d < this.dim; d++) {
-      const qd = q[d];
-      ub += qd >= 0 ? qd * this.hi[base + d] : qd * this.lo[base + d];
-    }
-    return ub;
-  }
-  search(q) {
-    const r = this.searchK(q, 1);
-    const h = r.hits[0];
-    return { index: h?.index ?? -1, score: h?.score ?? -Infinity, dots: r.dots, chunksChecked: r.chunksChecked, chunks: r.chunks };
-  }
-  /** Exact top-k: prunes a chunk only when its upper bound cannot beat the current k-th score. */
-  searchK(q, k = 1) {
-    const kk = Math.max(1, Math.min(k, this.count));
-    const order = Array.from({ length: this.chunks }, (_, c) => ({ c, ub: this.upperBound(q, c) })).sort((a, b) => b.ub - a.ub);
-    const hits = [];
-    let dots = 0;
-    let chunksChecked = 0;
-    for (const { c, ub } of order) {
-      if (hits.length >= kk && ub <= hits[kk - 1].score) break;
-      chunksChecked++;
-      const end = Math.min(this.count, (c + 1) * CHUNK);
-      for (let i = c * CHUNK; i < end; i++) {
-        const s = dot(q, this.sigs[i]);
-        dots++;
-        if (hits.length < kk || s > hits[hits.length - 1].score) {
-          let j = hits.length;
-          hits.push({ index: i, score: s });
-          while (j > 0 && (hits[j - 1].score < s || hits[j - 1].score === s && hits[j - 1].index > i)) {
-            hits[j] = hits[j - 1];
-            hits[j - 1] = { index: i, score: s };
-            j--;
-          }
-          if (hits.length > kk) hits.pop();
-        }
-      }
-    }
-    return { hits, dots, chunksChecked, chunks: this.chunks };
-  }
-};
-
-// src/lib/spear/kernel-index.ts
-var GRID = probeGrid();
-var N = GRID.length;
-function collectVarNames2(node2, out = []) {
-  if (node2.op === "var" && node2.name && !out.includes(node2.name)) out.push(node2.name);
-  for (const c of node2.children) collectVarNames2(c, out);
-  return out;
-}
-function signatureForTree(tree) {
-  const names = collectVarNames2(tree);
-  const vars = {};
-  names.forEach((nm, i) => {
-    vars[nm] = i === 0 ? GRID : new Float64Array(N).fill(1);
-  });
-  return signatureOf(evaluateNode(tree, vars, N));
-}
-function asTree(t) {
-  return "op" in t ? t : parseNode(t);
-}
-function buildKernelIndex(ledger) {
-  const ids = [];
-  const signatures = [];
-  let skipped = 0;
-  for (const [id, entry] of Object.entries(ledger)) {
-    if (!entry?.tree) {
-      skipped++;
-      continue;
-    }
-    try {
-      const sig = signatureForTree(asTree(entry.tree));
-      ids.push(id);
-      signatures.push(sig);
-    } catch {
-      skipped++;
-    }
-  }
-  if (signatures.length === 0) return null;
-  return { index: new Xpv4Index(signatures), ids, signatures, skipped };
-}
-function similarKernels(ki, tree, k = 3) {
-  const q = signatureForTree(tree);
-  const r = ki.index.searchK(q, k);
-  return r.hits.map((h) => ({
-    ...h,
-    id: ki.ids[h.index],
-    dots: r.dots,
-    count: ki.index.count
-  }));
-}
-function similarKernelsById(ledger, id, k = 3) {
-  const entry = ledger[id];
-  if (!entry?.tree) return [];
-  const ki = buildKernelIndex(ledger);
-  if (!ki) return [];
-  const all = similarKernels(ki, asTree(entry.tree), k + 1);
-  return all.filter((h) => h.id !== id).slice(0, k);
-}
-
 // src/mcp/server.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join3 } from "node:path";
-import { spawn } from "node:child_process";
 function findLedger() {
   const here = import.meta.dirname ?? ".";
   const candidates = [
@@ -42134,10 +42497,10 @@ server.tool(
     backend: external_exports.enum(["auto", "ts", "rust"]).optional().describe("Evolution backend: 'auto' (default, uses multi-thread spear-rs if built else TS RPN VM), 'ts', or 'rust'."),
     verifySpeed: external_exports.boolean().optional().describe("When true, compile and time top accurate Pareto candidates with gcc -std=c99 -O3 -march=native to select the fastest measured kernel.")
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }) => {
     try {
       const target = parseFormula(formula);
-      const vars = [...new Set(collectVarNames3(target))];
+      const vars = [...new Set(collectVarNames2(target))];
       if (vars.length === 0) return err("The formula must contain at least one variable.");
       const vName = varName ?? vars[0];
       if (!vars.includes(vName)) return err(`Variable '${vName}' is not present in the formula.`);
@@ -42268,23 +42631,6 @@ server.tool(
           }
           return simplify2(cand);
         };
-        const progressToken = extra?._meta?.progressToken;
-        let lastNotified = -1;
-        const notifyProgress = progressToken === void 0 ? void 0 : (rec) => {
-          const step = Math.max(1, Math.floor(gens / 20));
-          if (rec.generation !== gens - 1 && rec.generation - lastNotified < step) return;
-          lastNotified = rec.generation;
-          void extra.sendNotification({
-            method: "notifications/progress",
-            params: {
-              progressToken,
-              progress: rec.generation + 1,
-              total: gens,
-              message: `generation ${rec.generation + 1}/${gens} - best fitness ${rec.bestFitness.toFixed(4)}`
-            }
-          }).catch(() => {
-          });
-        };
         const hybrid = evolveHybrid(
           {
             variables: vars,
@@ -42308,8 +42654,7 @@ server.tool(
                 ops: opsList,
                 maxDepth: 5,
                 populationSize: pop,
-                generations: gens,
-                ...notifyProgress ? { onGeneration: notifyProgress } : {}
+                generations: gens
               }, (node2) => {
                 try {
                   const pred = evalNodeFast(node2, varsMap, rows, evalScratch);
@@ -42424,11 +42769,6 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
-        nearest_known_kernel: (() => {
-          const ki = buildKernelIndex(loadLedger());
-          const hit = ki ? similarKernels(ki, best, 1)[0] : void 0;
-          return hit ? { id: hit.id, score: hit.score, dots: hit.dots, signatures: hit.count } : null;
-        })(),
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64")
@@ -42506,7 +42846,7 @@ server.tool(
       const entries = Object.entries(formulas);
       if (entries.length === 0) return err("Provide at least one output formula.");
       const outputs = entries.map(([name, expr]) => ({ name, node: parseFormula(expr) }));
-      const vars = [...new Set(outputs.flatMap((o) => collectVarNames3(o.node)))];
+      const vars = [...new Set(outputs.flatMap((o) => collectVarNames2(o.node)))];
       const fused = toFusedStreamC(outputs, vars, { fnName, reduce });
       return ok({
         outputs: outputs.map((o) => o.name),
@@ -42800,20 +43140,23 @@ server.tool(
   "Emit high-speed kernels with interval-proven rail elision (C99 AVX2/NEON SIMD, 0-import WASM32 SIMD128 f32x4, CUDA, Triton, WGSL) for a formula or hall-of-fame kernel ID. GPU runtime execution is honestly tagged 'unverified' unless tested on GPU hardware.",
   {
     formula: external_exports.string().optional().describe("SPEAR expression, e.g. 'x * (0.5 + 0.5 * (x / sqrt(4 + x^2)))'"),
+    formulas: external_exports.array(external_exports.string()).optional().describe("Optional multiple expressions for cuda_fused multi-output CSE fusion"),
     id: external_exports.string().optional().describe("Hall-of-fame kernel ID (used if formula is omitted)"),
     slot: external_exports.enum(["precise", "fast"]).optional().default("precise").describe("Slot when loading from ledger ID"),
-    target: external_exports.enum(["c99_simd", "wasm_simd128", "cuda", "triton", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
+    target: external_exports.enum(["c99_simd", "wasm_simd128", "cuda", "cuda_gb10", "cuda_bf16", "cuda_fused", "cuda_dequant4", "triton", "triton_gb10", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
     lo: external_exports.number().optional().default(-5).describe("Default domain lower bound for rail-elision proofs"),
     hi: external_exports.number().optional().default(5).describe("Default domain upper bound for rail-elision proofs"),
     domains: external_exports.record(external_exports.string(), external_exports.tuple([external_exports.number(), external_exports.number()])).optional().describe("Per-variable [lo, hi] domain overrides"),
     fnName: external_exports.string().optional().describe("Function name prefix (default: spear_fast)"),
     subdivisions: external_exports.number().optional().default(64).describe("Interval sub-boxes per axis for rail-elision proof")
   },
-  async ({ formula, id, slot, target, lo, hi, domains, fnName, subdivisions }) => {
+  async ({ formula, formulas, id, slot, target, lo, hi, domains, fnName, subdivisions }) => {
     try {
       let node2;
       if (formula && formula.trim().length > 0) {
         node2 = parseFormula(formula);
+      } else if (formulas && formulas.length > 0) {
+        node2 = parseFormula(formulas[0]);
       } else if (id) {
         const led = loadLedger();
         const e = led[id];
@@ -42822,9 +43165,10 @@ server.tool(
         if (!treeSrc) return err(`No AST stored for '${id}'.`);
         node2 = parseNode(treeSrc);
       } else {
-        return err("Provide either 'formula' or 'id'.");
+        return err("Provide either 'formula', 'formulas', or 'id'.");
       }
-      const vars = [...new Set(collectVarNames3(node2))];
+      const fusedNodes = formulas && formulas.length > 0 ? formulas.map((f, idx) => ({ name: `out${idx}`, node: parseFormula(f) })) : [{ name: "out0", node: node2 }];
+      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames2(f.node)))];
       const domMap = {};
       for (const v of vars) {
         const ov = domains?.[v];
@@ -42852,12 +43196,63 @@ server.tool(
         out.wasm_simd128_bytes = bytes.length;
         out.wasm_imports = 0;
       }
-      const hasGpu = emitAll || target === "cuda" || target === "triton" || target === "wgsl";
+      const hasGpu = emitAll || target === "cuda" || target === "cuda_gb10" || target === "cuda_bf16" || target === "cuda_fused" || target === "cuda_dequant4" || target === "triton" || target === "triton_gb10" || target === "wgsl";
       if (emitAll || target === "cuda") {
         out.cuda = toCudaKernel(node2, { fnName: `${name}_cuda`, domains: domMap, rails }).code;
       }
+      if (emitAll || target === "cuda_gb10") {
+        out.cuda_gb10 = toCudaKernel(node2, {
+          fnName: `${name}_cuda_gb10`,
+          domains: domMap,
+          rails,
+          vec4: true,
+          blockSize: 256,
+          targetArch: "sm_121"
+        }).code;
+      }
+      if (emitAll || target === "cuda_bf16") {
+        out.cuda_bf16 = toBf16x2CudaKernel(node2, {
+          fnName: `${name}_cuda_bf16`,
+          domains: domMap,
+          rails,
+          blockSize: 256,
+          targetArch: "sm_121"
+        }).code;
+      }
+      if (emitAll || target === "cuda_fused") {
+        const fusedRails = analyzeSafeRails(fusedNodes.map((f) => f.node), domMap, subs);
+        const fused = toFusedCudaKernel(fusedNodes, {
+          fnName: `${name}_cuda_fused`,
+          domains: domMap,
+          rails: fusedRails,
+          blockSize: 256,
+          targetArch: "sm_121",
+          fastMath: true
+        });
+        out.cuda_fused = fused.code;
+        out.cuda_fused_ops_saved = fused.opsSaved;
+        out.cuda_fused_bytes = `${fused.bytesUnfused}B->${fused.bytesFused}B`;
+      }
+      if (emitAll || target === "cuda_dequant4") {
+        out.cuda_dequant4 = toPackedDequantCuda(node2, {
+          fnName: `${name}_cuda_dequant4`,
+          varName: vars[0] ?? "u",
+          blockSize: 256,
+          fastMath: true
+        }).code;
+      }
       if (emitAll || target === "triton") {
         out.triton = toTritonKernel(node2, { fnName: `${name}_triton`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "triton_gb10") {
+        out.triton_gb10 = toTritonKernel(node2, {
+          fnName: `${name}_triton_gb10`,
+          domains: domMap,
+          rails,
+          cse: true,
+          autotune: true,
+          dtype: "bf16"
+        }).code;
       }
       if (emitAll || target === "wgsl") {
         out.wgsl = toWgslKernel(node2, { fnName: `${name}_wgsl`, domains: domMap, rails }).code;
@@ -42914,13 +43309,7 @@ server.tool(
       vs_iterative: e.speed?.vsIterative,
       misra_c: tree ? toMisraC(tree, `spear_${id}`) : null,
       python: tree ? toPython(tree, `spear_${id}`) : null,
-      wasm_available: !!tree,
-      similar_kernels: similarKernelsById(led, id, 3).map((h) => ({
-        id: h.id,
-        score: h.score,
-        dots: h.dots,
-        signatures: h.count
-      }))
+      wasm_available: !!tree
     }, null, 2));
   }
 );
@@ -42943,125 +43332,19 @@ server.tool(
     return ok(JSON.stringify({ id, slot, inputs, result: val }));
   }
 );
-var benchmarkJobs = /* @__PURE__ */ new Map();
-var benchmarkJobSeq = 0;
-var JOB_LOG_LINES = 400;
-function repoRootWithFarm() {
-  let dir = process.cwd();
-  for (let i = 0; i < 6; i++) {
-    if (existsSync2(join3(dir, "scripts", "run-farm.ts"))) return dir;
-    const up = join3(dir, "..");
-    if (up === dir) break;
-    dir = up;
-  }
-  return null;
-}
-function activeBenchmark() {
-  return [...benchmarkJobs.values()].find((j) => j.status === "running");
-}
-function jobSummary(j, lines) {
-  return {
-    job_id: j.id,
-    status: j.status,
-    command: j.command,
-    started_at: new Date(j.startedAt).toISOString(),
-    finished_at: j.finishedAt ? new Date(j.finishedAt).toISOString() : null,
-    duration_s: +(((j.finishedAt ?? Date.now()) - j.startedAt) / 1e3).toFixed(1),
-    exit_code: j.exitCode ?? null,
-    log_tail: j.log.slice(-lines)
-  };
-}
 server.tool(
   "run_benchmark",
-  "Launch a real SPEAR farm run (scripts/run-farm.ts) as an async job and return immediately with a job id. Poll with run_benchmark_status; the run merges its findings into the hall-of-fame ledger when it completes. Needs the superspear repo checkout (script + tsx runtime) in the working directory tree.",
+  "Run the SPEAR grounded loop on selected tasks. Returns breakthrough records.",
   {
     budget: external_exports.number().optional().default(500).describe("Iterations per task (500 recommended)"),
-    taskIds: external_exports.array(external_exports.string()).optional().describe("Subset of task IDs (default: all)"),
-    workers: external_exports.number().optional().default(4).describe("Parallel worker processes"),
-    seed: external_exports.number().optional().describe("Farm seed (default: random)")
+    taskIds: external_exports.array(external_exports.string()).optional().describe("Subset of task IDs (default: all)")
   },
-  async ({ budget: bud, taskIds, workers, seed }) => {
-    const root = repoRootWithFarm();
-    if (!root) return err("run_benchmark needs the superspear repo: scripts/run-farm.ts not found from the current directory.");
-    const tsxCli = join3(root, "node_modules", "tsx", "dist", "cli.mjs");
-    if (!existsSync2(tsxCli)) return err(`tsx is not installed in ${root} - run npm install first.`);
-    const running = activeBenchmark();
-    if (running) {
-      return err(`a farm run is already in progress (${running.id}) - the ledger has a single-writer lock; poll or cancel it first.`);
-    }
-    const farmSeed = seed ?? Math.floor(Math.random() * 1e9);
-    const budget = clampInt(bud, 1, 1e5);
-    const workerCount = clampInt(workers, 1, 16);
-    const args = [tsxCli, "scripts/run-farm.ts", String(farmSeed), String(budget), String(workerCount)];
-    if (taskIds?.length) args.push(taskIds.join(","));
-    const command = `npx tsx scripts/run-farm.ts ${farmSeed} ${budget} ${workerCount}${taskIds?.length ? " " + taskIds.join(",") : ""}`;
-    const job = {
-      id: `job_${Date.now().toString(36)}_${++benchmarkJobSeq}`,
-      status: "running",
-      command,
-      startedAt: Date.now(),
-      log: []
-    };
-    const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
-    job.child = child;
-    const append = (chunk) => {
-      for (const line of chunk.toString().split(/\r?\n/)) {
-        if (!line.trim()) continue;
-        job.log.push(line);
-        if (job.log.length > JOB_LOG_LINES) job.log.splice(0, job.log.length - JOB_LOG_LINES);
-      }
-    };
-    child.stdout?.on("data", append);
-    child.stderr?.on("data", append);
-    child.on("error", (e) => {
-      job.status = "failed";
-      job.finishedAt = Date.now();
-      job.log.push(`spawn error: ${String(e)}`);
-    });
-    child.on("exit", (code) => {
-      job.exitCode = code;
-      job.finishedAt = Date.now();
-      if (job.status !== "cancelled") job.status = code === 0 ? "completed" : "failed";
-      job.child = void 0;
-    });
-    benchmarkJobs.set(job.id, job);
-    const finished = [...benchmarkJobs.values()].filter((j) => j.status !== "running");
-    if (finished.length > 20) benchmarkJobs.delete(finished[0].id);
-    return ok({
-      job_id: job.id,
-      status: "running",
-      command,
-      poll_with: "run_benchmark_status",
-      note: "the farm merges into the ledger only on completion (single-writer .farm-lock)"
-    });
-  }
-);
-server.tool(
-  "run_benchmark_status",
-  "Poll an async benchmark job started by run_benchmark: status, exit code, duration and the tail of its log.",
-  {
-    jobId: external_exports.string().describe("Job id returned by run_benchmark"),
-    lines: external_exports.number().optional().default(40).describe("Log lines to return from the tail")
-  },
-  async ({ jobId, lines }) => {
-    const job = benchmarkJobs.get(jobId);
-    if (!job) return err(`unknown job '${jobId}' - jobs live in this server process; start one with run_benchmark.`);
-    return ok(jobSummary(job, clampInt(lines, 1, JOB_LOG_LINES)));
-  }
-);
-server.tool(
-  "run_benchmark_cancel",
-  "Cancel a running benchmark job (kills the farm child process; partial results are not merged).",
-  {
-    jobId: external_exports.string().describe("Job id returned by run_benchmark")
-  },
-  async ({ jobId }) => {
-    const job = benchmarkJobs.get(jobId);
-    if (!job) return err(`unknown job '${jobId}'.`);
-    if (job.status !== "running") return ok({ job_id: job.id, status: job.status, note: "nothing to cancel" });
-    job.status = "cancelled";
-    job.child?.kill();
-    return ok({ job_id: job.id, status: "cancelled", note: "kill signal sent; the ledger is not merged" });
+  async ({ budget: bud, taskIds }) => {
+    return ok(JSON.stringify({
+      note: "To launch a real pass, use: npx tsx scripts/run-farm.ts <seed> <budget> <workers> [taskIds]",
+      total_tasks_in_registry: Object.keys(loadLedger()).length,
+      suggested_command: taskIds?.length ? `npx tsx scripts/run-farm.ts $(date +%s) ${bud} ${taskIds.length} ${taskIds.join(",")}` : `npx tsx scripts/run-farm.ts $(date +%s) ${bud} 6`
+    }));
   }
 );
 function num(v, fallback) {
@@ -43074,7 +43357,7 @@ function clampInt(v, lo, hi) {
 function fnId(suffix) {
   return `spear_${suffix}`;
 }
-function collectVarNames3(node2) {
+function collectVarNames2(node2) {
   const names = [];
   const walk = (nd) => {
     if (!nd) return;

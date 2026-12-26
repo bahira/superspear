@@ -4,7 +4,7 @@
 
 - Project site: https://bahira.github.io/superspear/
 - Source: https://github.com/bahira/superspear
-- npm package (143 kernels, 91 fast slots): https://www.npmjs.com/package/spear-kernels
+- npm package (143 kernels, 79 fast slots): https://www.npmjs.com/package/spear-kernels
 - MCP server for agents: `src/mcp/` (stdio JSON-RPC, 15 tools incl. `emit_fast`, Rust `backend`, `verifySpeed`)
 
 ## Docs
@@ -19,11 +19,12 @@
 - [Top 10 production use cases](https://github.com/bahira/superspear/blob/main/include/spear_usecases.h) (header-only C99 suite, 0-import WASM32 SIMD128 pack at `docs/spear-wasm-simd-pack.js`, TS API at `src/lib/spear/usecases.ts`)
 - [Commercial services & 24h packs](https://github.com/bahira/superspear/blob/main/LICENSE-COMMERCIAL.md) (24-kernel WASM Pro pack `docs/spear-wasm-pro-pack.js`, `scripts/spear-sprint.ts`, `scripts/spear-calibrate.ts`, self-hosted HTTP MCP `src/mcp/http-server.ts` + `Dockerfile.mcp`)
 - [Master Infographic SVG](https://bahira.github.io/superspear/spear-infographic.svg) (verbatim CI runs 51874415433, 51879476409, 51883642478)
+- [DGX Spark GB10 CUDA/Triton suite](https://github.com/bahira/superspear/blob/main/cuda/dgx_spark_bench.sh) (`cuda/spear_gb10_bench.cu`, `<= 256 MiB` guard, `scripts/eval-gb10-receipt.py`, `gpu_runtime=unverified`)
 
 ## Key numbers (benchmark-specific, not guarantees of generalization)
 
 - 143 registered tasks; 143 audited kernels in the ledger: 68 solved to MSE < 1e-30, 46 at exactly zero, 84 ≤ 1e-12, 88 ≤ 1e-8.
-- 91 fast slots; 45 kernels faster than their exact reference law.
+- 79 fast slots; 45 kernels faster than their exact reference law.
 - WASM↔C parity within documented per-kernel budgets (1e-4 relative by default, 1e-3 for 13 documented kernels, 5e-2 for 2 near-pole/kink ones).
 - Next-level perf stack (CI run `51874415433`, artifact `17883227160`, AMD EPYC 9V45 4 vCPU): `40.06x` 4T Rust evolve vs TS legacy (`28.89x` vs TS fast); `19.08x`/`33.27x` TS fused JIT (`aces_fit`/`uncharted2_tonemap`, `143/143` `maxDiff=0`); `6.62x–14.32x` IEEE / `1.13x–2.34x` `-ffast-math` (`libmvec` AVX2) separate-TU C99; `3.91x` in-place / `2.99x` w/ copy 0-import WASM32 SIMD128 vs in-WASM `scalarOnly` `f32`; GPU emitters static-checked only (`gpu_runtime=unverified`).
 - Gains are always bands, never single-point guarantees (the same 1M XPv4 benchmark gave 78.4x in one session and 37.5x in another).
