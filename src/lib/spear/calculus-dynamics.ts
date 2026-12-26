@@ -27,6 +27,7 @@ import {
 } from "./engine.js";
 import { mse, r2Score } from "./math-utils.js";
 import { extractCseDag, toFusedStreamC } from "./memory.js";
+import { analyzeSafeRails } from "./fast-codegen.js";
 import { toWasmBytes } from "./wasm.js";
 
 // ---------------------------------------------------------------------------
@@ -396,10 +397,11 @@ export function discoverForwardBackward(
   const dpF = evaluateNode(gradNode, { [vName]: xs }, rows);
   const pHo = evaluateNode(bestNode, { [vName]: xsHo }, rows);
   const dpHo = evaluateNode(gradNode, { [vName]: xsHo }, rows);
+  const rails = analyzeSafeRails([bestNode, gradNode], { [vName]: [lo, hi] });
   const fused = toFusedStreamC(
     [{ name: "y", node: bestNode }, { name: "dy", node: gradNode }],
     [vName],
-    { fnName, reduce: "none" },
+    { fnName, reduce: "none", rails },
   );
 
   return {

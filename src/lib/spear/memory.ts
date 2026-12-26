@@ -556,7 +556,25 @@ function opIntrinsicCount(op: NodeOp): number {
   return 1;
 }
 
-function emitCExpr(op: NodeOp, value: number, name: string, args: string[]): string {
+export interface RailElisionCert {
+  safePdivKeys: Set<string>;
+  safeSqrtKeys: Set<string>;
+  safeLogKeys: Set<string>;
+  safeExpKeys: Set<string>;
+  safeArcKeys: Set<string>;
+  elidedCount: number;
+  totalGuardedOps: number;
+  subBoxesChecked: number;
+}
+
+function emitCExpr(
+  op: NodeOp,
+  value: number,
+  name: string,
+  args: string[],
+  key?: string,
+  rails?: RailElisionCert,
+): string {
   switch (op) {
     case "var":
       return `in_${name}[i]`;
@@ -569,6 +587,7 @@ function emitCExpr(op: NodeOp, value: number, name: string, args: string[]): str
     case "mul":
       return `(${args[0]} * ${args[1]})`;
     case "pdiv":
+      if (key && rails && rails.safePdivKeys.has(key)) return `(${args[0]} / ${args[1]})`;
       return `fminf(fmaxf((${args[0]} / copysignf(fmaxf(fabsf(${args[1]}), 1.0e-4f), ${args[1]})), -1.0e4f), 1.0e4f)`;
     case "relu":
       return `fmaxf(0.0f, ${args[0]})`;
@@ -581,12 +600,14 @@ function emitCExpr(op: NodeOp, value: number, name: string, args: string[]): str
     case "cube":
       return `((${args[0]} * ${args[0]}) * ${args[0]})`;
     case "sqrt":
+      if (key && rails && rails.safeSqrtKeys.has(key)) return `sqrtf(${args[0]})`;
       return `sqrtf(fabsf(${args[0]}))`;
     case "max":
       return `fmaxf(${args[0]}, ${args[1]})`;
     case "min":
       return `fminf(${args[0]}, ${args[1]})`;
     case "exp":
+      if (key && rails && rails.safeExpKeys.has(key)) return `expf(${args[0]})`;
       return `expf(fmaxf(-50.0f, fminf(50.0f, ${args[0]})))`;
     case "sin":
       return `sinf(${args[0]})`;
@@ -595,14 +616,17 @@ function emitCExpr(op: NodeOp, value: number, name: string, args: string[]): str
     case "atan":
       return `atanf(${args[0]})`;
     case "asin":
+      if (key && rails && rails.safeArcKeys.has(key)) return `asinf(${args[0]})`;
       return `asinf(fmaxf(-1.0f, fminf(1.0f, ${args[0]})))`;
     case "acos":
+      if (key && rails && rails.safeArcKeys.has(key)) return `acosf(${args[0]})`;
       return `acosf(fmaxf(-1.0f, fminf(1.0f, ${args[0]})))`;
     case "tanh":
       return `tanhf(${args[0]})`;
     case "erf":
       return `erff(${args[0]})`;
     case "log":
+      if (key && rails && rails.safeLogKeys.has(key)) return `logf(${args[0]})`;
       return `logf(fmaxf(1.0e-30f, ${args[0]}))`;
     default:
       throw new Error(`emitCExpr: unsupported op "${String(op)}"`);
@@ -612,11 +636,13 @@ function emitCExpr(op: NodeOp, value: number, name: string, args: string[]): str
 /**
  * Extract a topological SSA DAG of common subexpressions across one or more
  * outputs, including implicit duplicate evaluations inside `sq`, `cube`, and
- * `pdiv` denominators.
+ * `pdiv` denominators. Accepts an optional `RailElisionCert` to drop provably
+ * redundant safety rails (`pdiv`, `sqrt`, `log`, `exp`, `asin`, `acos`).
  */
 export function extractCseDag(
   outputs: { name: string; node: SpearNode }[],
   varRef: (varName: string) => string = (v) => `in_${v}[i]`,
+  rails?: RailElisionCert,
 ): CseDag {
   const simpOutputs = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
   let nodesBefore = 0;
@@ -637,7 +663,7 @@ export function extractCseDag(
       countWalk(nd.children[0], mult * 3);
     } else if (nd.op === "pdiv") {
       countWalk(nd.children[0], mult);
-      countWalk(nd.children[1], mult * 2);
+      countWalk(nd.children[1], rails?.safePdivKeys.has(k) ? mult : mult * 2);
     } else {
       for (const c of nd.children) countWalk(c, mult);
     }
@@ -657,7 +683,7 @@ export function extractCseDag(
     if (existing) return existing;
 
     const childExprs = nd.children.map((c) => resolve(c));
-    const expr = emitCExpr(nd.op, nd.value, nd.name, childExprs);
+    const expr = emitCExpr(nd.op, nd.value, nd.name, childExprs, k, rails);
     const uses = counts.get(k) ?? 1;
     if (uses >= 2) {
       const id = `t${bindings.length}`;
@@ -694,17 +720,17 @@ export interface FusedStreamResult {
 
 /**
  * Emit a strict C99 single-pass streaming function fusing multiple outputs with
- * topological CSE temporaries and `restrict` pointers.
+ * topological CSE temporaries, optional interval-proven rail elision, and `restrict` pointers.
  */
 export function toFusedStreamC(
   outputs: { name: string; node: SpearNode }[],
   vars: string[],
-  opts: { fnName?: string; reduce?: "none" | "sum" | "max" } = {},
+  opts: { fnName?: string; reduce?: "none" | "sum" | "max"; rails?: RailElisionCert } = {},
 ): FusedStreamResult {
   if (outputs.length === 0) throw new Error("toFusedStreamC: need at least one output");
   const fnName = opts.fnName ?? "spear_fused_stream";
   const reduce = opts.reduce ?? "none";
-  const cse = extractCseDag(outputs, (v) => `in_${v}[i]`);
+  const cse = extractCseDag(outputs, (v) => `in_${v}[i]`, opts.rails);
 
   const usedVars = new Set<string>();
   for (const out of outputs) for (const v of collectVarNames(out.node)) usedVars.add(v);
