@@ -22,6 +22,7 @@ Every number below comes verbatim from CI runs [`51874415433`](https://github.co
 >
 > Live interactive WASM32 SIMD128 vs in-WASM scalar `f32` benchmark (zero server, runs in your browser):
 > https://bahira.github.io/superspear/#usecases
+> Master infographic (verbatim CI numbers): https://bahira.github.io/superspear/#infographic (SVG: https://bahira.github.io/superspear/spear-infographic.svg)
 >
 > Measured apples-to-apples in CI (separate-TU `noinline` C99, in-WASM `scalarOnly` baseline):
 > - Multi-thread Rust `spear-rs evolve` (4T): `8.6 ms` wall (`3.5 ms` inner) — `40.06x` vs TS legacy / `28.89x` vs TS fast
@@ -86,7 +87,7 @@ Every number below comes verbatim from CI runs [`51874415433`](https://github.co
    - `3.65x–3.91x` 0-import WASM32 SIMD128 in-place (`diffScal = 0`)
    - `5.35x` learned CDF index on skewed keys (`0` mismatches)
    - `66.12%` certified B&B pruning (`0` false negatives)
-3. Try the live 24-kernel WASM32 SIMD128 benchmark in your browser: https://bahira.github.io/superspear/#usecases
+3. Try the live 24-kernel WASM32 SIMD128 benchmark in your browser: https://bahira.github.io/superspear/#usecases · Master infographic: https://bahira.github.io/superspear/#infographic (SVG: https://bahira.github.io/superspear/spear-infographic.svg)
 4. Need one hot path audited & accelerated in 24h (`€490`), the 24-kernel Pro pack (`€39`), or dataset calibration (`€300+`)? https://ko-fi.com/bahira · `romain@levier-ia.fr`
 
 ---
