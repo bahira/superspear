@@ -335,6 +335,16 @@ Node ≥ 16, Bun, Deno). It imports only the \`env.*\` functions listed above
 kernel imports just the ones its formula uses. The C source targets CUDA
 (\`__device__\`) and the Python source targets PyTorch.
 
+## Speed audit (MCP)
+
+The \`spear-mcp\` server exposes \`speed_audit\`: one call returns a kernel's full
+cost profile (energy, WCET critical path, cache working set, throughput/ILP,
+numerical stability, GPU hierarchy, I/O compression, power/thermal), the nearest
+hall-of-fame champions with their fast slots, a single bottleneck verdict and
+ordered recommendations. Point any MCP client at the server, then ask:
+*"audit silu"* or *"optimise this kernel: \`sin(x) * exp(-x / 3)\`"*. Static and
+deterministic — cost units, never a wall-clock claim.
+
 ## Kernels (${ids.length} audited)
 
 | Kernel | fast variant | speedup vs exact law |

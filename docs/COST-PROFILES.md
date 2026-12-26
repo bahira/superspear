@@ -32,3 +32,7 @@ other profiles **report only**: the GP selection does not consume `OP_COST`, so
 reweighting it would change nothing in the search, and claiming otherwise would
 be false. Turning one into a search objective is the cost-aware Pareto (#66):
 add the term to the NSGA-II objective vector and validate A/B on fixed seeds.
+
+The MCP `speed_audit` tool returns this whole report in one call, plus the
+nearest champions, a bottleneck verdict and recommendations - see
+`src/lib/spear/speed-audit.ts`.

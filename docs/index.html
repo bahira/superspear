@@ -405,12 +405,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <div class="sec-head">
       <div class="sec-tag">Agent-native · Model Context Protocol</div>
       <h2>Your LLM already knows how to evolve kernels.</h2>
-      <p>SPEAR ships a standard <b>MCP server</b>: Claude Desktop, Cursor, Windsurf — any MCP client — gets the engine as fifteen native tools. Below, a real session: the numbers in the tool result are being computed right now by the actual champion formula, in this page.</p>
+      <p>SPEAR ships a standard <b>MCP server</b>: Claude Desktop, Cursor, Windsurf — any MCP client — gets the engine as sixteen native tools. Below, a real session: the numbers in the tool result are being computed right now by the actual champion formula, in this page.</p>
     </div>
     <div class="mcp-grid">
       <div>
         <div class="tools">
           <div class="tool"><div class="tname">discover</div><p>Evolve a replacement kernel — <code>memory_bound</code> Roofline profile, multi-thread Rust <code>spear-rs</code> backend, and <code>verifySpeed</code> C99 reranking.</p></div>
+          <div class="tool"><div class="tname">speed_audit</div><p>One call: full cost profile (energy, WCET, cache, GPU occupancy, I/O, thermal), nearest champions + fast slots, bottleneck verdict and recommendations.</p></div>
           <div class="tool"><div class="tname">discover_codec</div><p>Packed 4/8-bit algebraic dequantizer (Lloyd-Max) or closed-loop DPCM residual predictor in strict C99.</p></div>
           <div class="tool"><div class="tname">fuse_kernels</div><p>Single-pass multi-output C99 streaming fusion with topological CSE DAG and optional sum/max reduction.</p></div>
           <div class="tool"><div class="tname">discover_policy</div><p>Multi-budget eviction/routing scoring policy with unused metadata column pruning.</p></div>

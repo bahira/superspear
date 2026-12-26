@@ -119,6 +119,11 @@ jobs:
       - name: Cost profiles gate
         run: npx tsx scripts/test-cost-profiles.ts
 
+      # Speed audit: deterministic, internally consistent, champion/fast-slot
+      # recommendations, every ledger kernel round-trips.
+      - name: Speed audit gate
+        run: npx tsx scripts/test-speed-audit.ts
+
       # Issue #66: the optional third Pareto objective (cost) is correct where
       # present and a no-op where absent.
       - name: Cost-aware Pareto gate
