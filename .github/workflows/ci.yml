@@ -77,6 +77,11 @@ jobs:
       - name: XPv4 signature index gate
         run: npx tsx scripts/test-xpv4-index-gate.ts
 
+      # Issues #13/#14/#15/#16: piecewise-linear refit (hat vs hinge) of the
+      # fast slots, the restricted-domain recipe and the activation hook.
+      - name: Basis refit gate
+        run: npx tsx scripts/test-basis-refit.ts
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).
