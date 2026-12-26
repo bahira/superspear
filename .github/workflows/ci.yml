@@ -87,6 +87,11 @@ jobs:
       - name: Interval bounds gate
         run: npx tsx scripts/test-interval-gate.ts
 
+      # Issue #20: the exact Q-format lane equals its BigInt reference at the
+      # overflow boundaries and stays separate from the IEEE FP lane.
+      - name: Q-format exact lane gate
+        run: npx tsx scripts/test-qformat-gate.ts
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).
