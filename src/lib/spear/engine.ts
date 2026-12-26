@@ -1237,6 +1237,12 @@ export interface ObjectiveVector {
    * ones the smaller violation wins. undefined/0 = no constraint.
    */
   violation?: number;
+  /**
+   * Optional third objective for the cost-aware Pareto (#66): ALU/SFU cost,
+   * smaller is better. undefined = the objective is absent and dominance is
+   * exactly the historical two-objective rule.
+   */
+  cost?: number;
 }
 
 function violationOf(v: ObjectiveVector): number {
@@ -1255,6 +1261,11 @@ export function dominates(a: ObjectiveVector, b: ObjectiveVector): boolean {
   // two-objective rule (infeasible pairs with identical violation also fall
   // through, which keeps repair pressure without stalling the sort)
   if (va !== vb) return va < vb;
+  const ac = Number.isFinite(a.cost) ? (a.cost as number) : undefined;
+  const bc = Number.isFinite(b.cost) ? (b.cost as number) : undefined;
+  if (ac !== undefined && bc !== undefined) {
+    return a.fitness >= b.fitness && a.size <= b.size && ac <= bc && (a.fitness > b.fitness || a.size < b.size || ac < bc);
+  }
   return (a.fitness >= b.fitness && a.size <= b.size) && (a.fitness > b.fitness || a.size < b.size);
 }
 
@@ -1266,11 +1277,13 @@ export function nonDominatedSort(pop: ObjectiveVector[]): number[] {
   const fit = new Float64Array(n);
   const sz = new Float64Array(n);
   const viol = new Float64Array(n);
+  const cst = new Float64Array(n);
   const fin = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const o = pop[i];
     fit[i] = o.fitness;
     sz[i] = o.size;
+    cst[i] = Number.isFinite(o.cost) ? (o.cost as number) : NaN;
     fin[i] = Number.isFinite(o.fitness) ? 1 : 0;
     const v = o.violation;
     viol[i] = v !== undefined && Number.isFinite(v) && v > 0 ? v : 0;
@@ -1287,6 +1300,7 @@ export function nonDominatedSort(pop: ObjectiveVector[]): number[] {
     const pF = fit[p];
     const pS = sz[p];
     const pV = viol[p];
+    const pC = cst[p];
     const row = p * n;
     for (let q = 0; q < n; q++) {
       if (p === q) continue;
@@ -1301,7 +1315,13 @@ export function nonDominatedSort(pop: ObjectiveVector[]): number[] {
           } else {
             const qF = fit[q];
             const qS = sz[q];
-            pDomQ = pF >= qF && pS <= qS && (pF > qF || pS < qS);
+            const qC = cst[q];
+            if (!Number.isNaN(pC) && !Number.isNaN(qC)) {
+              // cost-aware three-objective rule (#66)
+              pDomQ = pF >= qF && pS <= qS && pC <= qC && (pF > qF || pS < qS || pC < qC);
+            } else {
+              pDomQ = pF >= qF && pS <= qS && (pF > qF || pS < qS);
+            }
           }
         }
       }
@@ -1346,8 +1366,12 @@ export function crowdingDistance(front: ObjectiveVector[]): number[] {
   const n = front.length;
   const dist = new Array(n).fill(0);
   if (n <= 2) return front.map(() => Infinity);
-  for (const key of ["fitness", "size"] as const) {
-    const order = front.map((v, i) => ({ i, v: v[key] })).sort((a, b) => a.v - b.v);
+  // the cost dimension only participates when every member has one (#66)
+  const keys: ("fitness" | "size" | "cost")[] = front.every((v) => Number.isFinite(v.cost))
+    ? ["fitness", "size", "cost"]
+    : ["fitness", "size"];
+  for (const key of keys) {
+    const order = front.map((v, i) => ({ i, v: v[key] as number })).sort((a, b) => a.v - b.v);
     dist[order[0].i] = Infinity;
     dist[order[n - 1].i] = Infinity;
     const span = order[n - 1].v - order[0].v || 1;
