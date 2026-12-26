@@ -81,12 +81,23 @@ function checkTsRpnVm(): void {
     });
     const ref = evaluateNode(node, cols, N);
     const prog = compileProgram(node, vars);
-    evalCompiledInto(prog, vars.map((v) => cols[v]), out64, sc);
+    const arrs = vars.map((v) => cols[v]);
+    // Call 1: RPN bytecode interpreter
+    evalCompiledInto(prog, arrs, out64, sc);
     for (let i = 0; i < N; i++) {
       if (Number.isNaN(ref[i]) && Number.isNaN(out64[i])) continue;
       const d = Math.abs(ref[i] - out64[i]);
       if (d > maxDiff) maxDiff = d;
       assert(d === 0, `RPN parity mismatch on ${id}[${i}]: ref=${ref[i]} got=${out64[i]}`);
+    }
+    // Call 2: lazy fused-loop JIT tier
+    out64.fill(0);
+    evalCompiledInto(prog, arrs, out64, sc);
+    for (let i = 0; i < N; i++) {
+      if (Number.isNaN(ref[i]) && Number.isNaN(out64[i])) continue;
+      const d = Math.abs(ref[i] - out64[i]);
+      if (d > maxDiff) maxDiff = d;
+      assert(d === 0, `JIT parity mismatch on ${id}[${i}]: ref=${ref[i]} got=${out64[i]}`);
     }
     checked++;
   }
