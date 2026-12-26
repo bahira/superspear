@@ -41,6 +41,7 @@ const INNER = 40;
 const args = process.argv.slice(2);
 const asMd = args.includes("--md");
 const asJson = args.includes("--json");
+const asGate = args.includes("--gate");
 const only = new Set(args.filter((a) => !a.startsWith("--")));
 
 interface Row {
@@ -202,4 +203,12 @@ if (asJson) {
   }
   console.log(`\nmeasured: ${rows.length} | resolvable: ${resolvable.length} | >=1.2x real: ${worthIt.length} | <1.05x (no gain): ${useless.length}`);
   if (skipped.length) console.log(`skipped: ${skipped.length}`);
+}
+
+// --gate: a shipped fast slot that measures under 1.05x is a defect (accuracy
+// given up for nothing). Unresolvable rows (at the call-overhead floor) are
+// excluded above, not failed: they say nothing about the formula.
+if (asGate && useless.length) {
+  console.error(`::error::${useless.length} fast slot(s) deliver <1.05x measured: ${useless.map((r) => `${r.id} (×${r.measured.toFixed(2)})`).join(", ")}`);
+  process.exit(1);
 }

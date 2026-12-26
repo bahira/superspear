@@ -1257,6 +1257,10 @@ export interface EvolveConfig extends GpConfig {
   generations: number;
   crossoverRate?: number;
   mutationRate?: number;
+  /** Objective mode: stop as soon as the best fitness reaches this value. */
+  stopAtFitness?: number;
+  /** Objective mode: stop after this many generations without a new best. */
+  stallGenerations?: number;
 }
 
 export interface GenerationRecord {
@@ -1274,6 +1278,10 @@ export interface EvolveResult {
   history: GenerationRecord[];
   durationMs: number;
   evals: number;
+  /** Generations actually run (may be < cfg.generations in objective mode). */
+  generationsRun: number;
+  /** True when stopAtFitness/stallGenerations ended the run before the budget. */
+  stoppedEarly: boolean;
 }
 
 export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
@@ -1287,19 +1295,30 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
   let evals = 0;
   const crossoverRate = cfg.crossoverRate ?? 0.8;
   const mutationRate = cfg.mutationRate ?? 0.35;
+  // GP populations are full of duplicates (mutation/crossover re-find the same
+  // simplified AST). Memoize by canonical key: every repeat is free.
+  const fitnessCache = new Map<string, FitnessResult>();
+  let lastImproveGen = 0;
+  let stoppedEarly = false;
+  let gen = 0;
 
-  for (let gen = 0; gen < cfg.generations; gen++) {
-    const results = population.map((ind) => {
+  for (; gen < cfg.generations; gen++) {
+    const keys = population.map((ind) => canonicalKey(ind));
+    const results = population.map((ind, i) => {
+      const hit = fitnessCache.get(keys[i]);
+      if (hit) return hit;
       evals++;
-      return fitnessFn(ind);
+      const r = fitnessFn(ind);
+      fitnessCache.set(keys[i], r);
+      return r;
     });
+    if (fitnessCache.size > 200_000) fitnessCache.clear(); // bound memory
     const objs = results.map((r) => ({ fitness: r.fitness, size: r.size, violation: r.violation }));
 
     for (let i = 0; i < population.length; i++) {
-      const key = canonicalKey(population[i]);
-      const prev = archive.get(key);
+      const prev = archive.get(keys[i]);
       if (!prev || results[i].fitness > prev.obj.fitness) {
-        archive.set(key, { node: population[i], obj: results[i] });
+        archive.set(keys[i], { node: population[i], obj: results[i] });
       }
     }
 
@@ -1309,6 +1328,7 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
       bestFitness = results[genBest].fitness;
       best = population[genBest];
       bestExtra = results[genBest].extra;
+      lastImproveGen = gen;
     }
     history.push({
       generation: gen,
@@ -1316,6 +1336,18 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
       bestSize: best.size,
       bestExtra,
     });
+
+    // Objective mode: the generation budget is an upper bound, not the goal.
+    if (cfg.stopAtFitness !== undefined && bestFitness >= cfg.stopAtFitness) {
+      stoppedEarly = true;
+      gen++;
+      break;
+    }
+    if (cfg.stallGenerations !== undefined && gen - lastImproveGen >= cfg.stallGenerations) {
+      stoppedEarly = true;
+      gen++;
+      break;
+    }
 
     const ranks = nonDominatedSort(objs);
     const maxRank = Math.max(...ranks);
@@ -1356,10 +1388,17 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
     population = newPop;
   }
 
-  const frontObjs = population.map((p) => fitnessFn(p));
+  const frontObjs = population.map((p) => {
+    const key = canonicalKey(p);
+    const hit = fitnessCache.get(key);
+    if (hit) return hit;
+    evals++;
+    const r = fitnessFn(p);
+    fitnessCache.set(key, r);
+    return r;
+  });
   const ranksFinal = nonDominatedSort(frontObjs.map((r) => ({ fitness: r.fitness, size: r.size })));
   const frontIdx = population.filter((_, i) => ranksFinal[i] === 0);
-  evals += population.length;
 
   const archiveFront = [...archive.values()]
     .filter((e) => Number.isFinite(e.obj.fitness))
@@ -1375,5 +1414,7 @@ export function evolve(cfg: EvolveConfig, fitnessFn: FitnessFn): EvolveResult {
     history,
     durationMs: Date.now() - t0,
     evals,
+    generationsRun: gen,
+    stoppedEarly,
   };
 }

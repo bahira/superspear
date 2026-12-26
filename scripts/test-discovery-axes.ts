@@ -337,6 +337,40 @@ int main(void) {
   console.log(
     `PASS: ode-rk4 r2_tr=${ode.rolloutR2Train.toFixed(5)} r2_ho=${ode.rolloutR2Holdout.toFixed(5)} c_err=${cErr.toExponential(2)} | invariant ratio=${inv.conservationRatio.toExponential(2)} formula=${inv.formula}`,
   );
+
+  // Non-trivial invariant with a cross term: for xdot = p + x/2, pdot = -x - p/2
+  // the conserved quantity is x*p + x^2 + p^2 (a plain x^2+p^2 seed is NOT conserved).
+  {
+    const integrate = (x0: number, p0: number) => {
+      const xs: number[] = [];
+      const ps: number[] = [];
+      let x = x0;
+      let p = p0;
+      const dt = 0.01;
+      const f = (x: number, p: number): [number, number] => [p + 0.5 * x, -x - 0.5 * p];
+      for (let i = 0; i < 400; i++) {
+        xs.push(x);
+        ps.push(p);
+        const [k1x, k1p] = f(x, p);
+        const [k2x, k2p] = f(x + 0.5 * dt * k1x, p + 0.5 * dt * k1p);
+        const [k3x, k3p] = f(x + 0.5 * dt * k2x, p + 0.5 * dt * k2p);
+        const [k4x, k4p] = f(x + dt * k3x, p + dt * k3p);
+        x += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+        p += (dt / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+      }
+      return { vars: { x: xs, p: ps } };
+    };
+    const trajA = integrate(1.0, 0.0);
+    const trajB = integrate(0.2, -0.7);
+    const cross = discoverInvariant([trajA, trajB], { generations: 60, populationSize: 100, seed: 3 });
+    assert(cross.conservationRatio < 1e-6, `cross-term invariant ratio too high: ${cross.conservationRatio}`);
+    // maxDepth is accepted: quartic invariants (Duffing) need >= 5.
+    const deep = discoverInvariant([trajA, trajB], { generations: 15, populationSize: 20, seed: 3, maxDepth: 6 });
+    assert(Number.isFinite(deep.conservationRatio), "maxDepth option not accepted");
+    console.log(
+      `PASS: invariant cross-term ratio=${cross.conservationRatio.toExponential(2)} formula=${cross.formula} | maxDepth=6 smoke ratio=${deep.conservationRatio.toExponential(2)}`,
+    );
+  }
 }
 
 async function testMcpAllTools(): Promise<void> {

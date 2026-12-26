@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-90-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-91-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -148,7 +148,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `loschmidt_rate` | — | — |
 | `bessel_i0e` | yes | — |
 | `elliptic_k` | yes | ×0.13 |
-| `kepler_solver` | — | — |
+| `kepler_solver` | yes | — |
 | `fast_exp_alu` | yes | ×0.92 |
 | `fresnel_schlick` | yes | ×1.33 |
 | `rayleigh_phase` | yes | ×0.21 |
