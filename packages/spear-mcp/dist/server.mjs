@@ -42716,6 +42716,109 @@ function similarKernelsById(ledger, id, k = 3) {
 
 // src/lib/spear/cost-profiles.ts
 init_engine();
+
+// src/lib/spear/interval.ts
+var clamp2 = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+var nextAfter = typeof Math.nextafter === "function" ? Math.nextafter : (x, y) => x === y ? x : x + (y > x ? 1 : -1) * Math.max(Math.abs(x), 1) * 1e-15;
+function outward(iv) {
+  if (!Number.isFinite(iv.lo) || !Number.isFinite(iv.hi)) return iv;
+  return { lo: nextAfter(iv.lo, -Infinity), hi: nextAfter(iv.hi, Infinity) };
+}
+function mul(a, b) {
+  const p = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
+  return { lo: Math.min(...p), hi: Math.max(...p) };
+}
+function evalInterval2(node2, ranges) {
+  switch (node2.op) {
+    case "var": {
+      const r = ranges[node2.name];
+      return r ? { ...r } : null;
+    }
+    case "const":
+      return { lo: node2.value, hi: node2.value };
+    default:
+      break;
+  }
+  const kids = node2.children.map((c) => evalInterval2(c, ranges));
+  if (kids.some((k) => k === null)) return null;
+  const [a, b] = kids;
+  switch (node2.op) {
+    case "add":
+      return outward({ lo: a.lo + b.lo, hi: a.hi + b.hi });
+    case "sub":
+      return outward({ lo: a.lo - b.hi, hi: a.hi - b.lo });
+    case "mul":
+      return outward(mul(a, b));
+    case "pdiv": {
+      let inv;
+      if (b.lo <= 1e-4 && b.hi >= -1e-4) inv = { lo: -1e4, hi: 1e4 };
+      else inv = { lo: 1 / b.hi, hi: 1 / b.lo };
+      const r = mul(a, inv);
+      return outward({ lo: clamp2(r.lo, -1e4, 1e4), hi: clamp2(r.hi, -1e4, 1e4) });
+    }
+    case "max":
+      return { lo: Math.max(a.lo, b.lo), hi: Math.max(a.hi, b.hi) };
+    case "min":
+      return { lo: Math.min(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
+    case "neg":
+      return { lo: -a.hi, hi: -a.lo };
+    case "abs": {
+      const lo = a.lo > 0 ? a.lo : a.hi < 0 ? -a.hi : 0;
+      return { lo, hi: Math.max(Math.abs(a.lo), Math.abs(a.hi)) };
+    }
+    case "relu":
+      return { lo: Math.max(0, a.lo), hi: Math.max(0, a.hi) };
+    case "sq": {
+      const m = Math.max(Math.abs(a.lo), Math.abs(a.hi));
+      const lo = a.lo > 0 ? a.lo * a.lo : a.hi < 0 ? a.hi * a.hi : 0;
+      return outward({ lo, hi: m * m });
+    }
+    case "cube":
+      return outward({ lo: a.lo ** 3, hi: a.hi ** 3 });
+    case "sqrt":
+      return outward({ lo: Math.sqrt(a.lo > 0 ? a.lo : a.hi < 0 ? -a.hi : 0), hi: Math.sqrt(Math.max(Math.abs(a.lo), Math.abs(a.hi))) });
+    case "exp":
+      return outward({ lo: Math.exp(clamp2(a.lo, -50, 50)), hi: Math.exp(clamp2(a.hi, -50, 50)) });
+    case "log":
+      return outward({ lo: Math.log(Math.max(a.lo, 1e-30)), hi: Math.log(Math.max(a.hi, 1e-30)) });
+    case "sin":
+    case "cos":
+      return { lo: -1, hi: 1 };
+    case "atan":
+      return outward({ lo: Math.atan(a.lo), hi: Math.atan(a.hi) });
+    case "tanh":
+      return outward({ lo: Math.tanh(a.lo), hi: Math.tanh(a.hi) });
+    case "erf":
+      return { lo: -1, hi: 1 };
+    case "asin": {
+      const l = clamp2(a.lo, -1, 1);
+      const h = clamp2(a.hi, -1, 1);
+      const r = { lo: Math.asin(Math.min(l, h)), hi: Math.asin(Math.max(l, h)) };
+      return outward(r);
+    }
+    case "acos": {
+      const l = clamp2(a.lo, -1, 1);
+      const h = clamp2(a.hi, -1, 1);
+      return outward({ lo: Math.acos(Math.max(l, h)), hi: Math.acos(Math.min(l, h)) });
+    }
+    default:
+      return null;
+  }
+}
+
+// src/lib/spear/deployment-pareto.ts
+init_engine();
+function sethiUllman(node2) {
+  if (node2.children.length === 0) return 1;
+  if (node2.children.length === 1) return sethiUllman(node2.children[0]);
+  let need = 0;
+  for (const c of node2.children) need = Math.max(need, sethiUllman(c));
+  let equal = 0;
+  for (const c of node2.children) if (sethiUllman(c) === need) equal++;
+  return equal >= 2 ? need + 1 : need;
+}
+
+// src/lib/spear/cost-profiles.ts
 var ENERGY_WEIGHTS = {
   var: 50,
   // one SRAM read per variable per element (~5 pJ)
@@ -42773,6 +42876,9 @@ var CACHE_LEVELS = [
   { name: "L2", bytes: 256 * 1024 },
   { name: "L3", bytes: 8 * 1024 * 1024 }
 ];
+var SM = { registers: 65536, sharedBytes: 228 * 1024, warpSlots: 64, warpsPerBlock: 32 };
+var MACHINE_BALANCE = 80 / 50;
+var THERMAL_BUDGET = 2e3;
 function criticalPath(node2) {
   if (node2.children.length === 0) return WCET_LATENCY[node2.op];
   let worst = 0;
@@ -42789,14 +42895,47 @@ function profileReport(node2) {
   };
   walk(node2);
   energy += vars.length * ENERGY_WEIGHTS.var;
+  const wcetCycles = criticalPath(node2);
   const workingSetBytes = 4 * (vars.length + 1) + 4 * ops;
   const level = CACHE_LEVELS.find((l) => workingSetBytes <= l.bytes);
+  const trafficBytesPerElement = 4 * (vars.length + 1);
+  const ranges = {};
+  for (const v of vars) ranges[v] = { lo: -1, hi: 1 };
+  const iv = evalInterval2(node2, ranges);
+  const absMax = iv ? Math.max(Math.abs(iv.lo), Math.abs(iv.hi)) : Infinity;
+  const absMin = iv ? Math.min(Math.abs(iv.lo), Math.abs(iv.hi)) : 0;
+  const dynamicRange = iv && Number.isFinite(absMax) && absMin > 0 ? absMax / absMin : Infinity;
+  const u323 = 2 ** -24;
+  const u64 = 2 ** -53;
+  const registers = sethiUllman(node2);
+  const registerLimitWarps = Math.floor(SM.registers / (Math.max(1, registers) * SM.warpsPerBlock));
+  const sharedLimitWarps = Math.floor(SM.sharedBytes / Math.max(1, workingSetBytes));
+  const occupancyWarps = Math.max(1, Math.min(SM.warpSlots, registerLimitWarps, sharedLimitWarps));
+  const arithmeticIntensity = ops / trafficBytesPerElement;
+  const activity = energy;
+  const sustainedFreqRatio = Math.min(1, THERMAL_BUDGET / Math.max(1, activity));
   return {
-    energyPj: energy,
-    wcetCycles: criticalPath(node2),
+    energyUnits: energy,
+    wcetCycles,
     workingSetBytes,
     cacheLevel: level ? level.name : "DRAM",
-    trafficBytesPerElement: 4 * (vars.length + 1)
+    trafficBytesPerElement,
+    opsPerElement: ops,
+    pipelineRatio: ops / Math.max(1, wcetCycles),
+    dynamicRange,
+    ulpBoundF32: ops * u323,
+    ulpBoundF64: ops * u64,
+    overflowRiskF32: Number.isFinite(absMax) ? absMax / 34e37 : Infinity,
+    registers,
+    sharedMemoryBytes: workingSetBytes,
+    occupancyWarps,
+    arithmeticIntensity,
+    machineBalance: MACHINE_BALANCE,
+    compressedBytesPerElement: trafficBytesPerElement * 0.047,
+    // measured XENO ledger ratio
+    activity,
+    sustainedFreqRatio,
+    thermallyLimited: sustainedFreqRatio < 1
   };
 }
 
@@ -42850,7 +42989,7 @@ server.tool(
     populationSize: external_exports.number().optional().describe("Population size (default: 120)"),
     transcendentals: external_exports.boolean().optional().describe("Allow exp/sin/cos/log/atan/asin/tanh/acos/erf in search (default true)"),
     transcendentalCost: external_exports.number().optional().describe("Cost in ALU/SFU units per transcendental op (default 20). Set to 1 for bandwidth-bound GPUs where SFU ops are effectively free \u2014 removes the anti-transcendental bias."),
-    profile: external_exports.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). 'energy', 'latency_wcet' and 'cache_aware' run the same discovery and report it under that cost model (relative weights, documented - they do not change the search)."),
+    profile: external_exports.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware", "throughput", "numerical_stability", "gpu_hierarchy", "io_storage", "power_thermal"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). Every other name (energy, latency_wcet, cache_aware, throughput, numerical_stability, gpu_hierarchy, io_storage, power_thermal) runs the same discovery and reports it under that cost model (relative weights, documented - they do not change the search)."),
     bytesPerVar: external_exports.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: external_exports.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
     peakGflops: external_exports.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
@@ -42860,7 +42999,7 @@ server.tool(
   async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
     try {
       const target = parseFormula(formula);
-      const vars = [...new Set(collectVarNames3(target))];
+      const vars = [...new Set(collectVarNames4(target))];
       if (vars.length === 0) return err("The formula must contain at least one variable.");
       const vName = varName ?? vars[0];
       if (!vars.includes(vName)) return err(`Variable '${vName}' is not present in the formula.`);
@@ -43150,16 +43289,29 @@ server.tool(
         // energy / WCET / cache-aware are REPORTED under their cost model on
         // the discovered kernel (relative units, no clock claim); the search
         // itself is unchanged - it does not consume OP_COST.
-        ...profile === "energy" || profile === "latency_wcet" || profile === "cache_aware" ? (() => {
+        ...profile !== void 0 && profile !== "compute" ? (() => {
           const rep = profileReport(best);
           return {
             profile,
             profile_metrics: {
-              energy_units_0_1pj: rep.energyPj,
+              energy_units_0_1pj: rep.energyUnits,
               wcet_cycles: rep.wcetCycles,
               working_set_bytes: rep.workingSetBytes,
               cache_level: rep.cacheLevel,
-              traffic_bytes_per_element: rep.trafficBytesPerElement
+              traffic_bytes_per_element: rep.trafficBytesPerElement,
+              ops_per_element: rep.opsPerElement,
+              pipeline_ratio: +rep.pipelineRatio.toFixed(3),
+              dynamic_range: Number.isFinite(rep.dynamicRange) ? +rep.dynamicRange.toFixed(3) : null,
+              ulp_bound_f32: rep.ulpBoundF32,
+              overflow_risk_f32: Number.isFinite(rep.overflowRiskF32) ? +rep.overflowRiskF32.toExponential(2) : null,
+              registers: rep.registers,
+              occupancy_warps: rep.occupancyWarps,
+              shared_memory_bytes: rep.sharedMemoryBytes,
+              arithmetic_intensity: +rep.arithmeticIntensity.toFixed(3),
+              machine_balance: rep.machineBalance,
+              compressed_bytes_per_element: +rep.compressedBytesPerElement.toFixed(3),
+              sustained_freq_ratio: +rep.sustainedFreqRatio.toFixed(3),
+              thermally_limited: rep.thermallyLimited
             }
           };
         })() : {},
@@ -43245,7 +43397,7 @@ server.tool(
       const entries = Object.entries(formulas);
       if (entries.length === 0) return err("Provide at least one output formula.");
       const outputs = entries.map(([name, expr]) => ({ name, node: parseFormula(expr) }));
-      const vars = [...new Set(outputs.flatMap((o) => collectVarNames3(o.node)))];
+      const vars = [...new Set(outputs.flatMap((o) => collectVarNames4(o.node)))];
       const fused = toFusedStreamC(outputs, vars, { fnName, reduce });
       return ok({
         outputs: outputs.map((o) => o.name),
@@ -43567,7 +43719,7 @@ server.tool(
         return err("Provide either 'formula', 'formulas', or 'id'.");
       }
       const fusedNodes = formulas && formulas.length > 0 ? formulas.map((f, idx) => ({ name: `out${idx}`, node: parseFormula(f) })) : [{ name: "out0", node: node2 }];
-      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames3(f.node)))];
+      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames4(f.node)))];
       const domMap = {};
       for (const v of vars) {
         const ov = domains?.[v];
@@ -43868,7 +44020,7 @@ function clampInt(v, lo, hi) {
 function fnId(suffix) {
   return `spear_${suffix}`;
 }
-function collectVarNames3(node2) {
+function collectVarNames4(node2) {
   const names = [];
   const walk = (nd) => {
     if (!nd) return;

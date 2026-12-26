@@ -130,7 +130,7 @@ server.tool(
     populationSize: z.number().optional().describe("Population size (default: 120)"),
     transcendentals: z.boolean().optional().describe("Allow exp/sin/cos/log/atan/asin/tanh/acos/erf in search (default true)"),
     transcendentalCost: z.number().optional().describe("Cost in ALU/SFU units per transcendental op (default 20). Set to 1 for bandwidth-bound GPUs where SFU ops are effectively free — removes the anti-transcendental bias."),
-    profile: z.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). 'energy', 'latency_wcet' and 'cache_aware' run the same discovery and report it under that cost model (relative weights, documented - they do not change the search)."),
+    profile: z.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware", "throughput", "numerical_stability", "gpu_hierarchy", "io_storage", "power_thermal"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). Every other name (energy, latency_wcet, cache_aware, throughput, numerical_stability, gpu_hierarchy, io_storage, power_thermal) runs the same discovery and reports it under that cost model (relative weights, documented - they do not change the search)."),
     bytesPerVar: z.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: z.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
     peakGflops: z.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
@@ -478,17 +478,30 @@ server.tool(
         // energy / WCET / cache-aware are REPORTED under their cost model on
         // the discovered kernel (relative units, no clock claim); the search
         // itself is unchanged - it does not consume OP_COST.
-        ...(profile === "energy" || profile === "latency_wcet" || profile === "cache_aware"
+        ...(profile !== undefined && profile !== "compute"
           ? (() => {
               const rep = profileReport(best);
               return {
                 profile,
                 profile_metrics: {
-                  energy_units_0_1pj: rep.energyPj,
+                  energy_units_0_1pj: rep.energyUnits,
                   wcet_cycles: rep.wcetCycles,
                   working_set_bytes: rep.workingSetBytes,
                   cache_level: rep.cacheLevel,
                   traffic_bytes_per_element: rep.trafficBytesPerElement,
+                  ops_per_element: rep.opsPerElement,
+                  pipeline_ratio: +rep.pipelineRatio.toFixed(3),
+                  dynamic_range: Number.isFinite(rep.dynamicRange) ? +rep.dynamicRange.toFixed(3) : null,
+                  ulp_bound_f32: rep.ulpBoundF32,
+                  overflow_risk_f32: Number.isFinite(rep.overflowRiskF32) ? +rep.overflowRiskF32.toExponential(2) : null,
+                  registers: rep.registers,
+                  occupancy_warps: rep.occupancyWarps,
+                  shared_memory_bytes: rep.sharedMemoryBytes,
+                  arithmetic_intensity: +rep.arithmeticIntensity.toFixed(3),
+                  machine_balance: rep.machineBalance,
+                  compressed_bytes_per_element: +rep.compressedBytesPerElement.toFixed(3),
+                  sustained_freq_ratio: +rep.sustainedFreqRatio.toFixed(3),
+                  thermally_limited: rep.thermallyLimited,
                 },
               };
             })()

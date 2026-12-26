@@ -1,30 +1,34 @@
 # Cost profiles
 
-The engine's default `OP_COST` is an ALU/SFU throughput model. `memory_bound`
-(Roofline, `src/lib/spear/memory.ts`) covers bytes traffic. `src/lib/spear/cost-profiles.ts`
-adds three more views over the same AST:
+The engine's default `OP_COST` is an ALU/SFU throughput model and `memory_bound`
+(Roofline, `src/lib/spear/memory.ts`) covers bytes traffic.
+`src/lib/spear/cost-profiles.ts` gives one static view per deployment domain over
+the same AST - returned by the MCP `discover` as `profile_metrics`:
 
-| Profile | Question it answers | Weights | Where it applies |
-|---|---|---|---|
-| `energy` | how much energy per element? | relative units of 0.1 pJ, ratios from Horowitz (ISSCC 2014): f32 add ~0.9 pJ, f32 mul ~3.7 pJ, SRAM read ~5 pJ, DRAM word ~640 pJ; a transcendental is taken as 20x a mul | reported by the MCP `discover` (`profile: "energy"`) |
-| `latency_wcet` | worst-case latency of the critical path? | cycles: add/mul/relu 4, sqrt 15, div 20, SFU 25, load 4 | reported (`profile: "latency_wcet"`) |
-| `cache_aware` | does the working set fit the caches? | fixed geometry: L1d 32 KiB, L2 256 KiB, L3 8 MiB; each distinct variable read costs one memory access in the search table | reported (`profile: "cache_aware"`) |
+| Profile | Question | Model (documented) |
+|---|---|---|
+| `energy` | energy per element | 0.1 pJ units; Horowitz ISSCC 2014 ratios: f32 add ~0.9 pJ, mul ~3.7 pJ, SRAM read ~5 pJ, DRAM word ~640 pJ; transcendental = 20x a mul |
+| `latency_wcet` | worst-case critical path | cycles: add/mul/relu 4, sqrt 15, div 20, SFU 25, load 4 - a static bound |
+| `cache_aware` | working set vs caches | L1d 32 KiB, L2 256 KiB, L3 8 MiB; one memory access per distinct variable read in the search table |
+| `throughput` | batch vs single-shot | ops per element and the exposed ILP (`ops / critical path`) |
+| `numerical_stability` | conditioning, ULP, overflow | outward-rounded interval over [-1,1]^v, dynamic range, f32 overflow risk, worst-case relative error `n*u` (u = 2^-53 f64, 2^-24 f32) |
+| `gpu_hierarchy` | registers, shared memory, occupancy | Sethi-Ullman registers; typical SM: 64K registers, 228 KiB smem, 64 warps |
+| `io_storage` | streaming / decompression | bytes per element, arithmetic intensity vs machine balance (80 units/ns vs 50 GB/s = 1.6), XENO codec ratio 4.70 % measured on this repo's ledger |
+| `power_thermal` | frequency vs precision | activity-proportional dynamic power at fixed voltage against a thermal budget: sustained frequency ratio and thermal flag |
 
 ## What is claimed, what is not
 
-- Claimed: relative ordering (a transcendental kernel costs more energy than a
-  polynomial one; a kernel whose working set exceeds L1d is classified L2 or
-  worse), verified by `scripts/test-cost-profiles.ts` against the 143-kernel
-  ledger.
-- Not claimed: any absolute mJ, ns or hit-rate figure. These models are static
-  estimates with documented ratios; a real measurement needs a power meter or
-  a hardware counter run, which this repo does not have.
+- Claimed: relative ordering across kernels (a SFU kernel costs more energy than
+  a polynomial; a kernel beyond L1d is classified L2+; f32 error dwarfs f64),
+  verified by `scripts/test-cost-profiles.ts` on the 143-kernel ledger.
+- Not claimed: any absolute mJ, ns, hit-rate or MHz figure. These are static
+  estimates with documented ratios; real numbers need a power meter, hardware
+  counters or a wall-clock run.
 
 ## Search vs report
 
-`memory_bound` changes the search (Roofline objective, column pruning).
-`energy`, `latency_wcet` and `cache_aware` currently **report only**: the GP
-selection does not consume `OP_COST`, so reweighting it would change nothing
-in the search and claiming otherwise would be false. Turning one of them into a
-search objective is the same work as the cost-aware Pareto (#66): add the term
-to the NSGA-II objective vector and validate it A/B on fixed seeds.
+`memory_bound` changes the search (Roofline objective, column pruning). The
+other profiles **report only**: the GP selection does not consume `OP_COST`, so
+reweighting it would change nothing in the search, and claiming otherwise would
+be false. Turning one into a search objective is the cost-aware Pareto (#66):
+add the term to the NSGA-II objective vector and validate A/B on fixed seeds.

@@ -19,7 +19,7 @@ import {
 import { OP_COST, estimateCost, parseNode, type NodeOp } from "../src/lib/spear/engine";
 import { loadLedger } from "../src/lib/spear/ledger";
 
-const PROFILES: CostProfileName[] = ["compute", "energy", "latency_wcet", "cache_aware"];
+const PROFILES: CostProfileName[] = ["compute", "memory_bound", "energy", "latency_wcet", "cache_aware", "throughput", "numerical_stability", "gpu_hierarchy", "io_storage", "power_thermal"];
 const OPS = Object.keys(OP_COST) as NodeOp[];
 
 // ---- restore is exact -----------------------------------------------------
@@ -66,9 +66,22 @@ for (const [id, e] of Object.entries(ledger)) {
     continue;
   }
   const r = profileReport(node);
-  assert(Number.isFinite(r.energyPj) && r.energyPj > 0, `${id}: energy must be positive`);
+  assert(Number.isFinite(r.energyUnits) && r.energyUnits > 0, `${id}: energy must be positive`);
   assert(Number.isFinite(r.wcetCycles) && r.wcetCycles > 0, `${id}: wcet must be positive`);
   assert(r.workingSetBytes > 0, `${id}: working set must be positive`);
+  // throughput vs latency: the pipeline can never expose more ILP than ops
+  assert(r.opsPerElement >= 0 && r.pipelineRatio >= 0 && (r.opsPerElement === 0 || r.pipelineRatio <= r.opsPerElement), `${id}: bad pipeline ratio`);
+  // stability: the f32 error bound is ~2^29 times the f64 one
+  assert(r.opsPerElement === 0 || r.ulpBoundF32 > r.ulpBoundF64 * 1e8, `${id}: f32 bound must dwarf f64`);
+  assert(r.overflowRiskF32 >= 0, `${id}: overflow risk must be non-negative`);
+  // GPU hierarchy: at least one warp, never above the slot count
+  assert(r.registers >= 1 && r.occupancyWarps >= 1 && r.occupancyWarps <= 64, `${id}: bad occupancy`);
+  // I/O: compression can only help, intensity is positive
+  assert(r.arithmeticIntensity >= 0, `${id}: intensity must be non-negative`);
+  assert(r.compressedBytesPerElement < r.trafficBytesPerElement, `${id}: the codec must not inflate`);
+  // power/thermal: the sustained frequency is capped at 1
+  assert(r.sustainedFreqRatio > 0 && r.sustainedFreqRatio <= 1, `${id}: bad sustained frequency`);
+  assert(r.thermallyLimited === (r.sustainedFreqRatio < 1), `${id}: thermal flag must follow the ratio`);
   assert(CACHE_LEVELS.some((l) => l.name === r.cacheLevel) || r.cacheLevel === "DRAM", `${id}: unknown cache level`);
   // floor: the critical path is at least the slowest op THIS kernel uses
   let maxOpHere = 0;
@@ -89,5 +102,5 @@ const t1 = opCostTable("energy");
 t1.add = 999;
 assert.equal(ENERGY_WEIGHTS.add, 9, "opCostTable must return a copy");
 
-console.log(`cost profiles: 4 profiles restore OP_COST exactly | silu ${baseCost} -> ${energyCost} energy units | ${checked} ledger kernels reported | cache levels seen: ${[...levels].join(", ")}`);
+console.log(`cost profiles: ${PROFILES.length} profiles restore OP_COST exactly | silu ${baseCost} -> ${energyCost} energy units | ${checked} ledger kernels reported across 8 domains | cache levels seen: ${[...levels].join(", ")}`);
 console.log("PASS: energy / WCET / cache-aware profiles verified (relative weights, no clock claim)");
