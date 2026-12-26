@@ -7,6 +7,12 @@
 
 **SPEAR** is an open-source symbolic-regression engine that evolves **closed-form mathematical laws** from data, then compiles them to **parity-audited WebAssembly + strict MISRA-C:2012 C99 + Python/torch** — every record replayable from its seed. No neural nets, no black boxes: what comes out is a formula you can read, audit, and deploy on a microcontroller.
 
+> **Claims policy**: speed ratios below are of two kinds - *cost-model* ratios
+> (deterministic, recomputable from the ledger) and *wall-clock* measurements
+> (single-session, hardware-dependent: the same workload has spanned more than
+> 2x between sessions). Treat every wall-clock figure as a band and reproduce it
+> with the named bench before quoting it; the README carries the current bands.
+
 ```bash
 npm install spear-kernels
 ```

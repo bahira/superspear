@@ -1,7 +1,7 @@
 # SPEAR: Symbolic Pareto Evolutionary Algorithm for Research —
 ## Evolution-Discovered Kernels with Triple-Backend Parity Audits
 
-*Working draft v1 — numbers pulled live from `spear-hall-of-fame.json`; sections marked [MEASURE] need the corresponding run before submission.*
+*Working draft v1. Claims policy: ratios are either **cost-model** (deterministic, recomputable from `spear-hall-of-fame.json`) or **wall-clock** (single-session measurements on named hardware - read them as bands, never as stable points; the same workload has moved >2x between sessions, so every wall-clock figure is tagged and reproducible with the bench named next to it).*
 
 ---
 
@@ -11,13 +11,14 @@ We present SPEAR, a symbolic regression engine that discovers closed-form
 mathematical laws from data via multi-objective genetic programming, then
 compiles every discovery to three execution backends (JavaScript/WebAssembly,
 strict MISRA-C:2012 C99, and PyTorch) under a machine-checked parity audit.
-Across a 114-task benchmark registry (92 audited kernels in the ledger)
+Across a 143-task benchmark registry (143 audited kernels in the ledger)
 spanning neural-network activations,
 shader primitives, special functions, physics laws and control policies,
-SPEAR produced 44 exact solutions (machine-precision MSE), 36 kernels faster
-than their exact references in an ALU/SFU cost model, and 3 replacements of
-iterative numerical solvers — where no closed form exists — with speedups from
-×1.7 to ×33. We contribute a
+SPEAR produced 46 exact solutions (machine-precision MSE), 45 kernels faster
+than their exact references in an ALU/SFU cost model, and one documented
+replacement of an iterative numerical solver - where no closed form exists -
+at ×32.6 (damped pendulum vs Euler-Cromer; the only such record the ledger
+still backs). We contribute a
 taxonomy of four difficulty regimes for symbolic search, a scaffold-seeding
 methodology validated on adversarial optimality tests, and an honest failure
 case where an expert hand-fit (Narkowicz ACES) resists evolution at any
@@ -83,15 +84,23 @@ factor, Lambert W₀, 2-link IK elbow (1.1e-13), symmetric 3×3 λmax (3.3e-11,
 full Cardano trisection recovered through the atan identity).
 
 ### 4.2 Faster than the reference (selection)
-logsumexp2 ×2.47 measured (×8.57 modelled), KdV soliton ×6.94 measured, GELU ×6.57 modelled, inverted-pendulum hybrid
-×3.76, IDM car-following ×3.33, SiLU ×2.43. Wall-clock cross-checks on WASM
-confirm direction and rough magnitude (e.g., KdV ×1.96 measured).
 
-### 4.3 Iterative solver replacement (selection)
+Historical session figures - bands, not points; reproduce with the benches,
+never quote alone: logsumexp2 ×2.47 measured (×8.57 modelled), GELU ×6.57
+modelled, KdV soliton ×6.94 measured, inverted-pendulum hybrid ×3.76, IDM
+car-following ×3.33, SiLU ×2.43. Wall-clock cross-checks on WASM confirm
+direction and rough magnitude only (KdV ×1.96 on the clock). The current
+ledger re-measures several of these near ×1.0 - a point claim is not a
+result: the ledger holds today's cost-model ratios, the benches today's clock.
+
+### 4.3 Iterative solver replacement
+
 We report solver comparisons ONLY for tasks that genuinely have no closed form,
-since that is the premise that makes the comparison meaningful: damped pendulum
-vs Euler-Cromer ×33; 2-link IK vs Newton-DLS chains ×6.2; symmetric 3×3
-eigendecomposition vs Jacobi sweeps ×1.7.
+since that is the premise that makes the comparison meaningful. One record is
+still backed by the ledger: damped pendulum vs Euler-Cromer (60 steps) at
+×32.6. Earlier drafts also quoted 2-link IK vs Newton-DLS (×6.2) and symmetric
+3×3 eigendecomposition vs Jacobi (×1.7); those records no longer carry a
+`vsIterative` entry and are therefore withdrawn rather than repeated.
 
 Earlier drafts of this work also priced tasks such as the Gaussian CDF against
 1000-draw Monte-Carlo (×1840) and Kerr deflection against RK4 geodesic
@@ -105,10 +114,13 @@ by ~29 orders of magnitude in error. Retained in the ledger as
 `speed.vsSolverContext`, never as a speed claim.
 
 ### 4.4 Edge measurements
-On a CPU-only machine, WASM-compiled discovered forms replace production
-activation kernels at ×2.12 (SiLU) and ×2.32 (GELU) per element; a full FFN
-block (d=2048, ffn=5632) runs 10.2% faster end-to-end despite naive
-per-element host↔wasm invocation.
+
+Single-session wall-clock measurements on a CPU-only machine (band, not point):
+WASM-compiled discovered forms replace production activation kernels at ×2.12
+(SiLU) and ×2.32 (GELU) per element; a full FFN block (d=2048, ffn=5632) runs
+10.2% faster end-to-end despite naive per-element host↔wasm invocation. The
+same figures appear in the limitations below - they are one measurement, and
+the next session may move them by a factor of two.
 
 ## 5. Limitations
 
