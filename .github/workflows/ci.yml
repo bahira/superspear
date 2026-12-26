@@ -92,6 +92,12 @@ jobs:
       - name: Q-format exact lane gate
         run: npx tsx scripts/test-qformat-gate.ts
 
+      # Issue #18: the 6-D deployment Pareto matches brute-force dominance,
+      # constraints filter before objectives, and promotion needs latency
+      # beyond the noise band.
+      - name: Deployment Pareto gate
+        run: npx tsx scripts/test-deployment-pareto.ts
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).
