@@ -114,7 +114,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/superspear/",
     repo: "bahira/superspear",
     group: "Core",
-    desc: "143 symbolic SPEAR kernels, spear-mcp & PULSE v2 live ecosystem observatory",
+    desc: "143 symbolic SPEAR kernels, the bundled spear-mcp server & PULSE v2 live ecosystem observatory",
   },
   {
     id: "experiments",
