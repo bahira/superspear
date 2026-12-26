@@ -405,7 +405,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <div class="sec-head">
       <div class="sec-tag">Agent-native · Model Context Protocol</div>
       <h2>Your LLM already knows how to evolve kernels.</h2>
-      <p>SPEAR ships a standard <b>MCP server</b>: Claude Desktop, Cursor, Windsurf — any MCP client — gets the engine as sixteen native tools. Below, a real session: the numbers in the tool result are being computed right now by the actual champion formula, in this page.</p>
+      <p>SPEAR ships a standard <b>MCP server</b>: Claude Desktop, Cursor, Windsurf — any MCP client — gets the engine as eighteen native tools. Below, a real session: the numbers in the tool result are being computed right now by the actual champion formula, in this page.</p>
     </div>
     <div class="mcp-grid">
       <div>
@@ -426,6 +426,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
           <div class="tool"><div class="tname">get_kernel</div><p>Precise/fast formulas, MISRA-C, torch export, cost breakdown.</p></div>
           <div class="tool"><div class="tname">evaluate_kernel</div><p>Evaluate any kernel at specific inputs, either operating point.</p></div>
           <div class="tool"><div class="tname">run_benchmark</div><p>Launch discovery passes on selected tasks from chat.</p></div>
+          <div class="tool"><div class="tname">run_benchmark_status</div><p>Poll a running discovery job.</p></div>
+          <div class="tool"><div class="tname">run_benchmark_cancel</div><p>Cancel a running discovery job.</p></div>
           <div class="tool" style="display:flex;flex-direction:column;justify-content:center"><div class="tname" style="color:var(--teal)">stdio transport</div><p>Zero daemon, zero API keys — a plain subprocess.</p></div>
         </div>
         <div class="snippet"><button class="copy" data-copy='{"mcpServers":{"spear-kernels":{"command":"npx","args":["tsx","/path/to/superspear/src/mcp/server.ts"]}}}'>copy</button><span class="teal">claude_desktop_config.json</span>
