@@ -42714,34 +42714,412 @@ function similarKernelsById(ledger, id, k = 3) {
   return all.filter((h) => h.id !== id).slice(0, k);
 }
 
-// src/mcp/server.ts
-import { existsSync as existsSync2, readFileSync } from "node:fs";
+// src/lib/spear/cost-profiles.ts
+init_engine();
+
+// src/lib/spear/interval.ts
+var clamp2 = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+var nextAfter = typeof Math.nextafter === "function" ? Math.nextafter : (x, y) => x === y ? x : x + (y > x ? 1 : -1) * Math.max(Math.abs(x), 1) * 1e-15;
+function outward(iv) {
+  if (!Number.isFinite(iv.lo) || !Number.isFinite(iv.hi)) return iv;
+  return { lo: nextAfter(iv.lo, -Infinity), hi: nextAfter(iv.hi, Infinity) };
+}
+function mul(a, b) {
+  const p = [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi];
+  return { lo: Math.min(...p), hi: Math.max(...p) };
+}
+function evalInterval2(node2, ranges) {
+  switch (node2.op) {
+    case "var": {
+      const r = ranges[node2.name];
+      return r ? { ...r } : null;
+    }
+    case "const":
+      return { lo: node2.value, hi: node2.value };
+    default:
+      break;
+  }
+  const kids = node2.children.map((c) => evalInterval2(c, ranges));
+  if (kids.some((k) => k === null)) return null;
+  const [a, b] = kids;
+  switch (node2.op) {
+    case "add":
+      return outward({ lo: a.lo + b.lo, hi: a.hi + b.hi });
+    case "sub":
+      return outward({ lo: a.lo - b.hi, hi: a.hi - b.lo });
+    case "mul":
+      return outward(mul(a, b));
+    case "pdiv": {
+      let inv;
+      if (b.lo <= 1e-4 && b.hi >= -1e-4) inv = { lo: -1e4, hi: 1e4 };
+      else inv = { lo: 1 / b.hi, hi: 1 / b.lo };
+      const r = mul(a, inv);
+      return outward({ lo: clamp2(r.lo, -1e4, 1e4), hi: clamp2(r.hi, -1e4, 1e4) });
+    }
+    case "max":
+      return { lo: Math.max(a.lo, b.lo), hi: Math.max(a.hi, b.hi) };
+    case "min":
+      return { lo: Math.min(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
+    case "neg":
+      return { lo: -a.hi, hi: -a.lo };
+    case "abs": {
+      const lo = a.lo > 0 ? a.lo : a.hi < 0 ? -a.hi : 0;
+      return { lo, hi: Math.max(Math.abs(a.lo), Math.abs(a.hi)) };
+    }
+    case "relu":
+      return { lo: Math.max(0, a.lo), hi: Math.max(0, a.hi) };
+    case "sq": {
+      const m = Math.max(Math.abs(a.lo), Math.abs(a.hi));
+      const lo = a.lo > 0 ? a.lo * a.lo : a.hi < 0 ? a.hi * a.hi : 0;
+      return outward({ lo, hi: m * m });
+    }
+    case "cube":
+      return outward({ lo: a.lo ** 3, hi: a.hi ** 3 });
+    case "sqrt":
+      return outward({ lo: Math.sqrt(a.lo > 0 ? a.lo : a.hi < 0 ? -a.hi : 0), hi: Math.sqrt(Math.max(Math.abs(a.lo), Math.abs(a.hi))) });
+    case "exp":
+      return outward({ lo: Math.exp(clamp2(a.lo, -50, 50)), hi: Math.exp(clamp2(a.hi, -50, 50)) });
+    case "log":
+      return outward({ lo: Math.log(Math.max(a.lo, 1e-30)), hi: Math.log(Math.max(a.hi, 1e-30)) });
+    case "sin":
+    case "cos":
+      return { lo: -1, hi: 1 };
+    case "atan":
+      return outward({ lo: Math.atan(a.lo), hi: Math.atan(a.hi) });
+    case "tanh":
+      return outward({ lo: Math.tanh(a.lo), hi: Math.tanh(a.hi) });
+    case "erf":
+      return { lo: -1, hi: 1 };
+    case "asin": {
+      const l = clamp2(a.lo, -1, 1);
+      const h = clamp2(a.hi, -1, 1);
+      const r = { lo: Math.asin(Math.min(l, h)), hi: Math.asin(Math.max(l, h)) };
+      return outward(r);
+    }
+    case "acos": {
+      const l = clamp2(a.lo, -1, 1);
+      const h = clamp2(a.hi, -1, 1);
+      return outward({ lo: Math.acos(Math.max(l, h)), hi: Math.acos(Math.min(l, h)) });
+    }
+    default:
+      return null;
+  }
+}
+
+// src/lib/spear/deployment-pareto.ts
+init_engine();
+function sethiUllman(node2) {
+  if (node2.children.length === 0) return 1;
+  if (node2.children.length === 1) return sethiUllman(node2.children[0]);
+  let need = 0;
+  for (const c of node2.children) need = Math.max(need, sethiUllman(c));
+  let equal = 0;
+  for (const c of node2.children) if (sethiUllman(c) === need) equal++;
+  return equal >= 2 ? need + 1 : need;
+}
+
+// src/lib/spear/cost-profiles.ts
+var ENERGY_WEIGHTS = {
+  var: 50,
+  // one SRAM read per variable per element (~5 pJ)
+  const: 0,
+  add: 9,
+  sub: 9,
+  mul: 37,
+  pdiv: 370,
+  relu: 9,
+  abs: 9,
+  neg: 9,
+  sq: 37,
+  sqrt: 120,
+  max: 9,
+  min: 9,
+  cube: 74,
+  exp: 740,
+  sin: 740,
+  cos: 740,
+  log: 740,
+  atan: 740,
+  asin: 740,
+  tanh: 740,
+  acos: 740,
+  erf: 740
+};
+var WCET_LATENCY = {
+  var: 4,
+  const: 0,
+  // a variable is one load
+  add: 4,
+  sub: 4,
+  mul: 4,
+  pdiv: 20,
+  relu: 4,
+  abs: 4,
+  neg: 4,
+  sq: 4,
+  sqrt: 15,
+  max: 4,
+  min: 4,
+  cube: 8,
+  exp: 25,
+  sin: 25,
+  cos: 25,
+  log: 25,
+  atan: 25,
+  asin: 25,
+  tanh: 25,
+  acos: 25,
+  erf: 25
+};
+var CACHE_LEVELS = [
+  { name: "L1d", bytes: 32 * 1024 },
+  { name: "L2", bytes: 256 * 1024 },
+  { name: "L3", bytes: 8 * 1024 * 1024 }
+];
+var SM = { registers: 65536, sharedBytes: 228 * 1024, warpSlots: 64, warpsPerBlock: 32 };
+var MACHINE_BALANCE = 80 / 50;
+var THERMAL_BUDGET = 2e3;
+function criticalPath(node2) {
+  if (node2.children.length === 0) return WCET_LATENCY[node2.op];
+  let worst = 0;
+  for (const c of node2.children) worst = Math.max(worst, criticalPath(c));
+  return worst + WCET_LATENCY[node2.op];
+}
+function profileReport(node2) {
+  const vars = [...new Set(collectVarNames(node2))];
+  const ops = countOps(node2).total;
+  let energy = 0;
+  const walk = (nd) => {
+    energy += nd.op === "var" ? 0 : ENERGY_WEIGHTS[nd.op];
+    nd.children.forEach(walk);
+  };
+  walk(node2);
+  energy += vars.length * ENERGY_WEIGHTS.var;
+  const wcetCycles = criticalPath(node2);
+  const workingSetBytes = 4 * (vars.length + 1) + 4 * ops;
+  const level = CACHE_LEVELS.find((l) => workingSetBytes <= l.bytes);
+  const trafficBytesPerElement = 4 * (vars.length + 1);
+  const ranges = {};
+  for (const v of vars) ranges[v] = { lo: -1, hi: 1 };
+  const iv = evalInterval2(node2, ranges);
+  const absMax = iv ? Math.max(Math.abs(iv.lo), Math.abs(iv.hi)) : Infinity;
+  const absMin = iv ? Math.min(Math.abs(iv.lo), Math.abs(iv.hi)) : 0;
+  const dynamicRange = iv && Number.isFinite(absMax) && absMin > 0 ? absMax / absMin : Infinity;
+  const u323 = 2 ** -24;
+  const u64 = 2 ** -53;
+  const registers = sethiUllman(node2);
+  const registerLimitWarps = Math.floor(SM.registers / (Math.max(1, registers) * SM.warpsPerBlock));
+  const sharedLimitWarps = Math.floor(SM.sharedBytes / Math.max(1, workingSetBytes));
+  const occupancyWarps = Math.max(1, Math.min(SM.warpSlots, registerLimitWarps, sharedLimitWarps));
+  const arithmeticIntensity = ops / trafficBytesPerElement;
+  const activity = energy;
+  const sustainedFreqRatio = Math.min(1, THERMAL_BUDGET / Math.max(1, activity));
+  return {
+    energyUnits: energy,
+    wcetCycles,
+    workingSetBytes,
+    cacheLevel: level ? level.name : "DRAM",
+    trafficBytesPerElement,
+    opsPerElement: ops,
+    pipelineRatio: ops / Math.max(1, wcetCycles),
+    dynamicRange,
+    ulpBoundF32: ops * u323,
+    ulpBoundF64: ops * u64,
+    overflowRiskF32: Number.isFinite(absMax) ? absMax / 34e37 : Infinity,
+    registers,
+    sharedMemoryBytes: workingSetBytes,
+    occupancyWarps,
+    arithmeticIntensity,
+    machineBalance: MACHINE_BALANCE,
+    compressedBytesPerElement: trafficBytesPerElement * 0.047,
+    // measured XENO ledger ratio
+    activity,
+    sustainedFreqRatio,
+    thermallyLimited: sustainedFreqRatio < 1
+  };
+}
+
+// src/lib/spear/speed-audit.ts
+init_engine();
+
+// src/lib/spear/ledger.ts
+import { readFileSync, writeFileSync as writeFileSync2, existsSync as existsSync2, readdirSync, mkdirSync, rmSync as rmSync2 } from "node:fs";
 import { join as join3 } from "node:path";
+var ROOT = join3(import.meta.dirname ?? ".", "..", "..", "..");
+var LEDGER_DIR = join3(ROOT, "ledger");
+var BUNDLE_PATH = join3(ROOT, "spear-hall-of-fame.json");
+function readLegacy() {
+  if (!existsSync2(BUNDLE_PATH)) return {};
+  try {
+    return JSON.parse(readFileSync(BUNDLE_PATH, "utf8"));
+  } catch {
+    return {};
+  }
+}
+function loadLedger() {
+  if (!existsSync2(LEDGER_DIR)) return readLegacy();
+  const out = {};
+  const legacy = readLegacy();
+  for (const [id, e] of Object.entries(legacy)) out[id] = e;
+  for (const f of readdirSync(LEDGER_DIR)) {
+    if (!f.endsWith(".json")) continue;
+    const id = f.slice(0, -".json".length);
+    try {
+      out[id] = JSON.parse(readFileSync(join3(LEDGER_DIR, f), "utf8"));
+    } catch {
+    }
+  }
+  return out;
+}
+
+// src/lib/spear/speed-audit.ts
+function treeOf(entry) {
+  const t = entry.tree;
+  if (!t) return null;
+  try {
+    return parseNode(t);
+  } catch {
+    return null;
+  }
+}
+function auditKernel(formula, opts = {}) {
+  const k = Math.max(1, Math.min(opts.k ?? 3, 10));
+  const node2 = parseFormula(formula);
+  const vars = [...new Set(collectVarNames(node2))];
+  if (vars.length === 0) throw new Error("the formula must contain at least one variable");
+  const costUnits = estimateCost(node2);
+  const profiles = profileReport(node2);
+  const ledger = loadLedger();
+  const ki = buildKernelIndex(ledger);
+  const hits = ki ? similarKernels(ki, node2, k) : [];
+  const champions = [];
+  for (const h of hits) {
+    const entry = ledger[h.id] ?? {};
+    const tree = treeOf(entry);
+    const champCost = tree ? estimateCost(tree) : Number(entry.speed?.formulaCost ?? 0);
+    const fast = entry.fast;
+    let fastSlot = null;
+    if (fast?.formula) {
+      let fastCost = Number(fast.formulaCost ?? 0);
+      try {
+        fastCost = estimateCost(parseFormula(fast.formula));
+      } catch {
+      }
+      fastSlot = {
+        formula: fast.formula,
+        costUnits: fastCost,
+        deploy: fast.deploy === true,
+        measuredSpeedup: typeof fast.measured?.measuredSpeedup === "number" ? fast.measured.measuredSpeedup : null
+      };
+    }
+    champions.push({
+      id: h.id,
+      title: String(entry.title ?? h.id),
+      score: h.score,
+      costUnits: champCost,
+      speedupVsQuery: +(costUnits / Math.max(1, champCost)).toFixed(2),
+      fastSlot
+    });
+  }
+  const cheapest = champions.reduce(
+    (best, c) => c.costUnits < (best?.costUnits ?? Infinity) ? c : best,
+    null
+  );
+  let bottleneck;
+  if (cheapest && cheapest.costUnits < costUnits) {
+    bottleneck = {
+      domain: "kernel_choice",
+      detail: `a cheaper known kernel exists: ${cheapest.id} costs ${cheapest.costUnits} units vs ${costUnits} here (${cheapest.speedupVsQuery}x)`
+    };
+  } else if (profiles.thermallyLimited) {
+    bottleneck = {
+      domain: "power_thermal",
+      detail: `activity ${profiles.activity} units exceeds the ${THERMAL_BUDGET} thermal budget - sustained frequency ratio ${profiles.sustainedFreqRatio.toFixed(3)}`
+    };
+  } else if (profiles.occupancyWarps < 8) {
+    bottleneck = {
+      domain: "gpu_occupancy",
+      detail: `${profiles.occupancyWarps} warp(s) of 64 fit - ${profiles.registers} registers/thread and ${profiles.sharedMemoryBytes} B shared memory cap occupancy`
+    };
+  } else if (profiles.cacheLevel === "DRAM" || profiles.arithmeticIntensity < MACHINE_BALANCE) {
+    bottleneck = {
+      domain: "memory_bound",
+      detail: `arithmetic intensity ${profiles.arithmeticIntensity.toFixed(3)} ops/byte is below the machine balance ${MACHINE_BALANCE} (working set ${profiles.workingSetBytes} B, ${profiles.cacheLevel})`
+    };
+  } else if (profiles.pipelineRatio < 1) {
+    bottleneck = {
+      domain: "latency",
+      detail: `the critical path is ${profiles.wcetCycles} cycles for ${profiles.opsPerElement} ops - ${profiles.pipelineRatio.toFixed(3)} ops/cycle exposed`
+    };
+  } else {
+    bottleneck = {
+      domain: "compute",
+      detail: `${profiles.opsPerElement} ops/element at ${profiles.pipelineRatio.toFixed(2)} ops/cycle - the ALU/SFU work itself is the limit`
+    };
+  }
+  const recs = [];
+  const cheaper = champions.filter((c) => c.costUnits < costUnits).sort((a, b) => a.costUnits - b.costUnits);
+  if (cheaper.length > 0) {
+    recs.push(`swap for champion ${cheaper[0].id}: cost ${costUnits} -> ${cheaper[0].costUnits} (${cheaper[0].speedupVsQuery}x fewer units)`);
+  }
+  const bestFast = champions.filter((c) => c.fastSlot?.deploy).sort((a, b) => a.fastSlot.costUnits - b.fastSlot.costUnits)[0];
+  if (bestFast) {
+    const m = bestFast.fastSlot.measuredSpeedup;
+    recs.push(
+      `fast slot ${bestFast.id}: ${bestFast.fastSlot.formula} (cost ${bestFast.fastSlot.costUnits}${m !== null ? `, measured ${m}x` : ""})`
+    );
+  }
+  if (cheaper.length === 0) {
+    recs.push(
+      `run discover on this formula: no cheaper known form in the ledger${champions[0] ? ` (nearest: ${champions[0].id}, cost ${champions[0].costUnits})` : ""}`
+    );
+  }
+  if (bottleneck.domain === "memory_bound") {
+    recs.push('re-run discover with profile "memory_bound" (Roofline objective + column pruning)');
+  }
+  if (bottleneck.domain === "power_thermal") {
+    recs.push(`cut activity from ${profiles.activity} to ${THERMAL_BUDGET} units (fewer ops or a cheaper transcendental) to sustain full frequency`);
+  }
+  if (bottleneck.domain === "gpu_occupancy") {
+    recs.push(`reduce live registers (${profiles.registers}) or shared memory (${profiles.sharedMemoryBytes} B) to raise occupancy`);
+  }
+  if (bottleneck.domain === "latency") {
+    recs.push(`shorten the dependency chain or add ILP - ${profiles.wcetCycles} cycles of critical path for ${profiles.opsPerElement} ops`);
+  }
+  if (profiles.cacheLevel === "DRAM") {
+    recs.push(`working set ${profiles.workingSetBytes} B exceeds L3 - stream it or reduce live values`);
+  }
+  return { formula, normalized: nodeToString(node2), costUnits, bottleneck, profiles, champions, recommendations: recs };
+}
+
+// src/mcp/server.ts
+import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
+import { join as join4 } from "node:path";
 import { spawn } from "node:child_process";
 function findLedger() {
   const here = import.meta.dirname ?? ".";
   const candidates = [
     process.env.SPEAR_LEDGER,
-    join3(here, "..", "..", "spear-hall-of-fame.json"),
-    join3(here, "..", "spear-hall-of-fame.json"),
-    join3(here, "spear-hall-of-fame.json")
+    join4(here, "..", "..", "spear-hall-of-fame.json"),
+    join4(here, "..", "spear-hall-of-fame.json"),
+    join4(here, "spear-hall-of-fame.json")
   ].filter((p) => typeof p === "string" && p.length > 0);
-  return candidates.find((p) => existsSync2(p)) ?? candidates[1];
+  return candidates.find((p) => existsSync3(p)) ?? candidates[1];
 }
 var LEDGER_PATH = findLedger();
 var PKG_VERSION = (() => {
   const here = import.meta.dirname ?? ".";
-  for (const p of [join3(here, "..", "..", "package.json"), join3(here, "..", "package.json")]) {
+  for (const p of [join4(here, "..", "..", "package.json"), join4(here, "..", "package.json")]) {
     try {
-      return JSON.parse(readFileSync(p, "utf8")).version;
+      return JSON.parse(readFileSync2(p, "utf8")).version;
     } catch {
     }
   }
   return "0.0.0";
 })();
-function loadLedger() {
+function loadLedger2() {
   try {
-    return JSON.parse(readFileSync(LEDGER_PATH, "utf8"));
+    return JSON.parse(readFileSync2(LEDGER_PATH, "utf8"));
   } catch {
     return {};
   }
@@ -42764,7 +43142,7 @@ server.tool(
     populationSize: external_exports.number().optional().describe("Population size (default: 120)"),
     transcendentals: external_exports.boolean().optional().describe("Allow exp/sin/cos/log/atan/asin/tanh/acos/erf in search (default true)"),
     transcendentalCost: external_exports.number().optional().describe("Cost in ALU/SFU units per transcendental op (default 20). Set to 1 for bandwidth-bound GPUs where SFU ops are effectively free \u2014 removes the anti-transcendental bias."),
-    profile: external_exports.enum(["compute", "memory_bound"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99)."),
+    profile: external_exports.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware", "throughput", "numerical_stability", "gpu_hierarchy", "io_storage", "power_thermal"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). Every other name (energy, latency_wcet, cache_aware, throughput, numerical_stability, gpu_hierarchy, io_storage, power_thermal) runs the same discovery and reports it under that cost model (relative weights, documented - they do not change the search)."),
     bytesPerVar: external_exports.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: external_exports.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
     peakGflops: external_exports.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
@@ -42774,7 +43152,7 @@ server.tool(
   async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
     try {
       const target = parseFormula(formula);
-      const vars = [...new Set(collectVarNames3(target))];
+      const vars = [...new Set(collectVarNames4(target))];
       if (vars.length === 0) return err("The formula must contain at least one variable.");
       const vName = varName ?? vars[0];
       if (!vars.includes(vName)) return err(`Variable '${vName}' is not present in the formula.`);
@@ -43061,14 +43439,94 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
+        // energy / WCET / cache-aware are REPORTED under their cost model on
+        // the discovered kernel (relative units, no clock claim); the search
+        // itself is unchanged - it does not consume OP_COST.
+        ...profile !== void 0 && profile !== "compute" ? (() => {
+          const rep = profileReport(best);
+          return {
+            profile,
+            profile_metrics: {
+              energy_units_0_1pj: rep.energyUnits,
+              wcet_cycles: rep.wcetCycles,
+              working_set_bytes: rep.workingSetBytes,
+              cache_level: rep.cacheLevel,
+              traffic_bytes_per_element: rep.trafficBytesPerElement,
+              ops_per_element: rep.opsPerElement,
+              pipeline_ratio: +rep.pipelineRatio.toFixed(3),
+              dynamic_range: Number.isFinite(rep.dynamicRange) ? +rep.dynamicRange.toFixed(3) : null,
+              ulp_bound_f32: rep.ulpBoundF32,
+              overflow_risk_f32: Number.isFinite(rep.overflowRiskF32) ? +rep.overflowRiskF32.toExponential(2) : null,
+              registers: rep.registers,
+              occupancy_warps: rep.occupancyWarps,
+              shared_memory_bytes: rep.sharedMemoryBytes,
+              arithmetic_intensity: +rep.arithmeticIntensity.toFixed(3),
+              machine_balance: rep.machineBalance,
+              compressed_bytes_per_element: +rep.compressedBytesPerElement.toFixed(3),
+              sustained_freq_ratio: +rep.sustainedFreqRatio.toFixed(3),
+              thermally_limited: rep.thermallyLimited
+            }
+          };
+        })() : {},
         nearest_known_kernel: (() => {
-          const ki = buildKernelIndex(loadLedger());
+          const ki = buildKernelIndex(loadLedger2());
           const hit = ki ? similarKernels(ki, best, 1)[0] : void 0;
           return hit ? { id: hit.id, score: hit.score, dots: hit.dots, signatures: hit.count } : null;
         })(),
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64")
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "speed_audit",
+  "Audit one kernel's speed in a single call: the full cost profile across every deployment domain (energy, WCET critical path, cache working set, throughput/ILP, numerical stability, GPU hierarchy, I/O compression, power/thermal), the nearest hall-of-fame champions with their fast slots, one bottleneck verdict (kernel_choice | power_thermal | gpu_occupancy | memory_bound | latency | compute) and ordered recommendations (swap champion, use a fast slot, or run discover). Static and deterministic: cost units, never a wall-clock claim.",
+  {
+    formula: external_exports.string().describe("Kernel expression in SPEAR syntax, e.g. 'x / (1 + exp(-x))' or 'sin(x) * exp(-x / 3)'. For arbitrary project code, extract the hot math expression first."),
+    k: external_exports.number().optional().describe("How many nearest champions to compare (default 3, range 1-10)")
+  },
+  async ({ formula, k }) => {
+    try {
+      const a = auditKernel(formula, { k });
+      const p = a.profiles;
+      return ok({
+        formula: a.normalized,
+        cost_units: a.costUnits,
+        bottleneck: a.bottleneck,
+        profiles: {
+          energy_units_0_1pj: p.energyUnits,
+          wcet_cycles: p.wcetCycles,
+          working_set_bytes: p.workingSetBytes,
+          cache_level: p.cacheLevel,
+          traffic_bytes_per_element: p.trafficBytesPerElement,
+          ops_per_element: p.opsPerElement,
+          pipeline_ratio: +p.pipelineRatio.toFixed(3),
+          dynamic_range: Number.isFinite(p.dynamicRange) ? +p.dynamicRange.toFixed(3) : null,
+          ulp_bound_f32: p.ulpBoundF32,
+          ulp_bound_f64: p.ulpBoundF64,
+          overflow_risk_f32: Number.isFinite(p.overflowRiskF32) ? +p.overflowRiskF32.toExponential(2) : null,
+          registers: p.registers,
+          occupancy_warps: p.occupancyWarps,
+          shared_memory_bytes: p.sharedMemoryBytes,
+          arithmetic_intensity: +p.arithmeticIntensity.toFixed(3),
+          machine_balance: p.machineBalance,
+          compressed_bytes_per_element: +p.compressedBytesPerElement.toFixed(3),
+          sustained_freq_ratio: +p.sustainedFreqRatio.toFixed(3),
+          thermally_limited: p.thermallyLimited
+        },
+        champions: a.champions.map((c) => ({
+          id: c.id,
+          title: c.title,
+          score: c.score,
+          cost_units: c.costUnits,
+          speedup_vs_query: c.speedupVsQuery,
+          fast_slot: c.fastSlot
+        })),
+        recommendations: a.recommendations
       });
     } catch (e) {
       return err(String(e).slice(0, 300));
@@ -43143,7 +43601,7 @@ server.tool(
       const entries = Object.entries(formulas);
       if (entries.length === 0) return err("Provide at least one output formula.");
       const outputs = entries.map(([name, expr]) => ({ name, node: parseFormula(expr) }));
-      const vars = [...new Set(outputs.flatMap((o) => collectVarNames3(o.node)))];
+      const vars = [...new Set(outputs.flatMap((o) => collectVarNames4(o.node)))];
       const fused = toFusedStreamC(outputs, vars, { fnName, reduce });
       return ok({
         outputs: outputs.map((o) => o.name),
@@ -43455,7 +43913,7 @@ server.tool(
       } else if (formulas && formulas.length > 0) {
         node2 = parseFormula(formulas[0]);
       } else if (id) {
-        const led = loadLedger();
+        const led = loadLedger2();
         const e = led[id];
         if (!e) return err(`Kernel '${id}' not found.`);
         const treeSrc = slot === "fast" ? e.fastTree ?? e.tree : e.tree;
@@ -43465,7 +43923,7 @@ server.tool(
         return err("Provide either 'formula', 'formulas', or 'id'.");
       }
       const fusedNodes = formulas && formulas.length > 0 ? formulas.map((f, idx) => ({ name: `out${idx}`, node: parseFormula(f) })) : [{ name: "out0", node: node2 }];
-      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames3(f.node)))];
+      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames4(f.node)))];
       const domMap = {};
       for (const v of vars) {
         const ov = domains?.[v];
@@ -43568,7 +44026,7 @@ server.tool(
   "List all kernels in the SPEAR hall-of-fame registry with their records, costs, speedups, and exact-solve status.",
   {},
   async () => {
-    const led = loadLedger();
+    const led = loadLedger2();
     const rows = Object.entries(led).map(([id, e]) => ({
       id,
       title: e.title,
@@ -43589,7 +44047,7 @@ server.tool(
     id: external_exports.string().describe("Kernel task ID, e.g. 'silu', 'gaussian_cdf', 'kerr_spin'")
   },
   async ({ id }) => {
-    const led = loadLedger();
+    const led = loadLedger2();
     const e = led[id];
     if (!e) return err(`Kernel '${id}' not found.`);
     const tree = e.tree ? parseNode(e.tree) : null;
@@ -43625,7 +44083,7 @@ server.tool(
     inputs: external_exports.record(external_exports.string(), external_exports.number()).describe("Named input values, e.g. { x: 2.5 }")
   },
   async ({ id, slot, inputs }) => {
-    const led = loadLedger();
+    const led = loadLedger2();
     const e = led[id];
     if (!e) return err(`Kernel '${id}' not found.`);
     const treeSrc = slot === "fast" ? e.fastTree ?? e.tree : e.tree;
@@ -43641,8 +44099,8 @@ var JOB_LOG_LINES = 400;
 function repoRootWithFarm() {
   let dir = process.cwd();
   for (let i = 0; i < 6; i++) {
-    if (existsSync2(join3(dir, "scripts", "run-farm.ts"))) return dir;
-    const up = join3(dir, "..");
+    if (existsSync3(join4(dir, "scripts", "run-farm.ts"))) return dir;
+    const up = join4(dir, "..");
     if (up === dir) break;
     dir = up;
   }
@@ -43675,8 +44133,8 @@ server.tool(
   async ({ budget: bud, taskIds, workers, seed }) => {
     const root = repoRootWithFarm();
     if (!root) return err("run_benchmark needs the superspear repo: scripts/run-farm.ts not found from the current directory.");
-    const tsxCli = join3(root, "node_modules", "tsx", "dist", "cli.mjs");
-    if (!existsSync2(tsxCli)) return err(`tsx is not installed in ${root} - run npm install first.`);
+    const tsxCli = join4(root, "node_modules", "tsx", "dist", "cli.mjs");
+    if (!existsSync3(tsxCli)) return err(`tsx is not installed in ${root} - run npm install first.`);
     const running = activeBenchmark();
     if (running) {
       return err(`a farm run is already in progress (${running.id}) - the ledger has a single-writer lock; poll or cancel it first.`);
@@ -43766,7 +44224,7 @@ function clampInt(v, lo, hi) {
 function fnId(suffix) {
   return `spear_${suffix}`;
 }
-function collectVarNames3(node2) {
+function collectVarNames4(node2) {
   const names = [];
   const walk = (nd) => {
     if (!nd) return;

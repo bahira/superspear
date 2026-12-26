@@ -114,7 +114,13 @@ async function main(): Promise<void> {
     // call time, so the subset is selected exactly like run-farm does it.
     process.env.SPEAR_TASKS = tasks.join(",");
     if (datasetSeed !== undefined) resetDatasetStream(datasetSeed);
-    const progress = await runGroundedLoop({ seed, budget, deadlineMs: 45_000 });
+    const progress = await runGroundedLoop({
+      seed,
+      budget,
+      deadlineMs: 45_000,
+      ...(opts.islands !== undefined ? { islands: Number(opts.islands) } : {}),
+      ...(opts["cost-objective"] === "true" ? { costObjective: true } : {}),
+    });
     for (const id of tasks) {
       const snap = progress.tasks.find((t) => t.taskId === id);
       if (snap) directions.set(id, snap.metricDirection);
@@ -159,6 +165,7 @@ async function main(): Promise<void> {
   L.push(`- exact-hit threshold: MSE ≤ ${threshold.toExponential(0)}`);
   L.push(`- data: ${datasetSeed !== undefined ? `DATASET_SEED=${datasetSeed} (re-drawn)` : "fixed DATASET_SEED (every seed trains on the same dataset)"}`);
   L.push(`- cold start (no exact-law/bootstrap seeds): ${process.env.SPEAR_COLD_START === "1" ? "yes" : "no"}`);
+  L.push(`- islands: ${opts.islands ?? 1} | cost objective: ${opts["cost-objective"] === "true" ? "on" : "off"}`);
   L.push(`- wall clock: ${wall.toFixed(1)} s`);
   L.push("");
   L.push("`mean ± std` are over log10(MSE) across seeds (sample std). Success = seeds that reached the threshold.");

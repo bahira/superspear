@@ -61,6 +61,8 @@ import {
 import { toWasmSimd128Bytes } from "../lib/spear/wasm-simd.js";
 import { evolveHybrid } from "../lib/spear/rust-bridge.js";
 import { buildKernelIndex, similarKernels, similarKernelsById } from "../lib/spear/kernel-index.js";
+import { profileReport } from "../lib/spear/cost-profiles.js";
+import { auditKernel } from "../lib/spear/speed-audit.js";
 import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -129,7 +131,7 @@ server.tool(
     populationSize: z.number().optional().describe("Population size (default: 120)"),
     transcendentals: z.boolean().optional().describe("Allow exp/sin/cos/log/atan/asin/tanh/acos/erf in search (default true)"),
     transcendentalCost: z.number().optional().describe("Cost in ALU/SFU units per transcendental op (default 20). Set to 1 for bandwidth-bound GPUs where SFU ops are effectively free — removes the anti-transcendental bias."),
-    profile: z.enum(["compute", "memory_bound"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99)."),
+    profile: z.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware", "throughput", "numerical_stability", "gpu_hierarchy", "io_storage", "power_thermal"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). Every other name (energy, latency_wcet, cache_aware, throughput, numerical_stability, gpu_hierarchy, io_storage, power_thermal) runs the same discovery and reports it under that cost model (relative weights, documented - they do not change the search)."),
     bytesPerVar: z.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: z.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
     peakGflops: z.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
@@ -474,6 +476,37 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
+        // energy / WCET / cache-aware are REPORTED under their cost model on
+        // the discovered kernel (relative units, no clock claim); the search
+        // itself is unchanged - it does not consume OP_COST.
+        ...(profile !== undefined && profile !== "compute"
+          ? (() => {
+              const rep = profileReport(best);
+              return {
+                profile,
+                profile_metrics: {
+                  energy_units_0_1pj: rep.energyUnits,
+                  wcet_cycles: rep.wcetCycles,
+                  working_set_bytes: rep.workingSetBytes,
+                  cache_level: rep.cacheLevel,
+                  traffic_bytes_per_element: rep.trafficBytesPerElement,
+                  ops_per_element: rep.opsPerElement,
+                  pipeline_ratio: +rep.pipelineRatio.toFixed(3),
+                  dynamic_range: Number.isFinite(rep.dynamicRange) ? +rep.dynamicRange.toFixed(3) : null,
+                  ulp_bound_f32: rep.ulpBoundF32,
+                  overflow_risk_f32: Number.isFinite(rep.overflowRiskF32) ? +rep.overflowRiskF32.toExponential(2) : null,
+                  registers: rep.registers,
+                  occupancy_warps: rep.occupancyWarps,
+                  shared_memory_bytes: rep.sharedMemoryBytes,
+                  arithmetic_intensity: +rep.arithmeticIntensity.toFixed(3),
+                  machine_balance: rep.machineBalance,
+                  compressed_bytes_per_element: +rep.compressedBytesPerElement.toFixed(3),
+                  sustained_freq_ratio: +rep.sustainedFreqRatio.toFixed(3),
+                  thermally_limited: rep.thermallyLimited,
+                },
+              };
+            })()
+          : {}),
         nearest_known_kernel: (() => {
           // Which hall-of-fame kernel does this discovery resemble? Exact
           // signature index over the ledger - pruning cannot drop the true
@@ -493,7 +526,64 @@ server.tool(
 );
 
 // ---------------------------------------------------------------------------
-// Tool 1b: discover_codec — packed dequantizer or closed-loop DPCM predictor
+// Tool 1c: speed_audit - where is this kernel slow, and what do I do?
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "speed_audit",
+  "Audit one kernel's speed in a single call: the full cost profile across every deployment domain (energy, WCET critical path, cache working set, throughput/ILP, numerical stability, GPU hierarchy, I/O compression, power/thermal), the nearest hall-of-fame champions with their fast slots, one bottleneck verdict (kernel_choice | power_thermal | gpu_occupancy | memory_bound | latency | compute) and ordered recommendations (swap champion, use a fast slot, or run discover). Static and deterministic: cost units, never a wall-clock claim.",
+  {
+    formula: z.string().describe("Kernel expression in SPEAR syntax, e.g. 'x / (1 + exp(-x))' or 'sin(x) * exp(-x / 3)'. For arbitrary project code, extract the hot math expression first."),
+    k: z.number().optional().describe("How many nearest champions to compare (default 3, range 1-10)"),
+  },
+  async ({ formula, k }) => {
+    try {
+      const a = auditKernel(formula, { k });
+      const p = a.profiles;
+      return ok({
+        formula: a.normalized,
+        cost_units: a.costUnits,
+        bottleneck: a.bottleneck,
+        profiles: {
+          energy_units_0_1pj: p.energyUnits,
+          wcet_cycles: p.wcetCycles,
+          working_set_bytes: p.workingSetBytes,
+          cache_level: p.cacheLevel,
+          traffic_bytes_per_element: p.trafficBytesPerElement,
+          ops_per_element: p.opsPerElement,
+          pipeline_ratio: +p.pipelineRatio.toFixed(3),
+          dynamic_range: Number.isFinite(p.dynamicRange) ? +p.dynamicRange.toFixed(3) : null,
+          ulp_bound_f32: p.ulpBoundF32,
+          ulp_bound_f64: p.ulpBoundF64,
+          overflow_risk_f32: Number.isFinite(p.overflowRiskF32) ? +p.overflowRiskF32.toExponential(2) : null,
+          registers: p.registers,
+          occupancy_warps: p.occupancyWarps,
+          shared_memory_bytes: p.sharedMemoryBytes,
+          arithmetic_intensity: +p.arithmeticIntensity.toFixed(3),
+          machine_balance: p.machineBalance,
+          compressed_bytes_per_element: +p.compressedBytesPerElement.toFixed(3),
+          sustained_freq_ratio: +p.sustainedFreqRatio.toFixed(3),
+          thermally_limited: p.thermallyLimited,
+        },
+        champions: a.champions.map((c) => ({
+          id: c.id,
+          title: c.title,
+          score: c.score,
+          cost_units: c.costUnits,
+          speedup_vs_query: c.speedupVsQuery,
+          fast_slot: c.fastSlot,
+        })),
+        recommendations: a.recommendations,
+      });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+
+// ---------------------------------------------------------------------------
+// Tool 1d: discover_codec — packed dequantizer or closed-loop DPCM predictor
 // ---------------------------------------------------------------------------
 
 server.tool(
