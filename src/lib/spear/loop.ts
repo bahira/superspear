@@ -477,12 +477,25 @@ export interface GroundedLoopOptions {
   budget?: number;
   deadlineMs?: number;
   onProgress?: (p: LoopProgress) => void | Promise<void>;
+  /** Island-model migration over the population (#65). 1 = off (default). */
+  islands?: number;
+  /** Generations between island migrations (default: MIGRATE_EVERY). */
+  islandInterval?: number;
+  /** Individuals migrated per island (default 2). */
+  islandCount?: number;
+  /** Add the ALU/SFU cost as a third Pareto objective (#66). Default false. */
+  costObjective?: boolean;
 }
 
 export async function runGroundedLoop(opts: GroundedLoopOptions = {}): Promise<LoopProgress> {
   const seed = opts.seed ?? Math.floor(Math.random() * 1e9);
   const budget = Math.max(30, Math.min(2000, Math.floor(opts.budget ?? 500)));
   const deadlineMs = Math.max(3000, Math.min(45_000, opts.deadlineMs ?? 18_000));
+  // #65/#66 opt-ins: defaults keep the historical dynamics bit-for-bit.
+  const islands = Math.max(1, Math.floor(opts.islands ?? 1));
+  const islandInterval = Math.max(1, Math.floor(opts.islandInterval ?? 8));
+  const islandCount = Math.max(1, Math.floor(opts.islandCount ?? 2));
+  const costObjective = opts.costObjective === true;
   setSeed(seed);
   // datasets must be generated from the same seeded stream, otherwise two runs
   // with the same seed would score against different data
@@ -695,6 +708,7 @@ export async function runGroundedLoop(opts: GroundedLoopOptions = {}): Promise<L
       fitness: selectFitness(rt, r.metric, rt.population[i].size, progress.iterationsUsed, budget),
       size: rt.population[i].size,
       violation: r.violation,
+      ...(costObjective ? { cost: estimateCost(rt.population[i]) } : {}),
     }));
     const ranks = nonDominatedSort(objs);
 
@@ -859,6 +873,31 @@ export async function runGroundedLoop(opts: GroundedLoopOptions = {}): Promise<L
         const hiExp = expSorted[k];
         const loHer = herSorted[herSorted.length - 1 - k];
         [rt.population[hiExp], rt.population[loHer]] = [rt.population[loHer], rt.population[hiExp]];
+      }
+    }
+
+    // ---- island migration (#65, opt-in): contiguous islands over the
+    // population; every islandInterval generations each island's best swap
+    // with the next island's worst. Slots never move, so the dual A/B regime
+    // keeps its index ranges, and the elite is never migrated.
+    if (islands > 1 && rt.iterations % islandInterval === islandInterval - 1) {
+      const size = Math.floor(POP / islands);
+      const zones: number[][] = [];
+      for (let isl = 0; isl < islands; isl++) {
+        const start = isl * size;
+        const end = isl === islands - 1 ? POP : start + size;
+        const zone: number[] = [];
+        for (let i = start; i < end; i++) if (i !== eliteIdx) zone.push(i);
+        zones.push(zone);
+      }
+      const ranked = zones.map((zone) => zone.slice().sort((a, b) => objs[b].fitness - objs[a].fitness));
+      for (let isl = 0; isl < islands; isl++) {
+        const next = (isl + 1) % islands;
+        for (let k = 0; k < islandCount && k < ranked[isl].length && k < ranked[next].length; k++) {
+          const hi = ranked[isl][k];
+          const lo = ranked[next][ranked[next].length - 1 - k];
+          [rt.population[hi], rt.population[lo]] = [rt.population[lo], rt.population[hi]];
+        }
       }
     }
 

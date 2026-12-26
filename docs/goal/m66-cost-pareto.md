@@ -20,3 +20,19 @@
 `cost` change la dynamique de recherche et donc tous les rÃ©sultats du ledger :
 c'est un opt-in Ã  valider (islands=1 vs cost-aware, mÃªmes seeds) avant de
 toucher au ledger. Le mÃ©canisme, lui, est prÃªt et testÃ©.
+
+## Câblage loop (2026-12-26)
+
+`GroundedLoopOptions.costObjective` (défaut false) ajoute `cost: estimateCost(ind)`
+au vecteur d'objectifs NSGA-II. A/B mêmes seeds (cold start, silu+sigmoid,
+2 seeds, budget 40) :
+
+| config | silu | sigmoid MSE médiane |
+|---|---|---|
+| sans (défaut) | 2/2 | 8.96e-5 |
+| cost-objective | 2/2 | 1.02e-4 |
+| islands=2 + cost-objective | 2/2 | 1.16e-4 |
+
+Verdict : la MSE se dégrade légèrement (attendu : on paie le coût contre la
+précision) et ce harnais ne mesure pas le gain de coût - donc rien ne justifie
+d'activer l'objectif par défaut sur ces chiffres.
