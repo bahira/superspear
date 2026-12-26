@@ -73,42 +73,5 @@
       }
     ]
   },
-  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)",
-  "fast": {
-    "formula": "((62.092104 * (0.831304 / x)) + 0.317271)",
-    "metric": 0.003222804092299217,
-    "level": 2,
-    "formulaCost": 6
-  },
-  "fastTree": {
-    "o": "add",
-    "c": [
-      {
-        "o": "mul",
-        "c": [
-          {
-            "o": "const",
-            "v": 62.092104
-          },
-          {
-            "o": "pdiv",
-            "c": [
-              {
-                "o": "const",
-                "v": 0.831304
-              },
-              {
-                "o": "var",
-                "n": "x"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "o": "const",
-        "v": 0.317271
-      }
-    ]
-  }
+  "source": "promoted from REPORTS/farm-goal1.json (exact AST re-evaluated, not the report's numbers)"
 }

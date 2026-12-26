@@ -298,9 +298,24 @@ async function testBundledMcpGb10Targets(): Promise<void> {
     const data = JSON.parse(res.result.content[0].text);
     assert(typeof data.cuda_gb10 === "string" && data.cuda_gb10.includes("float4"));
     assert(typeof data.cuda_bf16 === "string" && data.cuda_bf16.includes("__nv_bfloat162"));
+    assert(typeof data.cuda_fused === "string" && data.cuda_fused.includes("out_out0[i] ="));
+    assert(typeof data.cuda_dequant4 === "string" && data.cuda_dequant4.includes("uchar4"));
     assert(typeof data.triton_gb10 === "string" && data.triton_gb10.includes("@triton.autotune("));
     assert.equal(data.gpu_runtime, "unverified");
-    console.log("PASS: mcp-emit-fast-gb10 cuda_gb10=ok cuda_bf16=ok triton_gb10=ok gpu_runtime=unverified");
+
+    const resFused = await call("tools/call", {
+      name: "emit_fast",
+      arguments: {
+        formulas: ["0.5 - 0.041667 * x^2 + 0.001389 * x^4", "0.166667 - 0.008333 * x^2 + 0.000198 * x^4"],
+        lo: -1,
+        hi: 1,
+        target: "cuda_fused",
+      },
+    });
+    assert(!resFused.result.isError);
+    const fusedData = JSON.parse(resFused.result.content[0].text);
+    assert(fusedData.cuda_fused_ops_saved > 0 && fusedData.gpu_runtime === "unverified");
+    console.log("PASS: mcp-emit-fast-gb10 cuda_gb10=ok cuda_bf16=ok cuda_fused=ok cuda_dequant4=ok triton_gb10=ok gpu_runtime=unverified");
   } finally {
     child.kill();
     rl.close();

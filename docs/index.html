@@ -273,7 +273,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
 <div class="stats" style="padding:0">
   <div class="wrap">
     <div class="stat"><div class="n" data-count="143">0</div><div class="l">evolved kernels in the registry — activations, physics, finance, quantum, audio, shaders</div></div>
-    <div class="stat"><div class="n" data-count="91">0</div><div class="l">ship a second, validated <b>fast slot</b> (88 strictly cheaper) — two operating points per law</div></div>
+    <div class="stat"><div class="n" data-count="79">0</div><div class="l">ship a second, validated <b>fast slot</b> (76 strictly cheaper) — two operating points per law</div></div>
     <div class="stat"><div class="n" data-count="84">0</div><div class="l">laws solved to <b>MSE ≤ 1e-12</b> (46 at exactly zero)</div></div>
     <div class="stat"><div class="n">×40.06</div><div class="l">Rust 4T evolve vs TS legacy · <b>6.6–14.3×</b> strict IEEE C99 · <b>3.9×</b> 0-import WASM SIMD128</div></div>
   </div>
@@ -381,7 +381,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       </div>
       <div class="card bracket">
         <div class="top"><h3>Arrhenius rate law</h3><div class="mult">4.7e-30<small>&nbsp;MSE</small></div></div>
-        <p><b>Use case:</b> temperature dependence of reaction rates and ML schedules. It found the Ea/T structure; its two constants multiply to 0.12028 ≈ 1/8.314, the gas constant. The fast slot says it directly at 7.5e-11 for cost 6 instead of 8.</p>
+        <p><b>Use case:</b> temperature dependence of reaction rates and ML schedules. It found the Ea/T structure; its two constants multiply to 0.12028 ≈ 1/8.314, the gas constant. Its earlier fast slot (7.5e-11, cost 6 vs 8) was culled after measuring ×0.99–×1.03 wall-clock.</p>
         <div class="f"><span class="o">−0.03007·((4·Ea + T)/T) + 29.96</span> · <span class="amber">L5</span></div>
       </div>
       <div class="card bracket">

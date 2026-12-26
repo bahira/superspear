@@ -7,7 +7,7 @@
 [![CI](https://github.com/bahira/superspear/actions/workflows/ci.yml/badge.svg)](https://github.com/bahira/superspear/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](packages/spear-kernels)
-[![fast slots](https://img.shields.io/badge/fast%20slots-91-brightgreen.svg)](packages/spear-kernels)
+[![fast slots](https://img.shields.io/badge/fast%20slots-79-brightgreen.svg)](packages/spear-kernels)
 [![GitHub Pages](https://img.shields.io/badge/PULSE%20v2-Live%20Observatory-22c55e?logo=github)](https://bahira.github.io/superspear/dashboard.html)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Sponsor-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/bahira)
@@ -22,7 +22,7 @@
 
 SPEAR is an open-source symbolic regression engine. It searches for closed-form mathematical expressions with seeded genetic programming and Pareto selection, then exports them as WebAssembly, C99/CUDA C, and PyTorch kernels. Every result is tracked in a versioned ledger recording accuracy against computational cost.
 
-The published package (`spear-kernels` `1.12.0`) ships **`143` audited kernels** (`91` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
+The published package (`spear-kernels` `1.12.0`) ships **`143` audited kernels** (`79` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
 
 ## Master Infographic
 
@@ -68,7 +68,7 @@ From a clone of this repo, add the stdio MCP server to any MCP client (Claude De
 { "mcpServers": { "spear": { "command": "npx", "args": ["tsx", "<repo>/src/mcp/server.ts"] } } }
 ```
 
-Exposes fifteen tools: `discover` (supports `profile: "memory_bound"` Roofline + column pruning, `backend: "auto" | "ts" | "rust"` multi-thread `spear-rs` evolution, and `verifySpeed` C99 wall-clock reranking), `discover_codec` (packed 4/8-bit algebraic dequantizer & closed-loop DPCM predictor), `fuse_kernels` (multi-output CSE DAG single-pass C99 fusion), `discover_policy` (multi-budget eviction/routing policy), `discover_bf16` (exhaustive BF16 verification + C99 RNE kernel), `discover_index` (learned CDF index with exact error window), `discover_bound` (interval-arithmetic certified B&B envelope), `discover_grad` (Sobolev H¹ forward+backward CSE fusion), `discover_control` (closed-loop adaptive control & speculative draft law), `discover_ode` (RK4 ODE rollout & conserved invariant), `emit_fast` (interval-proven rail elision for C99 AVX2/NEON, 0-import WASM32 SIMD128 `f32x4`, CUDA incl. `cuda_gb10`/`cuda_bf16`, Triton incl. `triton_gb10`, and WGSL; GPU runtime execution tagged `unverified`), `list_kernels`, `get_kernel`, `evaluate_kernel`, `run_benchmark`. Once `spear-mcp` is published, `{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config. Postgres is **only** needed by the local web dashboard; everything here runs without it.
+Exposes fifteen tools: `discover` (supports `profile: "memory_bound"` Roofline + column pruning, `backend: "auto" | "ts" | "rust"` multi-thread `spear-rs` evolution, and `verifySpeed` C99 wall-clock reranking), `discover_codec` (packed 4/8-bit algebraic dequantizer & closed-loop DPCM predictor), `fuse_kernels` (multi-output CSE DAG single-pass C99 fusion), `discover_policy` (multi-budget eviction/routing policy), `discover_bf16` (exhaustive BF16 verification + C99 RNE kernel), `discover_index` (learned CDF index with exact error window), `discover_bound` (interval-arithmetic certified B&B envelope), `discover_grad` (Sobolev H¹ forward+backward CSE fusion), `discover_control` (closed-loop adaptive control & speculative draft law), `discover_ode` (RK4 ODE rollout & conserved invariant), `emit_fast` (interval-proven rail elision for C99 AVX2/NEON, 0-import WASM32 SIMD128 `f32x4`, CUDA incl. `cuda_gb10`/`cuda_bf16`/`cuda_fused`/`cuda_dequant4`, Triton incl. `triton_gb10`, and WGSL; GPU runtime execution tagged `unverified`), `list_kernels`, `get_kernel`, `evaluate_kernel`, `run_benchmark`. Once `spear-mcp` is published, `{ "command": "npx", "args": ["-y", "spear-mcp"] }` is the whole config. Postgres is **only** needed by the local web dashboard; everything here runs without it.
 
 ## Dashboard
 
@@ -81,7 +81,7 @@ Every number comes from [`ledger/`](ledger) and is summarised in [`RESEARCH-REFE
 | Solved to MSE < 1e-30 | **68** |
 | Solved at exactly zero MSE | **46** |
 | Solved to MSE ≤ 1e-12 / ≤ 1e-8 | **84** / **88** |
-| Validated fast slots | **91** |
+| Validated fast slots | **79** |
 | Kernels faster than their exact reference (ALU/SFU cost model) | **45** |
 | Published package | `spear-kernels` 1.12.0, zero runtime dependencies |
 
@@ -236,7 +236,7 @@ Part of the four-repo pipeline (`superspear` → `SpearVM` → `brainlab` → `e
 | **[`bahira/xeno-jepa`](https://github.com/bahira/xeno-jepa)** | BF16 JEPA + `S4` block-SO(3) + `S5` certified rollouts | **[bahira.github.io/xeno-jepa](https://bahira.github.io/xeno-jepa/)** |
 | **[`bahira/xeno-video`](https://github.com/bahira/xeno-video)** | `.xv v2` (`I-LZ`/`P-LZ`), `XSV1 v2`, `S6` GF(2) self-healing | **[bahira.github.io/xeno-video](https://bahira.github.io/xeno-video/)** |
 | **[`bahira/xeno-db`](https://github.com/bahira/xeno-db)** | Columnar OLAP + `S7` exact `TOP-K` + `S8 PLATO-DB` | **[bahira.github.io/xeno-db](https://bahira.github.io/xeno-db/)** |
-| **[`bahira/superspear`](https://github.com/bahira/superspear)** | Symbolic regression (`143` kernels / `91` fast slots) + PULSE v2 | **[bahira.github.io/superspear](https://bahira.github.io/superspear/)** |
+| **[`bahira/superspear`](https://github.com/bahira/superspear)** | Symbolic regression (`143` kernels / `79` fast slots) + PULSE v2 | **[bahira.github.io/superspear](https://bahira.github.io/superspear/)** |
 | **[`bahira/experiments`](https://github.com/bahira/experiments)** | Open lab & Paper 1 track (`TMLR`/`ICML 2027`) | **[bahira.github.io/experiments](https://bahira.github.io/experiments/)** |
 | **[`bahira/xeno-showcase`](https://github.com/bahira/xeno-showcase)** | Public showcase — every claim with raw command/stdout | **[bahira.github.io/xeno-showcase](https://bahira.github.io/xeno-showcase/)** |
 | **[`bahira/xeno-audit-cli`](https://github.com/bahira/xeno-audit-cli)** | Readiness audit & receipt-grounding hard-veto CLI | **[bahira.github.io/xeno-audit-cli](https://bahira.github.io/xeno-audit-cli/)** |

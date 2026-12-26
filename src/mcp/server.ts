@@ -53,6 +53,8 @@ import {
   toFastC99Stream,
   toCudaKernel,
   toBf16x2CudaKernel,
+  toFusedCudaKernel,
+  toPackedDequantCuda,
   toTritonKernel,
   toWgslKernel,
 } from "../lib/spear/fast-codegen.js";
@@ -866,20 +868,23 @@ server.tool(
   "Emit high-speed kernels with interval-proven rail elision (C99 AVX2/NEON SIMD, 0-import WASM32 SIMD128 f32x4, CUDA, Triton, WGSL) for a formula or hall-of-fame kernel ID. GPU runtime execution is honestly tagged 'unverified' unless tested on GPU hardware.",
   {
     formula: z.string().optional().describe("SPEAR expression, e.g. 'x * (0.5 + 0.5 * (x / sqrt(4 + x^2)))'"),
+    formulas: z.array(z.string()).optional().describe("Optional multiple expressions for cuda_fused multi-output CSE fusion"),
     id: z.string().optional().describe("Hall-of-fame kernel ID (used if formula is omitted)"),
     slot: z.enum(["precise", "fast"]).optional().default("precise").describe("Slot when loading from ledger ID"),
-    target: z.enum(["c99_simd", "wasm_simd128", "cuda", "cuda_gb10", "cuda_bf16", "triton", "triton_gb10", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
+    target: z.enum(["c99_simd", "wasm_simd128", "cuda", "cuda_gb10", "cuda_bf16", "cuda_fused", "cuda_dequant4", "triton", "triton_gb10", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
     lo: z.number().optional().default(-5).describe("Default domain lower bound for rail-elision proofs"),
     hi: z.number().optional().default(5).describe("Default domain upper bound for rail-elision proofs"),
     domains: z.record(z.string(), z.tuple([z.number(), z.number()])).optional().describe("Per-variable [lo, hi] domain overrides"),
     fnName: z.string().optional().describe("Function name prefix (default: spear_fast)"),
     subdivisions: z.number().optional().default(64).describe("Interval sub-boxes per axis for rail-elision proof"),
   },
-  async ({ formula, id, slot, target, lo, hi, domains, fnName, subdivisions }) => {
+  async ({ formula, formulas, id, slot, target, lo, hi, domains, fnName, subdivisions }) => {
     try {
       let node;
       if (formula && formula.trim().length > 0) {
         node = parseFormula(formula);
+      } else if (formulas && formulas.length > 0) {
+        node = parseFormula(formulas[0]);
       } else if (id) {
         const led = loadLedger();
         const e = led[id];
@@ -888,10 +893,13 @@ server.tool(
         if (!treeSrc) return err(`No AST stored for '${id}'.`);
         node = parseNode(treeSrc);
       } else {
-        return err("Provide either 'formula' or 'id'.");
+        return err("Provide either 'formula', 'formulas', or 'id'.");
       }
 
-      const vars = [...new Set(collectVarNames(node))];
+      const fusedNodes = formulas && formulas.length > 0
+        ? formulas.map((f, idx) => ({ name: `out${idx}`, node: parseFormula(f) }))
+        : [{ name: "out0", node }];
+      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames(f.node)))];
       const domMap: Record<string, [number, number]> = {};
       for (const v of vars) {
         const ov = (domains as Record<string, [number, number]> | undefined)?.[v];
@@ -924,6 +932,8 @@ server.tool(
         target === "cuda" ||
         target === "cuda_gb10" ||
         target === "cuda_bf16" ||
+        target === "cuda_fused" ||
+        target === "cuda_dequant4" ||
         target === "triton" ||
         target === "triton_gb10" ||
         target === "wgsl";
@@ -947,6 +957,28 @@ server.tool(
           rails,
           blockSize: 256,
           targetArch: "sm_121",
+        }).code;
+      }
+      if (emitAll || target === "cuda_fused") {
+        const fusedRails = analyzeSafeRails(fusedNodes.map((f) => f.node), domMap, subs);
+        const fused = toFusedCudaKernel(fusedNodes, {
+          fnName: `${name}_cuda_fused`,
+          domains: domMap,
+          rails: fusedRails,
+          blockSize: 256,
+          targetArch: "sm_121",
+          fastMath: true,
+        });
+        out.cuda_fused = fused.code;
+        out.cuda_fused_ops_saved = fused.opsSaved;
+        out.cuda_fused_bytes = `${fused.bytesUnfused}B->${fused.bytesFused}B`;
+      }
+      if (emitAll || target === "cuda_dequant4") {
+        out.cuda_dequant4 = toPackedDequantCuda(node, {
+          fnName: `${name}_cuda_dequant4`,
+          varName: vars[0] ?? "u",
+          blockSize: 256,
+          fastMath: true,
         }).code;
       }
       if (emitAll || target === "triton") {

@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/spear-kernels)](https://www.npmjs.com/package/spear-kernels)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![kernels](https://img.shields.io/badge/kernels-143-brightgreen.svg)](#kernels-143-audited)
-[![fast slots](https://img.shields.io/badge/fast%20slots-91-brightgreen.svg)](#kernels-143-audited)
+[![fast slots](https://img.shields.io/badge/fast%20slots-79-brightgreen.svg)](#kernels-143-audited)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
 Every closed-form kernel discovered by the [SPEAR](https://github.com/bahira/superspear) symbolic
@@ -93,7 +93,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `bilinear_interp` | yes | ×0.50 |
 | `european_call` | yes | ×0.03 |
 | `temporal_grad` | — | ×1.00 |
-| `lorentz` | yes | ×0.89 |
+| `lorentz` | — | ×0.89 |
 | `hill` | — | ×1.03 |
 | `kerr` | yes | — |
 | `lennard_jones` | — | ×1.00 |
@@ -102,12 +102,12 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `softplus` | yes | ×1.00 |
 | `kdv_soliton` | yes | ×1.00 |
 | `kerr_spin` | yes | — |
-| `pendulum_hybrid` | yes | — |
+| `pendulum_hybrid` | — | — |
 | `eigen3_sym` | yes | ×1.73 |
 | `ik_reach` | yes | ×1.00 |
 | `idm_following` | — | ×1.55 |
 | `gemv4` | — | ×1.00 |
-| `rope_rot` | yes | ×0.98 |
+| `rope_rot` | — | ×0.98 |
 | `gauss_shader` | yes | ×1.57 |
 | `ema_smooth` | yes | ×1.00 |
 | `smoothstep` | yes | ×1.25 |
@@ -147,28 +147,28 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `amp_damp_fid` | yes | ×1.02 |
 | `loschmidt_rate` | — | — |
 | `bessel_i0e` | yes | — |
-| `elliptic_k` | yes | ×0.13 |
+| `elliptic_k` | — | ×0.13 |
 | `kepler_solver` | yes | — |
 | `fast_exp_alu` | yes | ×0.92 |
-| `fresnel_schlick` | yes | ×1.33 |
+| `fresnel_schlick` | — | ×1.33 |
 | `rayleigh_phase` | yes | ×0.21 |
-| `smootherstep` | yes | ×0.75 |
-| `fog_exp2` | yes | ×0.96 |
+| `smootherstep` | — | ×0.75 |
+| `fog_exp2` | — | ×0.96 |
 | `back_ease_out` | yes | ×1.22 |
 | `light_falloff_punctual` | yes | ×1.67 |
-| `bias_slope` | yes | ×1.00 |
+| `bias_slope` | — | ×1.00 |
 | `uncharted2_tonemap` | yes | — |
 | `mish` | yes | ×1.00 |
 | `rope_freq` | — | ×1.00 |
 | `bilateral_weight` | yes | ×1.50 |
-| `bs_d1_sigma` | yes | ×0.82 |
+| `bs_d1_sigma` | — | ×0.82 |
 | `mel_scale` | — | ×1.62 |
 | `bs_d2_sigma` | yes | ×1.57 |
 | `a_weighting` | — | ×0.97 |
 | `layernorm_scale` | — | ×0.50 |
 | `swiglu_fused` | yes | ×1.00 |
 | `kv_bytes_token` | — | — |
-| `arrhenius_lnk` | yes | — |
+| `arrhenius_lnk` | — | — |
 | `ggx_distribution` | — | — |
 | `fp8_e4m3_decode` | yes | — |
 | `slerp_weight` | — | — |
@@ -187,7 +187,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `wind_power_mw` | yes | — |
 | `elo_expectation` | yes | — |
 | `moe_gate2` | yes | — |
-| `biquad_lp_b0` | yes | — |
+| `biquad_lp_b0` | — | — |
 | `sir_incidence` | — | — |
 | `midi_to_hz` | yes | — |
 | `exp_win_hi` | — | — |
@@ -196,7 +196,7 @@ kernel imports just the ones its formula uses. The C source targets CUDA
 | `repetition_penalty` | yes | ×0.83 |
 | `hh_gate_m` | yes | — |
 | `pursuit_curvature` | yes | ×1.19 |
-| `airmass` | yes | — |
+| `airmass` | — | — |
 | `web_mercator` | yes | ×8.63 |
 | `bs_delta` | yes | ×4.80 |
 | `cfg_rescale` | yes | ×0.58 |
