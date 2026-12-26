@@ -8,10 +8,14 @@
 //    low-amplitude vaektor_se3_D and nested ising_entropy pass the R² >= 0.9 gate.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { collectVarNames, evaluateScalar, parseFormula, parseNode } from "../src/lib/spear/engine.js";
 
-const ROOT = resolve(import.meta.dirname, "..");
+const HERE = typeof import.meta.dirname === "string"
+  ? import.meta.dirname
+  : dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "..");
 
 function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(`FAIL: ${msg}`);

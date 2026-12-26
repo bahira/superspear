@@ -4,7 +4,8 @@
  */
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { collectVarNames, lintMisraC, parseNode, toMisraC } from "../src/lib/spear/engine";
 import { buildTasks } from "../src/lib/spear/benchmarks";
 import { sampleGrid } from "./parity-shared";
@@ -42,7 +43,10 @@ function parseArgs(argv: string[]) {
 }
 
 const { fast, out, tasks } = parseArgs(process.argv.slice(2));
-const root = resolve(import.meta.dirname, "..");
+const here = typeof import.meta.dirname === "string"
+  ? import.meta.dirname
+  : dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "..");
 const ledgerDir = join(root, "ledger");
 const outDir = resolve(root, out);
 mkdirSync(outDir, { recursive: true });
