@@ -220,6 +220,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <a href="#finds">Finds</a>
       <a href="#compose">Compose</a>
       <a href="./dashboard.html">Pulse ⚡</a>
+      <a href="#infographic">Infographic</a>
       <a href="#perf">Perf</a>
       <a href="#usecases">Use Cases</a>
       <a href="#services">Services</a>
@@ -245,6 +246,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
         </p>
         <div class="cta-row reveal">
           <a class="btn primary" href="#mcp">Try it from your agent ↓</a>
+          <a class="btn" href="#infographic">Infographic ↓</a>
           <a class="btn" href="https://github.com/bahira/superspear" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
       </div>
@@ -271,7 +273,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <div class="stat"><div class="n" data-count="143">0</div><div class="l">evolved kernels in the registry — activations, physics, finance, quantum, audio, shaders</div></div>
     <div class="stat"><div class="n" data-count="90">0</div><div class="l">ship a second, validated <b>fast slot</b> (87 strictly cheaper) — two operating points per law</div></div>
     <div class="stat"><div class="n" data-count="84">0</div><div class="l">laws solved to <b>MSE ≤ 1e-12</b> (46 at exactly zero)</div></div>
-    <div class="stat"><div class="n">×1.48</div><div class="l">evolved law vs its exact reference on the Gaussian CDF — <b>solved exact</b>, one erf evaluation</div></div>
+    <div class="stat"><div class="n">×40.06</div><div class="l">Rust 4T evolve vs TS legacy · <b>6.6–14.3×</b> strict IEEE C99 · <b>3.9×</b> 0-import WASM SIMD128</div></div>
   </div>
 </div>
 
@@ -467,6 +469,23 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <div class="card bracket"><div class="top"><h3>Kerr deflection + spin</h3><div class="mult">×185<small>&nbsp;vs RK4 geodesic</small></div></div><p>RK4 integration, 200 steps → closed forms at 13–18 units; spin case exact to 7.5e-10. Fast slots at 4–5 units.</p><div class="f"><span class="o">10.49/(s+b)</span> · 5 units</div></div>
       <div class="card bracket"><div class="top"><h3>Damped oscillation</h3><div class="mult">×200<small>&nbsp;vs RKF45</small></div></div><p>Adaptive 300-step solve → polynomial envelope × carrier.</p><div class="f"><span class="o">(t−16.4)(t−8.3)·cos(2.996t)</span></div></div>
       <div class="card bracket"><div class="top"><h3>2-link IK elbow</h3><div class="mult">×6<small>&nbsp;vs Newton-DLS</small></div></div><p>8 damped least-squares iterations → the analytic inverse, exact to 4e-32.</p><div class="f"><span class="o">atan identity</span> · 52 units</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MASTER INFOGRAPHIC -->
+<section id="infographic" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Executive overview · verbatim CI numbers</div>
+      <h2>Everything SPEAR ships, on one sheet.</h2>
+      <p>Compiled verbatim from CI runs <a href="https://github.com/bahira/superspear/actions/runs/51874415433" target="_blank" rel="noopener">51874415433</a> (EPYC 9V45), <a href="https://github.com/bahira/superspear/actions/runs/51879476409" target="_blank" rel="noopener">51879476409</a> (Xeon 8573C), and <a href="https://github.com/bahira/superspear/actions/runs/51883642478" target="_blank" rel="noopener">51883642478</a> (7/7 jobs green). Honest limits: <span class="mono">1.13x–1.63x</span> under <span class="mono">-ffast-math</span> at <span class="mono">128 MiB</span> (RAM bandwidth); GPU emitters static-only (<span class="mono">gpu_runtime=unverified</span>).</p>
+    </div>
+    <img src="./spear-infographic.svg" alt="SPEAR Official Master Infographic — pipeline, CI benchmarks, Top 10 use cases, and 24h commercial offers" style="width:100%;max-width:1040px;display:block;margin:0 auto;height:auto;border:1px solid var(--line);border-radius:10px;background:#090b0e">
+    <div class="cta-row" style="justify-content:center;margin-top:24px">
+      <a class="btn primary" href="./spear-infographic.svg" target="_blank" rel="noopener">Open full-size SVG ↗</a>
+      <a class="btn" href="#usecases">Run live 24-kernel WASM bench ↓</a>
+      <a class="btn" href="#services">24h Commercial Services ↓</a>
     </div>
   </div>
 </section>

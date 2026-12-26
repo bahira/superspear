@@ -12,7 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Sponsor-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/bahira)
 
-**[PULSE v2 Dashboard (`bahira.github.io/superspear`)](https://bahira.github.io/superspear/dashboard.html)** · **[Quickstart](#quick-start)** · **[Architecture](#architecture)** · **[Dashboard Ledger](#dashboard)** · **[Next-Level Perf](#next-level-performance-stack)** · **[Top 10 Use Cases](#top-10-production-use-cases)** · **[SPEAR vs PySR](#standard-sr-head-to-head-spear-vs-pysr-62)** · **[Honest Limits](#honest-limits)**
+**[PULSE v2 Dashboard (`bahira.github.io/superspear`)](https://bahira.github.io/superspear/dashboard.html)** · **[Master Infographic](#master-infographic)** · **[Quickstart](#quick-start)** · **[Architecture](#architecture)** · **[Dashboard Ledger](#dashboard)** · **[Next-Level Perf](#next-level-performance-stack)** · **[Top 10 Use Cases](#top-10-production-use-cases)** · **[24h Services](#commercial-services--24h-packs)** · **[SPEAR vs PySR](#standard-sr-head-to-head-spear-vs-pysr-62)** · **[Honest Limits](#honest-limits)**
 
 ![SPEAR: evolve a closed form, audit every backend, ship it from one ledger](docs/readme-hero.svg)
 
@@ -23,6 +23,12 @@
 SPEAR is an open-source symbolic regression engine. It searches for closed-form mathematical expressions with seeded genetic programming and Pareto selection, then exports them as WebAssembly, C99/CUDA C, and PyTorch kernels. Every result is tracked in a versioned ledger recording accuracy against computational cost.
 
 The published package (`spear-kernels` `1.12.0`) ships **`143` audited kernels** (`90` validated fast slots). Use it when you want a fast, inspectable approximation of a function you can read rather than a black-box fit.
+
+## Master Infographic
+
+![SPEAR Official Master Infographic — pipeline, CI benchmarks, Top 10 use cases, and 24h offers](docs/spear-infographic.svg)
+
+Interactive version: **[bahira.github.io/superspear/#infographic](https://bahira.github.io/superspear/#infographic)** · Full-size vector: [`docs/spear-infographic.svg`](docs/spear-infographic.svg). Verbatim CI numbers from runs [`51874415433`](https://github.com/bahira/superspear/actions/runs/51874415433) (EPYC 9V45), [`51879476409`](https://github.com/bahira/superspear/actions/runs/51879476409) (Xeon 8573C), and [`51883642478`](https://github.com/bahira/superspear/actions/runs/51883642478) (`7/7` jobs green). Honest limits: `-ffast-math` + `libmvec` AVX2 at `128 MiB` narrows C99 gains to `1.13x–1.63x` (RAM bandwidth); GPU emitters are static-only (`gpu_runtime=unverified`).
 
 ## Architecture
 
@@ -90,7 +96,8 @@ Every number comes from [`ledger/`](ledger) and is summarised in [`RESEARCH-REFE
 | Memory-bound axes (Roofline, codecs, CSE fusion, multi-budget policy) | `test-memory-bound.ts` & `bench-memory-bound.ts` in CI (`memory-bound-proof` job + artifact; DRAM `1.26x` 4-bit dequant, `1.39x` col-drop, `13.88x` SE(3) CSE fusion on Xeon 6975P-C) |
 | Certified & dynamic discovery axes (BF16, learned index, interval bounds, H¹ grad, control, ODE/invariant) | `test-discovery-axes.ts` & `bench-discovery-axes.ts` in CI (`discovery-axes-proof` job + artifact) |
 | Next-level performance stack (TS RPN/JIT, Rust multi-thread evolve, rail-elided C99 SIMD, 0-import WASM32 SIMD128, GPU static lint) | `test-perf-engine.ts --require-rust` & `bench-perf-next-level.ts` in CI (`perf-next-level-proof` job, run [`51874415433`](https://github.com/bahira/superspear/actions/runs/51874415433) / artifact `17883227160` on AMD EPYC 9V45; `40.06x` 4T Rust evolve, `6.62x–14.32x` IEEE / `1.13x–2.34x` `-ffast-math` C99, `3.91x` in-place / `2.99x` w/ copy WASM32 SIMD128; GPU runtime `unverified`) |
-| Top 10 production use cases (drift guard, C99 `-std=c99 -Wall -Werror` + MCU `-Wpedantic`, 0-import WASM32 SIMD128 pack, JS JIT) | `test-usecases-top10.ts --require-rust` in CI (`usecases-top10-proof` job + artifact) |
+| Top 10 production use cases (drift guard, C99 `-std=c99 -Wall -Werror` + MCU `-Wpedantic`, 0-import WASM32 SIMD128 pack, JS JIT) | `test-usecases-top10.ts --require-rust` in CI (`usecases-top10-proof` job, run [`51879476409`](https://github.com/bahira/superspear/actions/runs/51879476409) on Xeon 8573C: `5.35x` Learned CDF Index `0` mismatches, `66.12%` B&B fast-reject `0` FN, `3.93x` in-place / `3.11x` w/ copy WASM32 SIMD128) |
+| 24h Monetization Kit & 24-Kernel WASM Pro Pack | `scripts/test-monetization-kit.ts` in CI (run [`51883642478`](https://github.com/bahira/superspear/actions/runs/51883642478), `7/7` jobs green: 24-kernel `docs/spear-wasm-pro-pack.js`, `packages/spear-wasm-pro/`, `spear-sprint.ts`, `spear-calibrate.ts`, `src/mcp/http-server.ts` + `Dockerfile.mcp`) |
 | Results are reproducible | Documented seeds and replay instructions |
 
 Division is protected on every backend: denominators are floored at `±1e-4` (sign-preserving) and results clamped to `±1e4`. Discovered formulas rely on those rails; do not swap in a bare `/`.
@@ -144,12 +151,12 @@ All 10 validated use cases are implemented in [`src/lib/spear/usecases.ts`](src/
 | :--- | :--- | :--- | :--- |
 | 1 | JIT Autotuner & `@spear_fast` (`xeno-lang`) | [`src/lib/spear/usecases.ts`](src/lib/spear/usecases.ts) (`autotuneKernel`, `emitXlFastSnippet`) | **`40.06x`** 4T Rust evolve (`8.6 ms` wall) |
 | 2 | Deterministic BF16 / FP32 CPU inference | [`include/usecases/spear_fast_kernels.h`](include/usecases/spear_fast_kernels.h) | **`6.62x–14.32x`** IEEE (`1.36x–1.63x` `-ffast-math` 128 MiB) |
-| 3 | 0-import WASM32 SIMD128 browser pack | [`docs/spear-wasm-simd-pack.js`](docs/spear-wasm-simd-pack.js) (5 kernels, `0` imports) | **`3.91x`** in-place / **`2.99x`** w/ copy |
-| 4 | Learned CDF index (exact window) | [`include/usecases/spear_learned_index.h`](include/usecases/spear_learned_index.h) | **`2.47x`** on 4M DRAM keys, **`0`** mismatches |
+| 3 | 0-import WASM32 SIMD128 browser pack | [`docs/spear-wasm-simd-pack.js`](docs/spear-wasm-simd-pack.js) (5 kernels, `0` imports) + Pro [`docs/spear-wasm-pro-pack.js`](docs/spear-wasm-pro-pack.js) (24 kernels) | **`3.91x–3.93x`** in-place / **`2.99x–3.11x`** w/ copy (`EPYC 9V45` / `Xeon 8573C`) |
+| 4 | Learned CDF index (exact window) | [`include/usecases/spear_learned_index.h`](include/usecases/spear_learned_index.h) | **`2.47x`** (`EPYC 9V45`) / **`5.35x`** (`Xeon 8573C`) on 4M DRAM keys, **`0`** mismatches |
 | 5 | SE(3) CSE mono-pass fusion (`Vaektor`/JEPA) | [`include/usecases/spear_se3_fused.h`](include/usecases/spear_se3_fused.h) | **`27.49x`**, `24B→16B` traffic, finite at `θ=0` |
 | 6 | LUT-free 4-bit dequant & 8-bit DPCM codec | [`include/usecases/spear_codec_4bit.h`](include/usecases/spear_codec_4bit.h) | **`8x`** RAM vs FP32, **`+5.25 dB`** SQNR vs uniform |
 | 7 | Sobolev H¹ forward+backward CSE fusion | [`include/usecases/spear_autograd_h1.h`](include/usecases/spear_autograd_h1.h) | **`7.21x–10.14x`** IEEE, `r²=0.9989 / 0.9968` |
-| 8 | Certified B&B fast-reject filter | [`include/usecases/spear_certified_filter.h`](include/usecases/spear_certified_filter.h) | **`46.9%`** pruned, **`0`** false negatives |
+| 8 | Certified B&B fast-reject filter | [`include/usecases/spear_certified_filter.h`](include/usecases/spear_certified_filter.h) | **`46.9%–66.12%`** pruned (`EPYC` / `Xeon`), **`0`** false negatives |
 | 9 | Adaptive draft law & 2-col KV eviction | [`include/usecases/spear_kv_draft_policy.h`](include/usecases/spear_kv_draft_policy.h) | **`+9.14%`** draft t/s, `noise_col` dropped |
 | 10 | `O(1)` MCU firmware & real-time JS JIT | [`include/usecases/spear_mcu_solvers.h`](include/usecases/spear_mcu_solvers.h) + `createRealtimeJitKernel()` | **`-Wpedantic`** WCET-safe · **`19–33x`** JS JIT |
 
@@ -180,6 +187,8 @@ Order / inquiries: **[ko-fi.com/bahira](https://ko-fi.com/bahira)** · `romain@l
 | [`src/lib/spear/`](src/lib/spear) | Engine: GP search, cost model, `fast-eval` (RPN VM/JIT, NSGA-II, C99 reranker), `fast-codegen` (rail elision, AVX2/NEON/CUDA/Triton/WGSL), `wasm-simd`, `rust-bridge`, AST → WASM / MISRA-C / PyTorch |
 | [`ledger/`](ledger) | One JSON per audited kernel: AST, metric, cost, speed, provenance |
 | [`packages/spear-kernels/`](packages/spear-kernels) | Published npm package, generated from the ledger |
+| [`packages/spear-wasm-pro/`](packages/spear-wasm-pro) | 24-kernel 0-import WASM32 SIMD128 Pro pack, `AudioWorkletProcessor`, TS defs |
+| [`include/usecases/`](include/usecases) | 9 standalone C99 headers + umbrella `include/spear_usecases.h` (Top 10 use cases) |
 | [`spear-rs/`](spear-rs) | Rust runtime: multi-thread `evolve`, executes, emits, and benchmarks ledger formulas |
 | [`c99/`](c99) | Standalone C99 translation units exported from the ledger |
 | [`validation/`](validation) | Python checks on real model internals (KV-cache policies, GELU swap) |
