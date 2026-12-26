@@ -52,6 +52,13 @@ Ordre d'exécution : M1 -> M2 -> M3 -> M4 -> M5/M6 -> M7.
 - M6 #37 - bloqué : note vérifiée `docs/goal/m37-per-token-quant.md` (`quant7`
   est symétrique par token ; aucun zero-point per-token nulle part).
 - M7 - clôture : tests relancés, table finale ci-dessous.
+- 2026-12-26 (suite) - #34 fermé (politique bands-only appliquée à PAPER/LAUNCH_POST/
+  RESEARCH-REFERENCE, milestone 8 fermé). #17 : gate downstream implémentée
+  (`src/lib/spear/fast-gates.ts` : top-1 proxy pairwise + erreur relative max) et
+  calibrée sur les slots réels (50 passent / 41 rejetés à 0.9) - imposer le seuil
+  dur rejetterait 40 % de slots déjà validés, donc décision produit documentée,
+  issue laissée ouverte. Branche PR #84 resynchronisée avec `main` (5 commits de
+  retard, conflit généré résolu par régénération, `9eab142`).
 
 ## Table finale
 
