@@ -114,6 +114,11 @@ jobs:
       - name: Island + parsimony gate
         run: npx tsx scripts/test-island-gate.ts
 
+      # Alternative cost profiles (energy / WCET / cache-aware): restore is
+      # exact, weights keep their documented order, reports bounded on the ledger.
+      - name: Cost profiles gate
+        run: npx tsx scripts/test-cost-profiles.ts
+
       # Issue #66: the optional third Pareto objective (cost) is correct where
       # present and a no-op where absent.
       - name: Cost-aware Pareto gate

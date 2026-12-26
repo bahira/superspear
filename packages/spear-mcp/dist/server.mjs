@@ -42714,6 +42714,92 @@ function similarKernelsById(ledger, id, k = 3) {
   return all.filter((h) => h.id !== id).slice(0, k);
 }
 
+// src/lib/spear/cost-profiles.ts
+init_engine();
+var ENERGY_WEIGHTS = {
+  var: 50,
+  // one SRAM read per variable per element (~5 pJ)
+  const: 0,
+  add: 9,
+  sub: 9,
+  mul: 37,
+  pdiv: 370,
+  relu: 9,
+  abs: 9,
+  neg: 9,
+  sq: 37,
+  sqrt: 120,
+  max: 9,
+  min: 9,
+  cube: 74,
+  exp: 740,
+  sin: 740,
+  cos: 740,
+  log: 740,
+  atan: 740,
+  asin: 740,
+  tanh: 740,
+  acos: 740,
+  erf: 740
+};
+var WCET_LATENCY = {
+  var: 4,
+  const: 0,
+  // a variable is one load
+  add: 4,
+  sub: 4,
+  mul: 4,
+  pdiv: 20,
+  relu: 4,
+  abs: 4,
+  neg: 4,
+  sq: 4,
+  sqrt: 15,
+  max: 4,
+  min: 4,
+  cube: 8,
+  exp: 25,
+  sin: 25,
+  cos: 25,
+  log: 25,
+  atan: 25,
+  asin: 25,
+  tanh: 25,
+  acos: 25,
+  erf: 25
+};
+var CACHE_LEVELS = [
+  { name: "L1d", bytes: 32 * 1024 },
+  { name: "L2", bytes: 256 * 1024 },
+  { name: "L3", bytes: 8 * 1024 * 1024 }
+];
+function criticalPath(node2) {
+  if (node2.children.length === 0) return WCET_LATENCY[node2.op];
+  let worst = 0;
+  for (const c of node2.children) worst = Math.max(worst, criticalPath(c));
+  return worst + WCET_LATENCY[node2.op];
+}
+function profileReport(node2) {
+  const vars = [...new Set(collectVarNames(node2))];
+  const ops = countOps(node2).total;
+  let energy = 0;
+  const walk = (nd) => {
+    energy += nd.op === "var" ? 0 : ENERGY_WEIGHTS[nd.op];
+    nd.children.forEach(walk);
+  };
+  walk(node2);
+  energy += vars.length * ENERGY_WEIGHTS.var;
+  const workingSetBytes = 4 * (vars.length + 1) + 4 * ops;
+  const level = CACHE_LEVELS.find((l) => workingSetBytes <= l.bytes);
+  return {
+    energyPj: energy,
+    wcetCycles: criticalPath(node2),
+    workingSetBytes,
+    cacheLevel: level ? level.name : "DRAM",
+    trafficBytesPerElement: 4 * (vars.length + 1)
+  };
+}
+
 // src/mcp/server.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join3 } from "node:path";
@@ -42764,7 +42850,7 @@ server.tool(
     populationSize: external_exports.number().optional().describe("Population size (default: 120)"),
     transcendentals: external_exports.boolean().optional().describe("Allow exp/sin/cos/log/atan/asin/tanh/acos/erf in search (default true)"),
     transcendentalCost: external_exports.number().optional().describe("Cost in ALU/SFU units per transcendental op (default 20). Set to 1 for bandwidth-bound GPUs where SFU ops are effectively free \u2014 removes the anti-transcendental bias."),
-    profile: external_exports.enum(["compute", "memory_bound"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99)."),
+    profile: external_exports.enum(["compute", "memory_bound", "energy", "latency_wcet", "cache_aware"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99). 'energy', 'latency_wcet' and 'cache_aware' run the same discovery and report it under that cost model (relative weights, documented - they do not change the search)."),
     bytesPerVar: external_exports.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: external_exports.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
     peakGflops: external_exports.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
@@ -43061,6 +43147,22 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
+        // energy / WCET / cache-aware are REPORTED under their cost model on
+        // the discovered kernel (relative units, no clock claim); the search
+        // itself is unchanged - it does not consume OP_COST.
+        ...profile === "energy" || profile === "latency_wcet" || profile === "cache_aware" ? (() => {
+          const rep = profileReport(best);
+          return {
+            profile,
+            profile_metrics: {
+              energy_units_0_1pj: rep.energyPj,
+              wcet_cycles: rep.wcetCycles,
+              working_set_bytes: rep.workingSetBytes,
+              cache_level: rep.cacheLevel,
+              traffic_bytes_per_element: rep.trafficBytesPerElement
+            }
+          };
+        })() : {},
         nearest_known_kernel: (() => {
           const ki = buildKernelIndex(loadLedger());
           const hit = ki ? similarKernels(ki, best, 1)[0] : void 0;
