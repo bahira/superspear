@@ -105,6 +105,11 @@ jobs:
       - name: Task replay (silu)
         run: npx tsx scripts/replay-task.ts silu
 
+      # Issue #11: fused SiLU / BF16 SwiGLU C kernels compiled with gcc and
+      # measured against a double reference (ULP, BF16 bit-match).
+      - name: Fused SiLU / SwiGLU kernels
+        run: npx tsx scripts/test-fused-kernels.ts
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).
