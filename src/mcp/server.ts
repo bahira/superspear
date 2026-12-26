@@ -57,6 +57,7 @@ import {
 } from "../lib/spear/fast-codegen.js";
 import { toWasmSimd128Bytes } from "../lib/spear/wasm-simd.js";
 import { evolveHybrid } from "../lib/spear/rust-bridge.js";
+import { buildKernelIndex, similarKernels, similarKernelsById } from "../lib/spear/kernel-index.js";
 import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -470,6 +471,14 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
+        nearest_known_kernel: (() => {
+          // Which hall-of-fame kernel does this discovery resemble? Exact
+          // signature index over the ledger - pruning cannot drop the true
+          // nearest neighbour, and the open fraction is reported as measured.
+          const ki = buildKernelIndex(loadLedger());
+          const hit = ki ? similarKernels(ki, best, 1)[0] : undefined;
+          return hit ? { id: hit.id, score: hit.score, dots: hit.dots, signatures: hit.count } : null;
+        })(),
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64"),
@@ -1017,6 +1026,12 @@ server.tool(
       misra_c: tree ? toMisraC(tree, `spear_${id}`) : null,
       python: tree ? toPython(tree, `spear_${id}`) : null,
       wasm_available: !!tree,
+      similar_kernels: similarKernelsById(led, id, 3).map((h) => ({
+        id: h.id,
+        score: h.score,
+        dots: h.dots,
+        signatures: h.count,
+      })),
     }, null, 2));
   }
 );

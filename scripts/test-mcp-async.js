@@ -43,15 +43,31 @@ p.stdout.on("data", (d) => {
       if (progressSeen === 0) finish(false, "FAIL: discover returned the result without any progress notification");
       // progress must have moved past the first generation
       if (lastProgress < 2) finish(false, `FAIL: progress never advanced (last ${lastProgress})`);
+      const text = msg.result.content[0].text;
+      if (text.startsWith("Error")) finish(false, `FAIL: discover failed: ${text.slice(0, 200)}`);
+      const payload = JSON.parse(text);
+      if (!payload.nearest_known_kernel || typeof payload.nearest_known_kernel.id !== "string") {
+        finish(false, `FAIL: discover result lacks nearest_known_kernel: ${JSON.stringify(payload).slice(0, 200)}`);
+      }
       p.stdin.write(JSON.stringify({
         jsonrpc: "2.0", id: 3, method: "tools/call",
-        params: { name: "run_benchmark_status", arguments: { jobId: "job_does_not_exist" } },
+        params: { name: "get_kernel", arguments: { id: "silu" } },
       }) + "\n");
     }
     if (msg.id === 3) {
+      const payload = JSON.parse(msg.result.content[0].text);
+      if (!Array.isArray(payload.similar_kernels) || payload.similar_kernels.length === 0) {
+        finish(false, `FAIL: get_kernel lacks similar_kernels: ${JSON.stringify(payload).slice(0, 200)}`);
+      }
+      p.stdin.write(JSON.stringify({
+        jsonrpc: "2.0", id: 4, method: "tools/call",
+        params: { name: "run_benchmark_status", arguments: { jobId: "job_does_not_exist" } },
+      }) + "\n");
+    }
+    if (msg.id === 4) {
       statusOk = Boolean(msg.result?.content?.[0]?.text?.includes("unknown job"));
       if (!statusOk) finish(false, `FAIL: run_benchmark_status on unknown job: ${JSON.stringify(msg.result).slice(0, 200)}`);
-      finish(true, `PASS: ${progressSeen} progress notifications (last ${lastProgress}), result delivered, unknown-job status answered`);
+      finish(true, `PASS: ${progressSeen} progress notifications (last ${lastProgress}), result delivered, nearest kernel + similar kernels resolved, unknown-job status answered`);
     }
   }
 });
@@ -68,7 +84,7 @@ setTimeout(() => {
       jsonrpc: "2.0", id: 2, method: "tools/call",
       params: {
         name: "discover",
-        arguments: { formula: "sin(x)", rows: 30, generations: 8, populationSize: 20 },
+        arguments: { formula: "sin(x)", rows: 40, generations: 20, populationSize: 40 },
         _meta: { progressToken: "pt-1" },
       },
     }) + "\n");

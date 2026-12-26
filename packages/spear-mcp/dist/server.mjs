@@ -41917,6 +41917,166 @@ function evolveHybrid(req, backend, onRust, onTs) {
   }
 }
 
+// src/lib/spear/kernel-index.ts
+init_engine();
+
+// src/lib/spear/xpv4-index.ts
+var SIGNATURE_DIM = 64;
+var CHUNK = 16;
+function probeGrid(n = SIGNATURE_DIM) {
+  const g = new Float64Array(n);
+  for (let i = 0; i < n; i++) g[i] = -5 + 10 * i / (n - 1);
+  return g;
+}
+function signatureOf(values) {
+  const n = values.length;
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += values[i];
+  mean /= n;
+  let n2 = 0;
+  for (let i = 0; i < n; i++) {
+    const d = values[i] - mean;
+    n2 += d * d;
+  }
+  const k = n2 > 1e-30 ? 8 / Math.sqrt(n2) : 0;
+  const out = new Int8Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = Math.round((values[i] - mean) * k * (127 / 8));
+    out[i] = v > 127 ? 127 : v < -127 ? -127 : v;
+  }
+  return out;
+}
+function dot(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+  return s;
+}
+var Xpv4Index = class {
+  constructor(sigs) {
+    if (sigs.length === 0) throw new Error("Xpv4Index: empty signature set");
+    this.dim = sigs[0].length;
+    this.sigs = sigs;
+    this.count = sigs.length;
+    this.chunks = Math.ceil(this.count / CHUNK);
+    this.lo = new Int8Array(this.chunks * this.dim);
+    this.hi = new Int8Array(this.chunks * this.dim);
+    for (let c = 0; c < this.chunks; c++) {
+      const base = c * this.dim;
+      this.lo.fill(127, base, base + this.dim);
+      this.hi.fill(-128, base, base + this.dim);
+      const end = Math.min(this.count, (c + 1) * CHUNK);
+      for (let i = c * CHUNK; i < end; i++) {
+        const s = this.sigs[i];
+        for (let d = 0; d < this.dim; d++) {
+          if (s[d] < this.lo[base + d]) this.lo[base + d] = s[d];
+          if (s[d] > this.hi[base + d]) this.hi[base + d] = s[d];
+        }
+      }
+    }
+  }
+  /** Exact upper bound of q·s for any signature s in chunk c. */
+  upperBound(q, c) {
+    const base = c * this.dim;
+    let ub = 0;
+    for (let d = 0; d < this.dim; d++) {
+      const qd = q[d];
+      ub += qd >= 0 ? qd * this.hi[base + d] : qd * this.lo[base + d];
+    }
+    return ub;
+  }
+  search(q) {
+    const r = this.searchK(q, 1);
+    const h = r.hits[0];
+    return { index: h?.index ?? -1, score: h?.score ?? -Infinity, dots: r.dots, chunksChecked: r.chunksChecked, chunks: r.chunks };
+  }
+  /** Exact top-k: prunes a chunk only when its upper bound cannot beat the current k-th score. */
+  searchK(q, k = 1) {
+    const kk = Math.max(1, Math.min(k, this.count));
+    const order = Array.from({ length: this.chunks }, (_, c) => ({ c, ub: this.upperBound(q, c) })).sort((a, b) => b.ub - a.ub);
+    const hits = [];
+    let dots = 0;
+    let chunksChecked = 0;
+    for (const { c, ub } of order) {
+      if (hits.length >= kk && ub <= hits[kk - 1].score) break;
+      chunksChecked++;
+      const end = Math.min(this.count, (c + 1) * CHUNK);
+      for (let i = c * CHUNK; i < end; i++) {
+        const s = dot(q, this.sigs[i]);
+        dots++;
+        if (hits.length < kk || s > hits[hits.length - 1].score) {
+          let j = hits.length;
+          hits.push({ index: i, score: s });
+          while (j > 0 && (hits[j - 1].score < s || hits[j - 1].score === s && hits[j - 1].index > i)) {
+            hits[j] = hits[j - 1];
+            hits[j - 1] = { index: i, score: s };
+            j--;
+          }
+          if (hits.length > kk) hits.pop();
+        }
+      }
+    }
+    return { hits, dots, chunksChecked, chunks: this.chunks };
+  }
+};
+
+// src/lib/spear/kernel-index.ts
+var GRID = probeGrid();
+var N = GRID.length;
+function collectVarNames2(node2, out = []) {
+  if (node2.op === "var" && node2.name && !out.includes(node2.name)) out.push(node2.name);
+  for (const c of node2.children) collectVarNames2(c, out);
+  return out;
+}
+function signatureForTree(tree) {
+  const names = collectVarNames2(tree);
+  const vars = {};
+  names.forEach((nm, i) => {
+    vars[nm] = i === 0 ? GRID : new Float64Array(N).fill(1);
+  });
+  return signatureOf(evaluateNode(tree, vars, N));
+}
+function asTree(t) {
+  return "op" in t ? t : parseNode(t);
+}
+function buildKernelIndex(ledger) {
+  const ids = [];
+  const signatures = [];
+  let skipped = 0;
+  for (const [id, entry] of Object.entries(ledger)) {
+    if (!entry?.tree) {
+      skipped++;
+      continue;
+    }
+    try {
+      const sig = signatureForTree(asTree(entry.tree));
+      ids.push(id);
+      signatures.push(sig);
+    } catch {
+      skipped++;
+    }
+  }
+  if (signatures.length === 0) return null;
+  return { index: new Xpv4Index(signatures), ids, signatures, skipped };
+}
+function similarKernels(ki, tree, k = 3) {
+  const q = signatureForTree(tree);
+  const r = ki.index.searchK(q, k);
+  return r.hits.map((h) => ({
+    ...h,
+    id: ki.ids[h.index],
+    dots: r.dots,
+    count: ki.index.count
+  }));
+}
+function similarKernelsById(ledger, id, k = 3) {
+  const entry = ledger[id];
+  if (!entry?.tree) return [];
+  const ki = buildKernelIndex(ledger);
+  if (!ki) return [];
+  const all = similarKernels(ki, asTree(entry.tree), k + 1);
+  return all.filter((h) => h.id !== id).slice(0, k);
+}
+
 // src/mcp/server.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join3 } from "node:path";
@@ -41977,7 +42137,7 @@ server.tool(
   async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
     try {
       const target = parseFormula(formula);
-      const vars = [...new Set(collectVarNames2(target))];
+      const vars = [...new Set(collectVarNames3(target))];
       if (vars.length === 0) return err("The formula must contain at least one variable.");
       const vName = varName ?? vars[0];
       if (!vars.includes(vName)) return err(`Variable '${vName}' is not present in the formula.`);
@@ -42264,6 +42424,11 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
+        nearest_known_kernel: (() => {
+          const ki = buildKernelIndex(loadLedger());
+          const hit = ki ? similarKernels(ki, best, 1)[0] : void 0;
+          return hit ? { id: hit.id, score: hit.score, dots: hit.dots, signatures: hit.count } : null;
+        })(),
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64")
@@ -42341,7 +42506,7 @@ server.tool(
       const entries = Object.entries(formulas);
       if (entries.length === 0) return err("Provide at least one output formula.");
       const outputs = entries.map(([name, expr]) => ({ name, node: parseFormula(expr) }));
-      const vars = [...new Set(outputs.flatMap((o) => collectVarNames2(o.node)))];
+      const vars = [...new Set(outputs.flatMap((o) => collectVarNames3(o.node)))];
       const fused = toFusedStreamC(outputs, vars, { fnName, reduce });
       return ok({
         outputs: outputs.map((o) => o.name),
@@ -42659,7 +42824,7 @@ server.tool(
       } else {
         return err("Provide either 'formula' or 'id'.");
       }
-      const vars = [...new Set(collectVarNames2(node2))];
+      const vars = [...new Set(collectVarNames3(node2))];
       const domMap = {};
       for (const v of vars) {
         const ov = domains?.[v];
@@ -42749,7 +42914,13 @@ server.tool(
       vs_iterative: e.speed?.vsIterative,
       misra_c: tree ? toMisraC(tree, `spear_${id}`) : null,
       python: tree ? toPython(tree, `spear_${id}`) : null,
-      wasm_available: !!tree
+      wasm_available: !!tree,
+      similar_kernels: similarKernelsById(led, id, 3).map((h) => ({
+        id: h.id,
+        score: h.score,
+        dots: h.dots,
+        signatures: h.count
+      }))
     }, null, 2));
   }
 );
@@ -42903,7 +43074,7 @@ function clampInt(v, lo, hi) {
 function fnId(suffix) {
   return `spear_${suffix}`;
 }
-function collectVarNames2(node2) {
+function collectVarNames3(node2) {
   const names = [];
   const walk = (nd) => {
     if (!nd) return;
