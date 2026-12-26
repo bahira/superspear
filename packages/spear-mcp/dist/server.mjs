@@ -8230,19 +8230,117 @@ function refineConstants(node2, score, budget = 40) {
     nd.children.forEach(collect);
   };
   collect(best);
-  if (positions.length === 0 || !Number.isFinite(bestScore)) {
+  const n = positions.length;
+  if (n === 0 || !Number.isFinite(bestScore)) {
     return { node: best, score: bestScore, evals };
   }
   const writeAt = (idx, value) => {
     positions[idx].value = roundConst(value);
   };
-  for (let round = 0; round < 6 && evals < budget; round++) {
+  const evalAt = (idx, value) => {
+    writeAt(idx, value);
+    const s = score(best);
+    evals++;
+    return s;
+  };
+  let rngState2 = 2654435769;
+  for (const p of positions) rngState2 = Math.imul(rngState2 ^ Math.round(p.value * 1e6), 1664525) + 1013904223 >>> 0;
+  const rnd = () => {
+    rngState2 = Math.imul(rngState2, 1664525) + 1013904223 >>> 0;
+    return rngState2 / 4294967296;
+  };
+  const sens = new Array(n).fill(0);
+  const order = Array.from({ length: n }, (_, i) => i);
+  if (2 * n <= Math.floor(budget / 3)) {
+    for (const i of order) {
+      if (evals + 2 > budget) break;
+      const orig = positions[i].value;
+      const h = Math.max(1e-4, Math.abs(orig) * 1e-3);
+      const sp = evalAt(i, orig + h);
+      const sm = evalAt(i, orig - h);
+      writeAt(i, orig);
+      sens[i] = Number.isFinite(sp) && Number.isFinite(sm) ? Math.abs(sp - sm) / (2 * h) : 0;
+    }
+    order.sort((a, b) => sens[b] - sens[a]);
+  }
+  const steps = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) steps[i] = Math.max(0.05, Math.abs(positions[i].value) * 0.5);
+  const refineCoord = (i) => {
+    const orig = positions[i].value;
+    const step = steps[i];
+    if (evals + 1 >= budget) return false;
+    const fp = evalAt(i, orig + step);
+    const fm = evalAt(i, orig - step);
+    const f0 = bestScore;
+    let bestVal = orig;
+    let bestCand = f0;
+    if (Number.isFinite(fp) && fp < bestCand) {
+      bestCand = fp;
+      bestVal = orig + step;
+    }
+    if (Number.isFinite(fm) && fm < bestCand) {
+      bestCand = fm;
+      bestVal = orig - step;
+    }
+    const denom = fm - 2 * f0 + fp;
+    if (Number.isFinite(denom) && denom > 1e-30 && evals < budget) {
+      const delta = Math.max(-step, Math.min(step, step * (fm - fp) / (2 * denom)));
+      if (Math.abs(delta) > 1e-12) {
+        const fv = evalAt(i, orig + delta);
+        if (Number.isFinite(fv) && fv < bestCand) {
+          bestCand = fv;
+          bestVal = orig + delta;
+        }
+      }
+    }
+    if (bestCand < bestScore - 1e-12) {
+      writeAt(i, bestVal);
+      bestScore = bestCand;
+      return true;
+    }
+    writeAt(i, orig);
+    steps[i] = step * 0.25;
+    return false;
+  };
+  for (let round = 0; round < 8 && evals < budget; round++) {
+    let active = false;
+    for (const i of order) {
+      if (steps[i] < 1e-3) continue;
+      active = true;
+      if (evals + 1 >= budget) break;
+      refineCoord(i);
+    }
+    if (!active) break;
+  }
+  if (n >= 2) {
+    for (let restart = 0; restart < 3 && evals + 1 < budget; restart++) {
+      const i = order[0];
+      const j = order[1];
+      const baseI = positions[i].value;
+      const baseJ = positions[j].value;
+      writeAt(i, baseI + (rnd() < 0.5 ? -1 : 1) * Math.max(0.05, Math.abs(baseI) * 0.25) * (0.3 + 0.7 * rnd()));
+      writeAt(j, baseJ + (rnd() < 0.5 ? -1 : 1) * Math.max(0.05, Math.abs(baseJ) * 0.25) * (0.3 + 0.7 * rnd()));
+      const s = score(best);
+      evals++;
+      if (Number.isFinite(s) && s < bestScore - 1e-12) {
+        bestScore = s;
+        for (const k of order) {
+          if (evals + 1 >= budget) break;
+          steps[k] = Math.max(0.05, Math.abs(positions[k].value) * 0.25);
+          refineCoord(k);
+        }
+      } else {
+        writeAt(i, baseI);
+        writeAt(j, baseJ);
+      }
+    }
+  }
+  for (let round = 0; round < 2 && evals < budget; round++) {
     let improved = false;
-    for (let i = 0; i < positions.length && evals < budget; i++) {
+    for (const i of order) {
       const original = positions[i].value;
       const scale = Math.max(0.05, Math.abs(original) * 0.5);
-      const steps = [scale, scale * 0.3, scale * 0.08, 0.02, 5e-3, 1e-3];
-      for (const step of steps) {
+      for (const step of [Math.min(0.02, scale), 5e-3, 1e-3]) {
         if (evals >= budget) break;
         for (const dir of [1, -1]) {
           if (evals >= budget) break;
@@ -8533,6 +8631,7 @@ function evolve(cfg, fitnessFn) {
       bestSize: best.size,
       bestExtra
     });
+    cfg.onGeneration?.(history[history.length - 1]);
     if (cfg.stopAtFitness !== void 0 && bestFitness >= cfg.stopAtFitness) {
       stoppedEarly = true;
       gen++;
@@ -42441,9 +42540,170 @@ function evolveHybrid(req, backend, onRust, onTs) {
   }
 }
 
+// src/lib/spear/kernel-index.ts
+init_engine();
+
+// src/lib/spear/xpv4-index.ts
+var SIGNATURE_DIM = 64;
+var CHUNK = 16;
+function probeGrid(n = SIGNATURE_DIM) {
+  const g = new Float64Array(n);
+  for (let i = 0; i < n; i++) g[i] = -5 + 10 * i / (n - 1);
+  return g;
+}
+function signatureOf(values) {
+  const n = values.length;
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += values[i];
+  mean /= n;
+  let n2 = 0;
+  for (let i = 0; i < n; i++) {
+    const d = values[i] - mean;
+    n2 += d * d;
+  }
+  const k = n2 > 1e-30 ? 8 / Math.sqrt(n2) : 0;
+  const out = new Int8Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = Math.round((values[i] - mean) * k * (127 / 8));
+    out[i] = v > 127 ? 127 : v < -127 ? -127 : v;
+  }
+  return out;
+}
+function dot(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+  return s;
+}
+var Xpv4Index = class {
+  constructor(sigs) {
+    if (sigs.length === 0) throw new Error("Xpv4Index: empty signature set");
+    this.dim = sigs[0].length;
+    this.sigs = sigs;
+    this.count = sigs.length;
+    this.chunks = Math.ceil(this.count / CHUNK);
+    this.lo = new Int8Array(this.chunks * this.dim);
+    this.hi = new Int8Array(this.chunks * this.dim);
+    for (let c = 0; c < this.chunks; c++) {
+      const base = c * this.dim;
+      this.lo.fill(127, base, base + this.dim);
+      this.hi.fill(-128, base, base + this.dim);
+      const end = Math.min(this.count, (c + 1) * CHUNK);
+      for (let i = c * CHUNK; i < end; i++) {
+        const s = this.sigs[i];
+        for (let d = 0; d < this.dim; d++) {
+          if (s[d] < this.lo[base + d]) this.lo[base + d] = s[d];
+          if (s[d] > this.hi[base + d]) this.hi[base + d] = s[d];
+        }
+      }
+    }
+  }
+  /** Exact upper bound of q·s for any signature s in chunk c. */
+  upperBound(q, c) {
+    const base = c * this.dim;
+    let ub = 0;
+    for (let d = 0; d < this.dim; d++) {
+      const qd = q[d];
+      ub += qd >= 0 ? qd * this.hi[base + d] : qd * this.lo[base + d];
+    }
+    return ub;
+  }
+  search(q) {
+    const r = this.searchK(q, 1);
+    const h = r.hits[0];
+    return { index: h?.index ?? -1, score: h?.score ?? -Infinity, dots: r.dots, chunksChecked: r.chunksChecked, chunks: r.chunks };
+  }
+  /** Exact top-k: prunes a chunk only when its upper bound cannot beat the current k-th score. */
+  searchK(q, k = 1) {
+    const kk = Math.max(1, Math.min(k, this.count));
+    const order = Array.from({ length: this.chunks }, (_, c) => ({ c, ub: this.upperBound(q, c) })).sort((a, b) => b.ub - a.ub);
+    const hits = [];
+    let dots = 0;
+    let chunksChecked = 0;
+    for (const { c, ub } of order) {
+      if (hits.length >= kk && ub <= hits[kk - 1].score) break;
+      chunksChecked++;
+      const end = Math.min(this.count, (c + 1) * CHUNK);
+      for (let i = c * CHUNK; i < end; i++) {
+        const s = dot(q, this.sigs[i]);
+        dots++;
+        if (hits.length < kk || s > hits[hits.length - 1].score) {
+          let j = hits.length;
+          hits.push({ index: i, score: s });
+          while (j > 0 && (hits[j - 1].score < s || hits[j - 1].score === s && hits[j - 1].index > i)) {
+            hits[j] = hits[j - 1];
+            hits[j - 1] = { index: i, score: s };
+            j--;
+          }
+          if (hits.length > kk) hits.pop();
+        }
+      }
+    }
+    return { hits, dots, chunksChecked, chunks: this.chunks };
+  }
+};
+
+// src/lib/spear/kernel-index.ts
+var GRID = probeGrid();
+var N = GRID.length;
+function collectVarNames2(node2, out = []) {
+  if (node2.op === "var" && node2.name && !out.includes(node2.name)) out.push(node2.name);
+  for (const c of node2.children) collectVarNames2(c, out);
+  return out;
+}
+function signatureForTree(tree) {
+  const names = collectVarNames2(tree);
+  const vars = {};
+  names.forEach((nm, i) => {
+    vars[nm] = i === 0 ? GRID : new Float64Array(N).fill(1);
+  });
+  return signatureOf(evaluateNode(tree, vars, N));
+}
+function asTree(t) {
+  return "op" in t ? t : parseNode(t);
+}
+function buildKernelIndex(ledger) {
+  const ids = [];
+  const signatures = [];
+  let skipped = 0;
+  for (const [id, entry] of Object.entries(ledger)) {
+    if (!entry?.tree) {
+      skipped++;
+      continue;
+    }
+    try {
+      const sig = signatureForTree(asTree(entry.tree));
+      ids.push(id);
+      signatures.push(sig);
+    } catch {
+      skipped++;
+    }
+  }
+  if (signatures.length === 0) return null;
+  return { index: new Xpv4Index(signatures), ids, signatures, skipped };
+}
+function similarKernels(ki, tree, k = 3) {
+  const q = signatureForTree(tree);
+  const r = ki.index.searchK(q, k);
+  return r.hits.map((h) => ({
+    ...h,
+    id: ki.ids[h.index],
+    dots: r.dots,
+    count: ki.index.count
+  }));
+}
+function similarKernelsById(ledger, id, k = 3) {
+  const entry = ledger[id];
+  if (!entry?.tree) return [];
+  const ki = buildKernelIndex(ledger);
+  if (!ki) return [];
+  const all = similarKernels(ki, asTree(entry.tree), k + 1);
+  return all.filter((h) => h.id !== id).slice(0, k);
+}
+
 // src/mcp/server.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join3 } from "node:path";
+import { spawn } from "node:child_process";
 function findLedger() {
   const here = import.meta.dirname ?? ".";
   const candidates = [
@@ -42497,10 +42757,10 @@ server.tool(
     backend: external_exports.enum(["auto", "ts", "rust"]).optional().describe("Evolution backend: 'auto' (default, uses multi-thread spear-rs if built else TS RPN VM), 'ts', or 'rust'."),
     verifySpeed: external_exports.boolean().optional().describe("When true, compile and time top accurate Pareto candidates with gcc -std=c99 -O3 -march=native to select the fastest measured kernel.")
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }, extra) => {
     try {
       const target = parseFormula(formula);
-      const vars = [...new Set(collectVarNames2(target))];
+      const vars = [...new Set(collectVarNames3(target))];
       if (vars.length === 0) return err("The formula must contain at least one variable.");
       const vName = varName ?? vars[0];
       if (!vars.includes(vName)) return err(`Variable '${vName}' is not present in the formula.`);
@@ -42631,6 +42891,23 @@ server.tool(
           }
           return simplify2(cand);
         };
+        const progressToken = extra?._meta?.progressToken;
+        let lastNotified = -1;
+        const notifyProgress = progressToken === void 0 ? void 0 : (rec) => {
+          const step = Math.max(1, Math.floor(gens / 20));
+          if (rec.generation !== gens - 1 && rec.generation - lastNotified < step) return;
+          lastNotified = rec.generation;
+          void extra.sendNotification({
+            method: "notifications/progress",
+            params: {
+              progressToken,
+              progress: rec.generation + 1,
+              total: gens,
+              message: `generation ${rec.generation + 1}/${gens} - best fitness ${rec.bestFitness.toFixed(4)}`
+            }
+          }).catch(() => {
+          });
+        };
         const hybrid = evolveHybrid(
           {
             variables: vars,
@@ -42654,7 +42931,8 @@ server.tool(
                 ops: opsList,
                 maxDepth: 5,
                 populationSize: pop,
-                generations: gens
+                generations: gens,
+                ...notifyProgress ? { onGeneration: notifyProgress } : {}
               }, (node2) => {
                 try {
                   const pred = evalNodeFast(node2, varsMap, rows, evalScratch);
@@ -42769,6 +43047,11 @@ server.tool(
         total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
+        nearest_known_kernel: (() => {
+          const ki = buildKernelIndex(loadLedger());
+          const hit = ki ? similarKernels(ki, best, 1)[0] : void 0;
+          return hit ? { id: hit.id, score: hit.score, dots: hit.dots, signatures: hit.count } : null;
+        })(),
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
         python: toPython(best, fnId("discovered")),
         wasm_base64: Buffer.from(toWasmBytes(best)).toString("base64")
@@ -42846,7 +43129,7 @@ server.tool(
       const entries = Object.entries(formulas);
       if (entries.length === 0) return err("Provide at least one output formula.");
       const outputs = entries.map(([name, expr]) => ({ name, node: parseFormula(expr) }));
-      const vars = [...new Set(outputs.flatMap((o) => collectVarNames2(o.node)))];
+      const vars = [...new Set(outputs.flatMap((o) => collectVarNames3(o.node)))];
       const fused = toFusedStreamC(outputs, vars, { fnName, reduce });
       return ok({
         outputs: outputs.map((o) => o.name),
@@ -43168,7 +43451,7 @@ server.tool(
         return err("Provide either 'formula', 'formulas', or 'id'.");
       }
       const fusedNodes = formulas && formulas.length > 0 ? formulas.map((f, idx) => ({ name: `out${idx}`, node: parseFormula(f) })) : [{ name: "out0", node: node2 }];
-      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames2(f.node)))];
+      const vars = [...new Set(fusedNodes.flatMap((f) => collectVarNames3(f.node)))];
       const domMap = {};
       for (const v of vars) {
         const ov = domains?.[v];
@@ -43309,7 +43592,13 @@ server.tool(
       vs_iterative: e.speed?.vsIterative,
       misra_c: tree ? toMisraC(tree, `spear_${id}`) : null,
       python: tree ? toPython(tree, `spear_${id}`) : null,
-      wasm_available: !!tree
+      wasm_available: !!tree,
+      similar_kernels: similarKernelsById(led, id, 3).map((h) => ({
+        id: h.id,
+        score: h.score,
+        dots: h.dots,
+        signatures: h.count
+      }))
     }, null, 2));
   }
 );
@@ -43332,19 +43621,125 @@ server.tool(
     return ok(JSON.stringify({ id, slot, inputs, result: val }));
   }
 );
+var benchmarkJobs = /* @__PURE__ */ new Map();
+var benchmarkJobSeq = 0;
+var JOB_LOG_LINES = 400;
+function repoRootWithFarm() {
+  let dir = process.cwd();
+  for (let i = 0; i < 6; i++) {
+    if (existsSync2(join3(dir, "scripts", "run-farm.ts"))) return dir;
+    const up = join3(dir, "..");
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+function activeBenchmark() {
+  return [...benchmarkJobs.values()].find((j) => j.status === "running");
+}
+function jobSummary(j, lines) {
+  return {
+    job_id: j.id,
+    status: j.status,
+    command: j.command,
+    started_at: new Date(j.startedAt).toISOString(),
+    finished_at: j.finishedAt ? new Date(j.finishedAt).toISOString() : null,
+    duration_s: +(((j.finishedAt ?? Date.now()) - j.startedAt) / 1e3).toFixed(1),
+    exit_code: j.exitCode ?? null,
+    log_tail: j.log.slice(-lines)
+  };
+}
 server.tool(
   "run_benchmark",
-  "Run the SPEAR grounded loop on selected tasks. Returns breakthrough records.",
+  "Launch a real SPEAR farm run (scripts/run-farm.ts) as an async job and return immediately with a job id. Poll with run_benchmark_status; the run merges its findings into the hall-of-fame ledger when it completes. Needs the superspear repo checkout (script + tsx runtime) in the working directory tree.",
   {
     budget: external_exports.number().optional().default(500).describe("Iterations per task (500 recommended)"),
-    taskIds: external_exports.array(external_exports.string()).optional().describe("Subset of task IDs (default: all)")
+    taskIds: external_exports.array(external_exports.string()).optional().describe("Subset of task IDs (default: all)"),
+    workers: external_exports.number().optional().default(4).describe("Parallel worker processes"),
+    seed: external_exports.number().optional().describe("Farm seed (default: random)")
   },
-  async ({ budget: bud, taskIds }) => {
-    return ok(JSON.stringify({
-      note: "To launch a real pass, use: npx tsx scripts/run-farm.ts <seed> <budget> <workers> [taskIds]",
-      total_tasks_in_registry: Object.keys(loadLedger()).length,
-      suggested_command: taskIds?.length ? `npx tsx scripts/run-farm.ts $(date +%s) ${bud} ${taskIds.length} ${taskIds.join(",")}` : `npx tsx scripts/run-farm.ts $(date +%s) ${bud} 6`
-    }));
+  async ({ budget: bud, taskIds, workers, seed }) => {
+    const root = repoRootWithFarm();
+    if (!root) return err("run_benchmark needs the superspear repo: scripts/run-farm.ts not found from the current directory.");
+    const tsxCli = join3(root, "node_modules", "tsx", "dist", "cli.mjs");
+    if (!existsSync2(tsxCli)) return err(`tsx is not installed in ${root} - run npm install first.`);
+    const running = activeBenchmark();
+    if (running) {
+      return err(`a farm run is already in progress (${running.id}) - the ledger has a single-writer lock; poll or cancel it first.`);
+    }
+    const farmSeed = seed ?? Math.floor(Math.random() * 1e9);
+    const budget = clampInt(bud, 1, 1e5);
+    const workerCount = clampInt(workers, 1, 16);
+    const args = [tsxCli, "scripts/run-farm.ts", String(farmSeed), String(budget), String(workerCount)];
+    if (taskIds?.length) args.push(taskIds.join(","));
+    const command = `npx tsx scripts/run-farm.ts ${farmSeed} ${budget} ${workerCount}${taskIds?.length ? " " + taskIds.join(",") : ""}`;
+    const job = {
+      id: `job_${Date.now().toString(36)}_${++benchmarkJobSeq}`,
+      status: "running",
+      command,
+      startedAt: Date.now(),
+      log: []
+    };
+    const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    job.child = child;
+    const append = (chunk) => {
+      for (const line of chunk.toString().split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        job.log.push(line);
+        if (job.log.length > JOB_LOG_LINES) job.log.splice(0, job.log.length - JOB_LOG_LINES);
+      }
+    };
+    child.stdout?.on("data", append);
+    child.stderr?.on("data", append);
+    child.on("error", (e) => {
+      job.status = "failed";
+      job.finishedAt = Date.now();
+      job.log.push(`spawn error: ${String(e)}`);
+    });
+    child.on("exit", (code) => {
+      job.exitCode = code;
+      job.finishedAt = Date.now();
+      if (job.status !== "cancelled") job.status = code === 0 ? "completed" : "failed";
+      job.child = void 0;
+    });
+    benchmarkJobs.set(job.id, job);
+    const finished = [...benchmarkJobs.values()].filter((j) => j.status !== "running");
+    if (finished.length > 20) benchmarkJobs.delete(finished[0].id);
+    return ok({
+      job_id: job.id,
+      status: "running",
+      command,
+      poll_with: "run_benchmark_status",
+      note: "the farm merges into the ledger only on completion (single-writer .farm-lock)"
+    });
+  }
+);
+server.tool(
+  "run_benchmark_status",
+  "Poll an async benchmark job started by run_benchmark: status, exit code, duration and the tail of its log.",
+  {
+    jobId: external_exports.string().describe("Job id returned by run_benchmark"),
+    lines: external_exports.number().optional().default(40).describe("Log lines to return from the tail")
+  },
+  async ({ jobId, lines }) => {
+    const job = benchmarkJobs.get(jobId);
+    if (!job) return err(`unknown job '${jobId}' - jobs live in this server process; start one with run_benchmark.`);
+    return ok(jobSummary(job, clampInt(lines, 1, JOB_LOG_LINES)));
+  }
+);
+server.tool(
+  "run_benchmark_cancel",
+  "Cancel a running benchmark job (kills the farm child process; partial results are not merged).",
+  {
+    jobId: external_exports.string().describe("Job id returned by run_benchmark")
+  },
+  async ({ jobId }) => {
+    const job = benchmarkJobs.get(jobId);
+    if (!job) return err(`unknown job '${jobId}'.`);
+    if (job.status !== "running") return ok({ job_id: job.id, status: job.status, note: "nothing to cancel" });
+    job.status = "cancelled";
+    job.child?.kill();
+    return ok({ job_id: job.id, status: "cancelled", note: "kill signal sent; the ledger is not merged" });
   }
 );
 function num(v, fallback) {
@@ -43357,7 +43752,7 @@ function clampInt(v, lo, hi) {
 function fnId(suffix) {
   return `spear_${suffix}`;
 }
-function collectVarNames2(node2) {
+function collectVarNames3(node2) {
   const names = [];
   const walk = (nd) => {
     if (!nd) return;
