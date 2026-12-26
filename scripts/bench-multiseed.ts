@@ -20,6 +20,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { runGroundedLoop } from "../src/lib/spear/loop";
+import { resetDatasetStream } from "../src/lib/spear/math-utils";
 
 // Cheap single-variable activation tasks: the whole point is many runs, so the
 // default subset is the one that costs least per run.
@@ -97,6 +98,12 @@ async function main(): Promise<void> {
   const seeds = parseSeeds(opts.seeds);
   const budget = Math.max(30, Math.floor(Number(opts.budget ?? 120)));
   const threshold = Number(opts.threshold ?? 1e-8);
+  // #64 ablations: cold start drops the exact-law/bootstrap seeds; a dataset
+  // seed re-draws the data every task was built from (DATASET_SEED is fixed by
+  // default, so all search seeds train on the same noise).
+  if (opts["cold-start"] === "true") process.env.SPEAR_COLD_START = "1";
+  else delete process.env.SPEAR_COLD_START;
+  const datasetSeed = opts["dataset-seed"] !== undefined ? Number(opts["dataset-seed"]) : undefined;
 
   const results = new Map<string, Run[]>(tasks.map((t) => [t, []]));
   const directions = new Map<string, "min" | "max">();
@@ -106,6 +113,7 @@ async function main(): Promise<void> {
     // The loop builds tasks through buildTasks(), which reads SPEAR_TASKS at
     // call time, so the subset is selected exactly like run-farm does it.
     process.env.SPEAR_TASKS = tasks.join(",");
+    if (datasetSeed !== undefined) resetDatasetStream(datasetSeed);
     const progress = await runGroundedLoop({ seed, budget, deadlineMs: 45_000 });
     for (const id of tasks) {
       const snap = progress.tasks.find((t) => t.taskId === id);
@@ -149,7 +157,8 @@ async function main(): Promise<void> {
   L.push(`- seeds: ${seeds.join(", ")}`);
   L.push(`- budget: ${budget} iterations per seed (shared across the subset by the loop's UCB allocator)`);
   L.push(`- exact-hit threshold: MSE ≤ ${threshold.toExponential(0)}`);
-  L.push(`- data: fixed DATASET_SEED (every seed trains on the same dataset)`);
+  L.push(`- data: ${datasetSeed !== undefined ? `DATASET_SEED=${datasetSeed} (re-drawn)` : "fixed DATASET_SEED (every seed trains on the same dataset)"}`);
+  L.push(`- cold start (no exact-law/bootstrap seeds): ${process.env.SPEAR_COLD_START === "1" ? "yes" : "no"}`);
   L.push(`- wall clock: ${wall.toFixed(1)} s`);
   L.push("");
   L.push("`mean ± std` are over log10(MSE) across seeds (sample std). Success = seeds that reached the threshold.");
