@@ -5,7 +5,7 @@
 - Project site: https://bahira.github.io/superspear/
 - Source: https://github.com/bahira/superspear
 - npm package (143 kernels, 90 fast slots): https://www.npmjs.com/package/spear-kernels
-- MCP server for agents: `src/mcp/` (stdio JSON-RPC)
+- MCP server for agents: `src/mcp/` (stdio JSON-RPC, 15 tools incl. `emit_fast`, Rust `backend`, `verifySpeed`)
 
 ## Docs
 
@@ -15,13 +15,14 @@
 - [Launch post](https://github.com/bahira/superspear/blob/main/LAUNCH_POST.md) and [release notes](https://github.com/bahira/superspear/blob/main/RELEASE_NOTES.md)
 - [Ledger records](https://github.com/bahira/superspear/tree/main/ledger): one JSON per kernel (AST, metric, cost, speed, provenance)
 - [Top-100 roadmap](https://github.com/bahira/superspear/blob/main/docs/TOP100.md) and [XENO top-50](https://github.com/bahira/superspear/blob/main/docs/XENO-TOP50.md)
-- [Rust runtime](https://github.com/bahira/superspear/tree/main/spear-rs) (kernel compiler, benchmarks in `spear-rs/BENCH.md`)
+- [Rust runtime](https://github.com/bahira/superspear/tree/main/spear-rs) (kernel compiler, multi-thread `evolve`, benchmarks in `spear-rs/BENCH.md`)
 
 ## Key numbers (benchmark-specific, not guarantees of generalization)
 
 - 143 registered tasks; 143 audited kernels in the ledger: 68 solved to MSE < 1e-30, 46 at exactly zero, 84 ≤ 1e-12, 88 ≤ 1e-8.
 - 90 fast slots; 45 kernels faster than their exact reference law.
 - WASM↔C parity within documented per-kernel budgets (1e-4 relative by default, 1e-3 for 13 documented kernels, 5e-2 for 2 near-pole/kink ones).
+- Next-level perf stack (CI run `51874415433`, artifact `17883227160`, AMD EPYC 9V45 4 vCPU): `40.06x` 4T Rust evolve vs TS legacy (`28.89x` vs TS fast); `19.08x`/`33.27x` TS fused JIT (`aces_fit`/`uncharted2_tonemap`, `143/143` `maxDiff=0`); `6.62x–14.32x` IEEE / `1.13x–2.34x` `-ffast-math` (`libmvec` AVX2) separate-TU C99; `3.91x` in-place / `2.99x` w/ copy 0-import WASM32 SIMD128 vs in-WASM `scalarOnly` `f32`; GPU emitters static-checked only (`gpu_runtime=unverified`).
 - Gains are always bands, never single-point guarantees (the same 1M XPv4 benchmark gave 78.4x in one session and 37.5x in another).
 
 ## Companion: XENO

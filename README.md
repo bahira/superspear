@@ -12,7 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Sponsor-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/bahira)
 
-**[PULSE v2 Dashboard (`bahira.github.io/superspear`)](https://bahira.github.io/superspear/dashboard.html)** · **[Quickstart](#quick-start)** · **[Architecture](#architecture)** · **[Dashboard Ledger](#dashboard)** · **[SPEAR vs PySR](#standard-sr-head-to-head-spear-vs-pysr-62)** · **[Honest Limits](#honest-limits)**
+**[PULSE v2 Dashboard (`bahira.github.io/superspear`)](https://bahira.github.io/superspear/dashboard.html)** · **[Quickstart](#quick-start)** · **[Architecture](#architecture)** · **[Dashboard Ledger](#dashboard)** · **[Next-Level Perf](#next-level-performance-stack)** · **[SPEAR vs PySR](#standard-sr-head-to-head-spear-vs-pysr-62)** · **[Honest Limits](#honest-limits)**
 
 ![SPEAR: evolve a closed form, audit every backend, ship it from one ledger](docs/readme-hero.svg)
 
@@ -28,9 +28,9 @@ The published package (`spear-kernels` `1.12.0`) ships **`143` audited kernels**
 
 ```mermaid
 flowchart LR
-    GP["src/lib/spear/<br/>Seeded GP + Pareto Selection"] --> LED["ledger/<br/>143 Audited JSON Kernels"]
-    LED --> PKG["spear-kernels 1.12.0<br/>JS · WASM · MISRA-C99 · CUDA · PyTorch"]
-    LED --> RS["spear-rs/<br/>Rust VM & Cost Parity"]
+    GP["src/lib/spear/<br/>Seeded GP · RPN VM / Fused JIT · Fast NSGA-II"] --> LED["ledger/<br/>143 Audited JSON Kernels"]
+    LED --> PKG["spear-kernels 1.12.0 & emit_fast<br/>WASM32 SIMD128 · AVX2/NEON C99 · CUDA/Triton/WGSL · PyTorch"]
+    LED --> RS["spear-rs/<br/>Multi-Thread Evolve · VM & Cost Parity"]
     LED --> XL["xeno-lang (@spear_fast)<br/>& SpearVM Fast Slots"]
     LED --> UI["PULSE v2 Observatory<br/>bahira.github.io/superspear"]
 ```
@@ -89,22 +89,60 @@ Every number comes from [`ledger/`](ledger) and is summarised in [`RESEARCH-REFE
 | Rust runtime matches | `cargo test --release` VM and cost parity |
 | Memory-bound axes (Roofline, codecs, CSE fusion, multi-budget policy) | `test-memory-bound.ts` & `bench-memory-bound.ts` in CI (`memory-bound-proof` job + artifact; DRAM `1.26x` 4-bit dequant, `1.39x` col-drop, `13.88x` SE(3) CSE fusion on Xeon 6975P-C) |
 | Certified & dynamic discovery axes (BF16, learned index, interval bounds, H¹ grad, control, ODE/invariant) | `test-discovery-axes.ts` & `bench-discovery-axes.ts` in CI (`discovery-axes-proof` job + artifact) |
+| Next-level performance stack (TS RPN/JIT, Rust multi-thread evolve, rail-elided C99 SIMD, 0-import WASM32 SIMD128, GPU static lint) | `test-perf-engine.ts --require-rust` & `bench-perf-next-level.ts` in CI (`perf-next-level-proof` job, run [`51874415433`](https://github.com/bahira/superspear/actions/runs/51874415433) / artifact `17883227160` on AMD EPYC 9V45; `40.06x` 4T Rust evolve, `6.62x–14.32x` IEEE / `1.13x–2.34x` `-ffast-math` C99, `3.91x` in-place / `2.99x` w/ copy WASM32 SIMD128; GPU runtime `unverified`) |
 | Results are reproducible | Documented seeds and replay instructions |
 
 Division is protected on every backend: denominators are floored at `±1e-4` (sign-preserving) and results clamped to `±1e4`. Discovered formulas rely on those rails; do not swap in a bare `/`.
+
+## Next-Level Performance Stack
+
+End-to-end speed upgrades across search, evaluation, and code generation:
+
+- **3-tier TS evaluator ([`fast-eval.ts`](src/lib/spear/fast-eval.ts)):** zero-alloc `evalTreeInto` single-shot GP scratch path, flat RPN bytecode VM, and lazy CSP-safe fused-loop JS JIT (`143/143` champion parity, `maxDiff=0`), plus typed-array NSGA-II and hardened `noinline` C99 wall-clock reranker (`workingSetBytes`, `safePdivKeys` + `safeSqrtKeys`).
+- **Multi-thread Rust search ([`spear-rs/src/evolve.rs`](spear-rs/src/evolve.rs) + [`rust-bridge.ts`](src/lib/spear/rust-bridge.ts)):** zero-new-crate `std::thread::scope` evolution with `simplify` + `canonical_key` Pareto front deduplication.
+- **Rail-elided SIMD & 0-import WASM ([`fast-codegen.ts`](src/lib/spear/fast-codegen.ts), [`wasm-simd.ts`](src/lib/spear/wasm-simd.ts)):** interval-proven rail elision (`analyzeSafeRails`), CSE+FMA AVX2/NEON C99 with `!defined(__FAST_MATH__)` fallthrough (letting GCC emit `vrsqrtps`), 0-import WASM32 SIMD128 `f32x4` vs in-WASM `scalarOnly` `f32`, and static CUDA/Triton/WGSL emitters (`gpu_runtime=unverified`).
+
+Apples-to-apples CI results — run [`51874415433`](https://github.com/bahira/superspear/actions/runs/51874415433), artifact `17883227160` (`AMD EPYC 9V45 96-Core Processor`, 4 vCPU, L1d `96 KiB`, L2 `2 MiB`, L3 `32 MiB`):
+
+| Layer / Benchmark | Baseline | Optimized | Speedup |
+| :--- | :--- | :--- | :--- |
+| **TS single-shot GP** (`2400` trees, `rows=400`, `diff=0`) | `22.9 ms` (tree) | `9.7 ms` (`evalNodeFast`) | **`2.36x`** |
+| **TS batch** `aces_fit` (`N=4096, 300 reps`) | `59.3 ms` | `9.9 ms` RPN / `3.1 ms` JIT | **`6.01x`** / **`19.08x`** |
+| **TS batch** `uncharted2_tonemap` (`N=4096, 300 reps`) | `115.0 ms` | `11.3 ms` RPN / `3.5 ms` JIT | **`10.21x`** / **`33.27x`** |
+| **TS batch** `gelu` / `rope_rot` (`N=4096, 300 reps`) | `76.6 ms` / `82.5 ms` | RPN / fused JIT | **`5.57x` / `6.39x`** · **`4.94x` / `5.57x`** |
+| **Evolution** (`rows=400, pop=120, gens=60`, 3-run TS avg) | `344.1 ms` TS legacy (`248.1 ms` TS fast) | `18.3 ms` 1T (`unique=7/7`) / `8.6 ms` 4T (`inner 3.5 ms`, `r²=0.99815`, `unique=4/4`) | **`18.79x`** (1T) / **`40.06x`** vs legacy · **`28.89x`** vs fast (4T) |
+| **WASM32 0-import** (`N=65539, 300 reps`, `diffScal=0`, `maxErr64=5.99e-7`) | `39.9 ms` (`scalarOnly` `f32`, `148 B`, `2.028 ns/el`) | `10.2 ms` in-place (`0.519 ns/el`) / `13.3 ms` w/ JS copy (`0.678 ns/el`), `307 B` | **`3.91x`** in-place / **`2.99x`** w/ copy |
+
+C99 separate-TU `noinline` (`restrict`, `rails=2/2`, shared `expf`, fair `bf16_libm` with RNE BF16↔F32):
+
+| Flags / Working Set (f32 R+W) | `f32` | `bf16` | `fwd+bwd` |
+| :--- | :--- | :--- | :--- |
+| **IEEE `-O3 -march=native`** · `L1 16K (0.1 MiB)` | `1.754 → 0.247 ns` (**`7.11x`**) | `2.479 → 0.183 ns` (**`13.54x`**) | `2.046 → 0.271 ns` (**`7.54x`**) |
+| **IEEE** · `L3 1M (8.0 MiB)` | `1.644 → 0.243 ns` (**`6.75x`**) | `2.597 → 0.181 ns` (**`14.32x`**) | `1.915 → 0.265 ns` (**`7.21x`**) |
+| **IEEE** · `LRG 16M (128.0 MiB)` | `1.641 → 0.248 ns` (**`6.62x`**) | `2.565 → 0.183 ns` (**`13.99x`**) | `2.153 → 0.298 ns` (**`7.23x`**) |
+| **`-ffast-math -O3 -march=native`** (`libmvec` AVX2) · `L1 16K` | `0.289 → 0.123 ns` (**`2.34x`**) | `0.372 → 0.276 ns` (**`1.35x`**) | `0.317 → 0.219 ns` (**`1.45x`**) |
+| **`-ffast-math`** · `L3 1M` | `0.268 → 0.120 ns` (**`2.24x`**) | `0.369 → 0.270 ns` (**`1.36x`**) | `0.290 → 0.214 ns` (**`1.36x`**) |
+| **`-ffast-math`** · `LRG 16M (128.0 MiB)` | `0.289 → 0.177 ns` (**`1.63x`**) | `0.364 → 0.268 ns` (**`1.36x`**) | `0.330 → 0.291 ns` (**`1.13x`**) |
+
+Reproduce locally:
+
+```sh
+npx tsx scripts/test-perf-engine.ts --require-rust
+npx tsx scripts/bench-perf-next-level.ts
+```
 
 ## Repository Layout
 
 | Path | What Lives There |
 | :--- | :--- |
-| [`src/lib/spear/`](src/lib/spear) | Engine: GP search, cost model, AST → WASM / MISRA-C / PyTorch codegen |
+| [`src/lib/spear/`](src/lib/spear) | Engine: GP search, cost model, `fast-eval` (RPN VM/JIT, NSGA-II, C99 reranker), `fast-codegen` (rail elision, AVX2/NEON/CUDA/Triton/WGSL), `wasm-simd`, `rust-bridge`, AST → WASM / MISRA-C / PyTorch |
 | [`ledger/`](ledger) | One JSON per audited kernel: AST, metric, cost, speed, provenance |
 | [`packages/spear-kernels/`](packages/spear-kernels) | Published npm package, generated from the ledger |
-| [`spear-rs/`](spear-rs) | Rust runtime: executes, emits, and benchmarks ledger formulas |
+| [`spear-rs/`](spear-rs) | Rust runtime: multi-thread `evolve`, executes, emits, and benchmarks ledger formulas |
 | [`c99/`](c99) | Standalone C99 translation units exported from the ledger |
 | [`validation/`](validation) | Python checks on real model internals (KV-cache policies, GELU swap) |
 | [`integrations/`](integrations) | 3DSPEAR shader kit, PySR comparison harness, quantum baselines |
-| [`scripts/`](scripts) | Discovery, audits, exports, and package generation |
+| [`scripts/`](scripts) | Discovery, audits, exports, perf benchmarks, and package generation |
 | [`docs/`](docs), [`paper/`](paper) | Site pages, reference docs, and paper source |
 
 ## Standard SR Head-to-Head: SPEAR vs PySR (`#62`)
@@ -119,6 +157,8 @@ Division is protected on every backend: denominators are floored at `±1e-4` (si
 - Accuracy is measured on the benchmark domains in the ledger. Extrapolation outside them is not guaranteed.
 - Fast approximations trade accuracy for speed; the `meta` block states the trade.
 - Operation-count estimates, wall-clock timings, and comparisons against iterative algorithms are separate measurements and should be read separately.
+- Under `-ffast-math` with `libmvec` AVX2 (`_ZGVdN8v_expf`), large streaming sweeps (`128.0 MiB` R+W) narrow to `1.13x–1.63x` on AMD EPYC 9V45 due to memory bandwidth; the large C99 speedups (`6.62x–14.32x`) apply under strict IEEE builds where scalar `libm` dominates.
+- CUDA (`416 B`), Triton (`512 B`, `py_compile_ok`), and WGSL (`426 B`) emitters are static-verified only; GPU runtime execution is tagged `unverified`.
 - Results are benchmark-specific, not a claim of general symbolic discovery.
 
 ## Links

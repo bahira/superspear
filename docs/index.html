@@ -220,6 +220,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <a href="#finds">Finds</a>
       <a href="#compose">Compose</a>
       <a href="./dashboard.html">Pulse ⚡</a>
+      <a href="#perf">Perf</a>
       <a href="#mcp">MCP</a>
       <a href="#method">Method</a>
       <a href="#cta">Install</a>
@@ -445,7 +446,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <div class="step"><div class="idx">02</div><h3>Evolve</h3><p>NSGA-II GP + heritage bootstrap from the champion ledger.</p></div>
       <div class="step"><div class="idx">03</div><h3>Attack</h3><p>OOD extrapolation gate — off-support blow-ups rejected.</p></div>
       <div class="step"><div class="idx">04</div><h3>Verify</h3><p>Holdout scoring, MISRA lint, gcc, C↔WASM parity.</p></div>
-      <div class="step"><div class="idx">05</div><h3>Export</h3><p>torch, CUDA C, strict MISRA-C99, hand-rolled WASM.</p></div>
+      <div class="step"><div class="idx">05</div><h3>Export</h3><p>MISRA-C99/AVX2/NEON, 0-import WASM32 SIMD128, CUDA/Triton/WGSL, torch.</p></div>
       <div class="step"><div class="idx">06</div><h3>Re-inject</h3><p>Champions join the ledger and warm up the next generation.</p></div>
     </div>
   </div>
@@ -468,8 +469,60 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
   </div>
 </section>
 
+<!-- NEXT-LEVEL PERF -->
+<section id="perf" style="border-top:1px solid var(--line);background:var(--bg-2)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">CI-verified hardware · run 51874415433</div>
+      <h2>Apples-to-apples speed across every layer.</h2>
+      <p>Measured in CI (<span class="mono">perf-next-level-proof</span>, artifact <span class="mono">17883227160</span>) on <span class="mono">AMD EPYC 9V45 96-Core Processor</span> (4 vCPU, L1d 96 KiB, L2 2 MiB, L3 32 MiB). Separate-TU <span class="mono">noinline</span> C99, in-WASM <span class="mono">scalarOnly</span> baseline, 3-run TS means, and deduplicated Rust Pareto fronts.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket">
+        <div class="top"><h3>Rust <span class="mono">spear-rs evolve</span></h3><div class="mult">×40.06<small>&nbsp;4T vs TS legacy</small></div></div>
+        <p>Multi-thread <span class="mono">std::thread::scope</span> evolution (<span class="mono">rows=400, pop=120, gens=60</span>) with <span class="mono">simplify</span> + <span class="mono">canonical_key</span> Pareto deduplication: 344.1 ms legacy / 248.1 ms fast → 18.3 ms (1T, ×18.79) / 8.6 ms (4T, inner 3.5 ms, ×28.89 vs fast).</p>
+        <div class="f"><span class="o">r² = 0.99815 · unique_front = 4/4 (4T), 7/7 (1T)</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>TS 3-tier evaluator</h3><div class="mult">×19.08–33.27<small>&nbsp;fused JIT</small></div></div>
+        <p>Exact <span class="mono">143/143</span> parity (<span class="mono">maxDiff=0</span>). Batch (<span class="mono">N=4096, 300 reps</span>): <span class="mono">aces_fit</span> 59.3 → 9.9 ms RPN (×6.01) / 3.1 ms JIT (×19.08); <span class="mono">uncharted2_tonemap</span> 115.0 → 11.3 ms RPN (×10.21) / 3.5 ms JIT (×33.27).</p>
+        <div class="f"><span class="o">single-shot GP (2400 trees): 22.9 → 9.7 ms (×2.36, diff=0)</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>0-import WASM32 SIMD128</h3><div class="mult">×3.91<small>&nbsp;in-place f32x4</small></div></div>
+        <p>Hand-rolled <span class="mono">307 B</span> SIMD128 module vs in-WASM <span class="mono">scalarOnly</span> <span class="mono">f32</span> (<span class="mono">148 B</span>, zero <span class="mono">0xfd</span> opcodes), <span class="mono">N=65539, 300 reps</span>: 39.9 ms (2.028 ns/el) → 10.2 ms in-place (0.519 ns/el) / 13.3 ms w/ JS copy (×2.99, 0.678 ns/el).</p>
+        <div class="f"><span class="o">imports = 0 · diffScal = 0 · maxErr64 = 5.99e-7</span></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Rail-elided C99 SIMD</h3><div class="mult">×6.62–14.32<small>&nbsp;strict IEEE</small></div></div>
+        <p>Interval-proven rail elision (<span class="mono">rails=2/2</span>) with CSE+FMA AVX2/NEON and <span class="mono">!defined(__FAST_MATH__)</span> fallthrough for GCC <span class="mono">vrsqrtps</span>. Fair <span class="mono">bf16_libm</span> (RNE BF16↔F32) and shared <span class="mono">expf</span> in <span class="mono">fwd+bwd</span>.</p>
+        <div class="f"><span class="o">-ffast-math (libmvec AVX2): ×1.13–2.34</span></div>
+      </div>
+    </div>
+    <div class="reg-wrap" style="margin-top:24px">
+      <table class="reg" aria-label="C99 separate-TU benchmarks">
+        <thead><tr>
+          <th>C99 flags / working set (f32 R+W)</th>
+          <th>f32</th>
+          <th>bf16</th>
+          <th>fwd+bwd</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="kid">IEEE -O3 · L1 16K (0.1 MiB)</td><td class="km">1.754 → 0.247 ns (×7.11)</td><td class="km">2.479 → 0.183 ns (×13.54)</td><td class="km">2.046 → 0.271 ns (×7.54)</td></tr>
+          <tr><td class="kid">IEEE -O3 · L3 1M (8.0 MiB)</td><td class="km">1.644 → 0.243 ns (×6.75)</td><td class="km">2.597 → 0.181 ns (×14.32)</td><td class="km">1.915 → 0.265 ns (×7.21)</td></tr>
+          <tr><td class="kid">IEEE -O3 · LRG 16M (128.0 MiB)</td><td class="km">1.641 → 0.248 ns (×6.62)</td><td class="km">2.565 → 0.183 ns (×13.99)</td><td class="km">2.153 → 0.298 ns (×7.23)</td></tr>
+          <tr><td class="kid">-ffast-math · L1 16K (0.1 MiB)</td><td class="km">0.289 → 0.123 ns (×2.34)</td><td class="km">0.372 → 0.276 ns (×1.35)</td><td class="km">0.317 → 0.219 ns (×1.45)</td></tr>
+          <tr><td class="kid">-ffast-math · L3 1M (8.0 MiB)</td><td class="km">0.268 → 0.120 ns (×2.24)</td><td class="km">0.369 → 0.270 ns (×1.36)</td><td class="km">0.290 → 0.214 ns (×1.36)</td></tr>
+          <tr><td class="kid">-ffast-math · LRG 16M (128.0 MiB)</td><td class="km">0.289 → 0.177 ns (×1.63)</td><td class="km">0.364 → 0.268 ns (×1.36)</td><td class="km">0.330 → 0.291 ns (×1.13)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:18px;font-size:.8rem;color:var(--ink-faint);max-width:82ch"><b>Honest limits:</b> under <span class="mono">-ffast-math</span> with <span class="mono">libmvec</span> AVX2 (<span class="mono">_ZGVdN8v_expf</span>), <span class="mono">128.0 MiB</span> streaming narrows to ×1.13–1.63 due to memory bandwidth. Static emitters <span class="mono">triton=512B</span> (<span class="mono">py_compile_ok</span>), <span class="mono">cuda=416B</span>, and <span class="mono">wgsl=426B</span> are compile/lint-checked only (<span class="mono">gpu_runtime=unverified</span>). <a href="https://github.com/bahira/superspear/actions/runs/51874415433" target="_blank" rel="noopener">Inspect CI proof run 51874415433 ↗</a></p>
+  </div>
+</section>
+
 <!-- PYSR HEAD-TO-HEAD -->
-<section id="pysr" style="border-top:1px solid var(--line);background:var(--bg-2)">
+<section id="pysr" style="border-top:1px solid var(--line)">
   <div class="wrap">
     <div class="sec-head">
       <div class="sec-tag">External baseline · #62</div>
