@@ -36,6 +36,7 @@
 
 pub mod emit;
 pub mod eval;
+pub mod evolve;
 pub mod ir;
 pub mod ledger;
 pub mod measure;

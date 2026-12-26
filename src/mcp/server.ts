@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPEAR MCP Server — exposes the symbolic regression engine to LLM agents.
 //
-// Tools: discover, discover_codec, fuse_kernels, discover_policy, discover_bf16, discover_index, discover_bound, discover_grad, discover_control, discover_ode, list_kernels, get_kernel, evaluate_kernel, run_benchmark
+// Tools: discover, discover_codec, fuse_kernels, discover_policy, discover_bf16, discover_index, discover_bound, discover_grad, discover_control, discover_ode, emit_fast, list_kernels, get_kernel, evaluate_kernel, run_benchmark
 // Transport: stdio (standard for local MCP servers)
 //
 // Usage: npx tsx src/mcp/server.ts
@@ -23,6 +23,7 @@ import {
   toMisraC,
   setTranscendentalCost,
   resetTranscendentalCost,
+  type NodeOp,
 } from "../lib/spear/engine.js";
 import {
   discoverMemoryAware,
@@ -42,6 +43,19 @@ import {
   discoverOde,
   discoverInvariant,
 } from "../lib/spear/calculus-dynamics.js";
+import {
+  evalNodeFast,
+  rankByWallClockC99,
+} from "../lib/spear/fast-eval.js";
+import {
+  analyzeSafeRails,
+  toFastC99Stream,
+  toCudaKernel,
+  toTritonKernel,
+  toWgslKernel,
+} from "../lib/spear/fast-codegen.js";
+import { toWasmSimd128Bytes } from "../lib/spear/wasm-simd.js";
+import { evolveHybrid } from "../lib/spear/rust-bridge.js";
 import { toWasmBytes } from "../lib/spear/wasm.js";
 import { buildTasks } from "../lib/spear/benchmarks.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -113,8 +127,10 @@ server.tool(
     bytesPerVar: z.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: z.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
     peakGflops: z.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
+    backend: z.enum(["auto", "ts", "rust"]).optional().describe("Evolution backend: 'auto' (default, uses multi-thread spear-rs if built else TS RPN VM), 'ts', or 'rust'."),
+    verifySpeed: z.boolean().optional().describe("When true, compile and time top accurate Pareto candidates with gcc -std=c99 -O3 -march=native to select the fastest measured kernel."),
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops }) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }) => {
     try {
       const target = parseFormula(formula);
       const vars = [...new Set(collectVarNames(target))];
@@ -230,6 +246,10 @@ server.tool(
       let best: SpearNode;
       let gensUsed = 0;
       let durationMs = 0;
+      let backendUsed: "rust" | "ts" = "ts";
+      let measuredNsPerElem: number | null = null;
+      const domMap: Record<string, [number, number]> = {};
+      for (const v of vars) domMap[v] = rangeOf(v);
 
       if (yVar < 1e-24) {
         best = makeNode("const", { value: yMean });
@@ -237,9 +257,13 @@ server.tool(
         const yVarSafe = yVar;
         const yStdSafe = Math.sqrt(yVarSafe);
         const scaled = new Float64Array(rows);
+        const opsList: NodeOp[] = transcendentals !== false
+          ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"]
+          : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"];
+        const transCost = num(transcendentalCost, 20);
         const normLoss = (cand: SpearNode): number => {
           try {
-            const pred = evaluateNode(cand, varsMap, rows);
+            const pred = evalNodeFast(cand, varsMap, rows);
             for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
             const m = mse(pred, ys);
             const li = linfError(pred, ys);
@@ -250,7 +274,7 @@ server.tool(
           }
         };
         const materialize = (cand: SpearNode): SpearNode => {
-          const pred = evaluateNode(cand, varsMap, rows);
+          const pred = evalNodeFast(cand, varsMap, rows);
           const { a, b } = fitLinearScaling(pred, ys);
           if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
             return makeNode("const", { value: Number.isFinite(b) ? b : yMean });
@@ -261,52 +285,71 @@ server.tool(
           return simplify(cand);
         };
 
-        setTranscendentalCost(num(transcendentalCost, 20));
-        let result;
-        try {
-          result = evolve({
+        const hybrid = evolveHybrid(
+          {
             variables: vars,
-            constRange: [-5, 5],
-            ops: transcendentals !== false
-              ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"]
-              : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"],
+            ops: opsList,
             maxDepth: 5,
             populationSize: pop,
             generations: gens,
-          }, (node) => {
+            constRange: [-5, 5],
+            transcendentalCost: transCost,
+            x: vars.map((v) => Array.from(varsMap[v])),
+            y: Array.from(ys),
+          },
+          backend ?? "auto",
+          (r) => ({ best: r.best, front: r.front, gensUsed: r.generationsUsed, durationMs: r.durationMs, fromRust: true }),
+          () => {
+            setTranscendentalCost(transCost);
             try {
-              const pred = evaluateNode(node, varsMap, rows);
-              for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
-              const { a, b } = fitLinearScaling(pred, ys);
-              if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
-                return { fitness: -1e9, size: node.size };
-              }
-              for (let i = 0; i < rows; i++) {
-                const sv = a * pred[i] + b;
-                if (!Number.isFinite(sv)) return { fitness: -1e9, size: node.size };
-                scaled[i] = sv;
-              }
-              const nmse = mse(scaled, ys) / yVarSafe;
-              const nlinf = linfError(scaled, ys) / yStdSafe;
-              if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node.size };
-              return { fitness: -(nmse + 0.05 * nlinf), size: node.size, extra: nlinf };
-            } catch {
-              return { fitness: -1e9, size: node.size };
+              const result = evolve({
+                variables: vars,
+                constRange: [-5, 5],
+                ops: opsList,
+                maxDepth: 5,
+                populationSize: pop,
+                generations: gens,
+              }, (node) => {
+                try {
+                  const pred = evalNodeFast(node, varsMap, rows);
+                  for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node.size };
+                  const { a, b } = fitLinearScaling(pred, ys);
+                  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
+                    return { fitness: -1e9, size: node.size };
+                  }
+                  for (let i = 0; i < rows; i++) {
+                    const sv = a * pred[i] + b;
+                    if (!Number.isFinite(sv)) return { fitness: -1e9, size: node.size };
+                    scaled[i] = sv;
+                  }
+                  const nmse = mse(scaled, ys) / yVarSafe;
+                  const nlinf = linfError(scaled, ys) / yStdSafe;
+                  if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node.size };
+                  return { fitness: -(nmse + 0.05 * nlinf), size: node.size, extra: nlinf };
+                } catch {
+                  return { fitness: -1e9, size: node.size };
+                }
+              });
+              return { best: result.best, front: result.front, gensUsed: result.history.length, durationMs: result.durationMs, fromRust: false };
+            } finally {
+              resetTranscendentalCost();
             }
-          });
-        } finally {
-          resetTranscendentalCost();
-        }
+          },
+        );
+        backendUsed = hybrid.backendUsed;
+        const evOut = hybrid.result;
 
-        const cands = [result.best, ...result.front.slice(0, 8)];
-        let bestPicked = materialize(result.best);
+        const cands = [evOut.best, ...evOut.front.slice(0, 8)];
+        let bestPicked = evOut.fromRust ? simplify(evOut.best) : materialize(evOut.best);
         let bestLoss = normLoss(bestPicked);
         let bestPickedCost = estimateCost(bestPicked);
+        const refinedPool: { node: SpearNode; loss: number; cost: number }[] = [{ node: bestPicked, loss: bestLoss, cost: bestPickedCost }];
         for (const cand of cands) {
           try {
-            const wrapped = materialize(cand);
+            const wrapped = evOut.fromRust ? simplify(cand) : materialize(cand);
             const refined = refineConstants(wrapped, normLoss, 60);
             const cost = estimateCost(refined.node);
+            refinedPool.push({ node: refined.node, loss: refined.score, cost });
             if (
               refined.score < bestLoss - 1e-12 ||
               (Math.abs(refined.score - bestLoss) <= 1e-12 && cost < bestPickedCost)
@@ -319,16 +362,36 @@ server.tool(
             continue;
           }
         }
+        if (verifySpeed) {
+          const accTol = Math.max(bestLoss * 1.15, bestLoss + 1e-4);
+          const accurate = refinedPool
+            .filter((p) => Number.isFinite(p.loss) && p.loss <= accTol)
+            .map((p) => p.node);
+          const uniqueNodes: SpearNode[] = [];
+          const seenStr = new Set<string>();
+          for (const nd of accurate) {
+            const s = nodeToString(nd);
+            if (!seenStr.has(s)) { seenStr.add(s); uniqueNodes.push(nd); }
+          }
+          if (uniqueNodes.length > 0) {
+            const ranked = rankByWallClockC99(uniqueNodes, vars, domMap);
+            if (ranked.length > 0) {
+              bestPicked = ranked[0].node;
+              measuredNsPerElem = +ranked[0].nsPerElem.toFixed(4);
+            }
+          }
+        }
         best = bestPicked;
-        gensUsed = result.history.length;
-        durationMs = result.durationMs;
+        gensUsed = evOut.gensUsed;
+        durationMs = evOut.durationMs;
       }
 
-      const predFinal = evaluateNode(best, varsMap, rows);
+      const predFinal = evalNodeFast(best, varsMap, rows);
       const finalMse = mse(predFinal, ys);
       const finalR2 = r2Score(predFinal, ys);
       const targetCost = estimateCost(target);
       const bestCost = estimateCost(best);
+      const rails = analyzeSafeRails([best], domMap);
 
       // Holdout: an independent phase-shifted sample of the same domains. A
       // closed form cannot truly overfit the grid, but this number still
@@ -342,7 +405,7 @@ server.tool(
         for (const v of vars) pt[v] = varsMapHo[v][i];
         ysHo[i] = evaluateScalar(target, pt);
       }
-      const r2Ho = r2Score(evaluateNode(best, varsMapHo, rows), ysHo);
+      const r2Ho = r2Score(evalNodeFast(best, varsMapHo, rows), ysHo);
 
       // Validity gate. Cold GP on an ill-conditioned target escapes by
       // ignoring a variable entirely: `imp * exp(-lam * age)` with both
@@ -363,12 +426,16 @@ server.tool(
 
       return ok({
         discovered_formula: nodeToString(best),
+        backend_used: backendUsed,
         cost_units: bestCost,
         mse: finalMse,
         r2: finalR2,
         r2_holdout: r2Ho,
         target_cost_units: targetCost,
         speedup_vs_target: +(targetCost / Math.max(1, bestCost)).toFixed(2),
+        measured_ns_per_elem: measuredNsPerElem,
+        rails_elided: rails.elidedCount,
+        total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
@@ -777,6 +844,88 @@ server.tool(
         misra_c: res.misraC,
         wasm_base64: Buffer.from(res.wasmBytes).toString("base64"),
       });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Tool 1k: emit_fast — rail-elided C99 SIMD, WASM32 SIMD128, CUDA, Triton, WGSL
+// ---------------------------------------------------------------------------
+
+server.tool(
+  "emit_fast",
+  "Emit high-speed kernels with interval-proven rail elision (C99 AVX2/NEON SIMD, 0-import WASM32 SIMD128 f32x4, CUDA, Triton, WGSL) for a formula or hall-of-fame kernel ID. GPU runtime execution is honestly tagged 'unverified' unless tested on GPU hardware.",
+  {
+    formula: z.string().optional().describe("SPEAR expression, e.g. 'x * (0.5 + 0.5 * (x / sqrt(4 + x^2)))'"),
+    id: z.string().optional().describe("Hall-of-fame kernel ID (used if formula is omitted)"),
+    slot: z.enum(["precise", "fast"]).optional().default("precise").describe("Slot when loading from ledger ID"),
+    target: z.enum(["c99_simd", "wasm_simd128", "cuda", "triton", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
+    lo: z.number().optional().default(-5).describe("Default domain lower bound for rail-elision proofs"),
+    hi: z.number().optional().default(5).describe("Default domain upper bound for rail-elision proofs"),
+    domains: z.record(z.string(), z.tuple([z.number(), z.number()])).optional().describe("Per-variable [lo, hi] domain overrides"),
+    fnName: z.string().optional().describe("Function name prefix (default: spear_fast)"),
+    subdivisions: z.number().optional().default(64).describe("Interval sub-boxes per axis for rail-elision proof"),
+  },
+  async ({ formula, id, slot, target, lo, hi, domains, fnName, subdivisions }) => {
+    try {
+      let node;
+      if (formula && formula.trim().length > 0) {
+        node = parseFormula(formula);
+      } else if (id) {
+        const led = loadLedger();
+        const e = led[id];
+        if (!e) return err(`Kernel '${id}' not found.`);
+        const treeSrc = slot === "fast" ? (e.fastTree ?? e.tree) : e.tree;
+        if (!treeSrc) return err(`No AST stored for '${id}'.`);
+        node = parseNode(treeSrc);
+      } else {
+        return err("Provide either 'formula' or 'id'.");
+      }
+
+      const vars = [...new Set(collectVarNames(node))];
+      const domMap: Record<string, [number, number]> = {};
+      for (const v of vars) {
+        const ov = (domains as Record<string, [number, number]> | undefined)?.[v];
+        domMap[v] = ov ? [ov[0], ov[1]] : [num(lo, -5), num(hi, 5)];
+      }
+      const subs = clampInt(subdivisions ?? 64, 8, 512);
+      const rails = analyzeSafeRails([node], domMap, subs);
+      const name = fnName && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(fnName) ? fnName : "spear_fast";
+      const emitAll = (target ?? "all") === "all";
+      const out: Record<string, unknown> = {
+        vars,
+        domains: domMap,
+        rails_elided: rails.elidedCount,
+        total_guarded_ops: rails.totalGuardedOps,
+        sub_boxes_checked: rails.subBoxesChecked,
+      };
+      if (emitAll || target === "c99_simd") {
+        const c99 = toFastC99Stream(node, { fnName: name, domains: domMap, rails });
+        out.c99_simd = c99.code;
+        out.simd_explicit = c99.simdExplicit;
+      }
+      if (emitAll || target === "wasm_simd128") {
+        const bytes = toWasmSimd128Bytes(node, { domains: domMap, rails });
+        out.wasm_simd128_base64 = Buffer.from(bytes).toString("base64");
+        out.wasm_simd128_bytes = bytes.length;
+        out.wasm_imports = 0;
+      }
+      const hasGpu = emitAll || target === "cuda" || target === "triton" || target === "wgsl";
+      if (emitAll || target === "cuda") {
+        out.cuda = toCudaKernel(node, { fnName: `${name}_cuda`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "triton") {
+        out.triton = toTritonKernel(node, { fnName: `${name}_triton`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "wgsl") {
+        out.wgsl = toWgslKernel(node, { fnName: `${name}_wgsl`, domains: domMap, rails }).code;
+      }
+      if (hasGpu) {
+        out.gpu_runtime = "unverified";
+      }
+      return ok(out);
     } catch (e) {
       return err(String(e).slice(0, 300));
     }

@@ -3,10 +3,10 @@
 //! Les noms de variants sont exactement les opps JSON de `engine.ts` — d'où
 //! `rename_all = "lowercase"`, qui rend le désérialiseur direct.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-/// Les 22 opps du moteur TypeScript.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+/// Les 23 opps du moteur TypeScript.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Op {
     Var,
@@ -39,16 +39,20 @@ pub const TRANSCENDENTAL: [Op; 9] = [
     Op::Exp, Op::Sin, Op::Cos, Op::Log, Op::Atan, Op::Asin, Op::Tanh, Op::Acos, Op::Erf,
 ];
 
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
+}
+
 /// Un nœud sérialisé tel que stocké dans le ledger / les lois exportées.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Node {
     #[serde(rename = "o")]
     pub op: Op,
-    #[serde(rename = "v", default)]
+    #[serde(rename = "v", default, skip_serializing_if = "is_zero")]
     pub value: f64,
-    #[serde(rename = "n", default)]
+    #[serde(rename = "n", default, skip_serializing_if = "String::is_empty")]
     pub name: String,
-    #[serde(rename = "c", default)]
+    #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
 }
 

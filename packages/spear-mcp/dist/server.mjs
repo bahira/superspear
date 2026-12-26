@@ -8381,35 +8381,79 @@ function dominates(a, b) {
 }
 function nonDominatedSort(pop) {
   const n = pop.length;
-  const domCount = new Array(n).fill(0);
   const ranks = new Array(n).fill(0);
-  const fronts = [[]];
+  if (n === 0) return ranks;
+  const fit = new Float64Array(n);
+  const sz = new Float64Array(n);
+  const viol = new Float64Array(n);
+  const fin = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const o = pop[i];
+    fit[i] = o.fitness;
+    sz[i] = o.size;
+    fin[i] = Number.isFinite(o.fitness) ? 1 : 0;
+    const v = o.violation;
+    viol[i] = v !== void 0 && Number.isFinite(v) && v > 0 ? v : 0;
+  }
+  const domCount = new Int32Array(n);
+  const domMatrix = new Uint8Array(n * n);
+  let front = new Int32Array(n);
+  let nextFront = new Int32Array(n);
+  let frontLen = 0;
   for (let p = 0; p < n; p++) {
+    const pFin = fin[p];
+    const pF = fit[p];
+    const pS = sz[p];
+    const pV = viol[p];
+    const row = p * n;
     for (let q = 0; q < n; q++) {
       if (p === q) continue;
-      if (dominates(pop[p], pop[q])) domCount[q]++;
+      let pDomQ = false;
+      if (pFin) {
+        if (!fin[q]) {
+          pDomQ = true;
+        } else {
+          const qV = viol[q];
+          if (pV !== qV) {
+            pDomQ = pV < qV;
+          } else {
+            const qF = fit[q];
+            const qS = sz[q];
+            pDomQ = pF >= qF && pS <= qS && (pF > qF || pS < qS);
+          }
+        }
+      }
+      if (pDomQ) {
+        domMatrix[row + q] = 1;
+        domCount[q]++;
+      }
     }
   }
-  for (let i = 0; i < n; i++) if (domCount[i] === 0) {
-    ranks[i] = 0;
-    fronts[0].push(i);
+  for (let i = 0; i < n; i++) {
+    if (domCount[i] === 0) {
+      ranks[i] = 0;
+      front[frontLen++] = i;
+    }
   }
   let f = 0;
-  while (fronts[f] && fronts[f].length > 0) {
-    const next = [];
-    for (const i of fronts[f]) {
+  while (frontLen > 0) {
+    let nextLen = 0;
+    for (let k = 0; k < frontLen; k++) {
+      const row = front[k] * n;
       for (let q = 0; q < n; q++) {
-        if (dominates(pop[i], pop[q])) {
-          domCount[q]--;
-          if (domCount[q] === 0) {
+        if (domMatrix[row + q]) {
+          if (--domCount[q] === 0) {
             ranks[q] = f + 1;
-            next.push(q);
+            nextFront[nextLen++] = q;
           }
         }
       }
     }
+    const tmp = front;
+    front = nextFront;
+    nextFront = tmp;
+    frontLen = nextLen;
     f++;
-    fronts[f] = next;
   }
   return ranks;
 }
@@ -37670,7 +37714,7 @@ function opIntrinsicCount(op) {
   if (op === "cube") return 2;
   return 1;
 }
-function emitCExpr(op, value, name, args) {
+function emitCExpr(op, value, name, args, key, rails) {
   switch (op) {
     case "var":
       return `in_${name}[i]`;
@@ -37683,6 +37727,7 @@ function emitCExpr(op, value, name, args) {
     case "mul":
       return `(${args[0]} * ${args[1]})`;
     case "pdiv":
+      if (key && rails && rails.safePdivKeys.has(key)) return `(${args[0]} / ${args[1]})`;
       return `fminf(fmaxf((${args[0]} / copysignf(fmaxf(fabsf(${args[1]}), 1.0e-4f), ${args[1]})), -1.0e4f), 1.0e4f)`;
     case "relu":
       return `fmaxf(0.0f, ${args[0]})`;
@@ -37695,12 +37740,14 @@ function emitCExpr(op, value, name, args) {
     case "cube":
       return `((${args[0]} * ${args[0]}) * ${args[0]})`;
     case "sqrt":
+      if (key && rails && rails.safeSqrtKeys.has(key)) return `sqrtf(${args[0]})`;
       return `sqrtf(fabsf(${args[0]}))`;
     case "max":
       return `fmaxf(${args[0]}, ${args[1]})`;
     case "min":
       return `fminf(${args[0]}, ${args[1]})`;
     case "exp":
+      if (key && rails && rails.safeExpKeys.has(key)) return `expf(${args[0]})`;
       return `expf(fmaxf(-50.0f, fminf(50.0f, ${args[0]})))`;
     case "sin":
       return `sinf(${args[0]})`;
@@ -37709,20 +37756,23 @@ function emitCExpr(op, value, name, args) {
     case "atan":
       return `atanf(${args[0]})`;
     case "asin":
+      if (key && rails && rails.safeArcKeys.has(key)) return `asinf(${args[0]})`;
       return `asinf(fmaxf(-1.0f, fminf(1.0f, ${args[0]})))`;
     case "acos":
+      if (key && rails && rails.safeArcKeys.has(key)) return `acosf(${args[0]})`;
       return `acosf(fmaxf(-1.0f, fminf(1.0f, ${args[0]})))`;
     case "tanh":
       return `tanhf(${args[0]})`;
     case "erf":
       return `erff(${args[0]})`;
     case "log":
+      if (key && rails && rails.safeLogKeys.has(key)) return `logf(${args[0]})`;
       return `logf(fmaxf(1.0e-30f, ${args[0]}))`;
     default:
       throw new Error(`emitCExpr: unsupported op "${String(op)}"`);
   }
 }
-function extractCseDag(outputs, varRef = (v) => `in_${v}[i]`) {
+function extractCseDag(outputs, varRef = (v) => `in_${v}[i]`, rails) {
   const simpOutputs = outputs.map((o) => ({ name: o.name, node: simplify(o.node) }));
   let nodesBefore = 0;
   for (const out of simpOutputs) nodesBefore += countExpandedOps(out.node);
@@ -37739,7 +37789,7 @@ function extractCseDag(outputs, varRef = (v) => `in_${v}[i]`) {
       countWalk(nd.children[0], mult * 3);
     } else if (nd.op === "pdiv") {
       countWalk(nd.children[0], mult);
-      countWalk(nd.children[1], mult * 2);
+      countWalk(nd.children[1], rails?.safePdivKeys.has(k) ? mult : mult * 2);
     } else {
       for (const c of nd.children) countWalk(c, mult);
     }
@@ -37755,7 +37805,7 @@ function extractCseDag(outputs, varRef = (v) => `in_${v}[i]`) {
     const existing = hoisted.get(k);
     if (existing) return existing;
     const childExprs = nd.children.map((c) => resolve(c));
-    const expr = emitCExpr(nd.op, nd.value, nd.name, childExprs);
+    const expr = emitCExpr(nd.op, nd.value, nd.name, childExprs, k, rails);
     const uses = counts.get(k) ?? 1;
     if (uses >= 2) {
       const id = `t${bindings.length}`;
@@ -37783,7 +37833,7 @@ function toFusedStreamC(outputs, vars, opts = {}) {
   if (outputs.length === 0) throw new Error("toFusedStreamC: need at least one output");
   const fnName = opts.fnName ?? "spear_fused_stream";
   const reduce = opts.reduce ?? "none";
-  const cse = extractCseDag(outputs, (v) => `in_${v}[i]`);
+  const cse = extractCseDag(outputs, (v) => `in_${v}[i]`, opts.rails);
   const usedVars = /* @__PURE__ */ new Set();
   for (const out of outputs) for (const v of collectVarNames(out.node)) usedVars.add(v);
   const allVars = vars.length > 0 ? [...new Set(vars)] : [...usedVars];
@@ -38739,10 +38789,74 @@ function evalBf16Exhaustive(node2, domain2, targetBits) {
     maxAbsErr
   };
 }
-function toBf16C(node2, fnName = "spear_bf16_kernel") {
-  const cse = extractCseDag([{ name: "y", node: node2 }], () => "x");
+function proveBf16Rails(node2, varName, lo, hi) {
+  const safePdivKeys = /* @__PURE__ */ new Set();
+  const safeSqrtKeys = /* @__PURE__ */ new Set();
+  const safeLogKeys = /* @__PURE__ */ new Set();
+  const safeExpKeys = /* @__PURE__ */ new Set();
+  const safeArcKeys = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Map();
+  const simp = simplify(node2);
+  const collect = (nd) => {
+    if (nd.op === "var" || nd.op === "const") return;
+    if (nd.op === "pdiv" || nd.op === "sqrt" || nd.op === "log" || nd.op === "exp" || nd.op === "asin" || nd.op === "acos") {
+      const k = canonicalKey(nd);
+      if (!seen.has(k)) seen.set(k, nd);
+    }
+    for (const c of nd.children) collect(c);
+  };
+  collect(simp);
+  const SUB = 64;
+  const step = (hi - lo) / SUB;
+  for (const [k, nd] of seen.entries()) {
+    let ok2 = true;
+    for (let i = 0; i < SUB && ok2; i++) {
+      const box = {
+        [varName]: { lo: lo + i * step, hi: i + 1 === SUB ? hi : lo + (i + 1) * step }
+      };
+      if (nd.op === "pdiv") {
+        const bIv = evalInterval(nd.children[1], box);
+        if (!(bIv.lo >= 1e-4 || bIv.hi <= -1e-4)) {
+          ok2 = false;
+          break;
+        }
+        const aIv = evalInterval(nd.children[0], box);
+        const qs = [aIv.lo / bIv.lo, aIv.lo / bIv.hi, aIv.hi / bIv.lo, aIv.hi / bIv.hi];
+        if (Math.min(...qs) < -1e4 || Math.max(...qs) > 1e4) ok2 = false;
+      } else if (nd.op === "sqrt") {
+        if (evalInterval(nd.children[0], box).lo < 0) ok2 = false;
+      } else if (nd.op === "log") {
+        if (evalInterval(nd.children[0], box).lo < 1e-30) ok2 = false;
+      } else if (nd.op === "exp") {
+        const iv = evalInterval(nd.children[0], box);
+        if (iv.lo < -50 || iv.hi > 50) ok2 = false;
+      } else if (nd.op === "asin" || nd.op === "acos") {
+        const iv = evalInterval(nd.children[0], box);
+        if (iv.lo < -1 || iv.hi > 1) ok2 = false;
+      }
+    }
+    if (!ok2) continue;
+    if (nd.op === "pdiv") safePdivKeys.add(k);
+    else if (nd.op === "sqrt") safeSqrtKeys.add(k);
+    else if (nd.op === "log") safeLogKeys.add(k);
+    else if (nd.op === "exp") safeExpKeys.add(k);
+    else safeArcKeys.add(k);
+  }
+  return {
+    safePdivKeys,
+    safeSqrtKeys,
+    safeLogKeys,
+    safeExpKeys,
+    safeArcKeys,
+    elidedCount: safePdivKeys.size + safeSqrtKeys.size + safeLogKeys.size + safeExpKeys.size + safeArcKeys.size,
+    totalGuardedOps: seen.size,
+    subBoxesChecked: SUB
+  };
+}
+function toBf16C(node2, fnName = "spear_bf16_kernel", rails) {
+  const cse = extractCseDag([{ name: "y", node: node2 }], () => "x", rails);
   const lines = [
-    "/* Generated by SPEAR - strict C99 BF16 kernel, zero heap, exact RNE bit-cast */",
+    `/* Generated by SPEAR - strict C99 BF16 kernel, zero heap, exact RNE bit-cast${rails ? `, rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}` : ""} */`,
     "#include <stddef.h>",
     "#include <stdint.h>",
     "#include <string.h>",
@@ -38901,7 +39015,7 @@ function discoverBf16(formula, opts = {}) {
     maxAbsErr: bestStats.maxAbsErr,
     costUnits: estimateCost(bestNode),
     targetCostUnits: estimateCost(target),
-    cCode: toBf16C(bestNode, fnName),
+    cCode: toBf16C(bestNode, fnName, proveBf16Rails(bestNode, varName, lo, hi)),
     wasmBytes: toWasmBytes(bestNode),
     durationMs: Date.now() - t0
   };
@@ -39365,6 +39479,532 @@ function discoverCertifiedBound(formula, opts = {}) {
 // src/lib/spear/calculus-dynamics.ts
 init_engine();
 init_math_utils();
+
+// src/lib/spear/fast-codegen.ts
+init_engine();
+function buildBoxes(vars, domains, subdivisions) {
+  const d = vars.length;
+  if (d === 0) return [{}];
+  const perAxis = d === 1 ? Math.max(8, Math.min(256, Math.round(subdivisions))) : d === 2 ? Math.max(4, Math.min(16, Math.round(Math.min(subdivisions, 12)))) : 4;
+  const maxBoxes = 256;
+  const boxes = [];
+  const walk = (axis, cur) => {
+    if (boxes.length >= maxBoxes) return;
+    if (axis === d) {
+      boxes.push({ ...cur });
+      return;
+    }
+    const v = vars[axis];
+    const [lv, hv] = domains[v] ?? [-5, 5];
+    const step = (hv - lv) / perAxis;
+    for (let i = 0; i < perAxis && boxes.length < maxBoxes; i++) {
+      cur[v] = { lo: lv + i * step, hi: i + 1 === perAxis ? hv : lv + (i + 1) * step };
+      walk(axis + 1, cur);
+    }
+  };
+  walk(0, {});
+  return boxes;
+}
+function analyzeSafeRails(nodes, domains, subdivisions = 64) {
+  const simpNodes = nodes.map((n) => simplify(n));
+  const vars = [...new Set(simpNodes.flatMap((n) => collectVarNames(n)))];
+  const boxes = buildBoxes(vars, domains, subdivisions);
+  const safePdivKeys = /* @__PURE__ */ new Set();
+  const safeSqrtKeys = /* @__PURE__ */ new Set();
+  const safeLogKeys = /* @__PURE__ */ new Set();
+  const safeExpKeys = /* @__PURE__ */ new Set();
+  const safeArcKeys = /* @__PURE__ */ new Set();
+  const seenGuarded = /* @__PURE__ */ new Map();
+  const collect = (nd) => {
+    if (nd.op === "var" || nd.op === "const") return;
+    if (nd.op === "pdiv" || nd.op === "sqrt" || nd.op === "log" || nd.op === "exp" || nd.op === "asin" || nd.op === "acos") {
+      const k = canonicalKey(nd);
+      if (!seenGuarded.has(k)) seenGuarded.set(k, nd);
+    }
+    for (const c of nd.children) collect(c);
+  };
+  for (const n of simpNodes) collect(n);
+  for (const [k, nd] of seenGuarded.entries()) {
+    let ok2 = true;
+    for (let i = 0; i < boxes.length && ok2; i++) {
+      const box = boxes[i];
+      if (nd.op === "pdiv") {
+        const bIv = evalInterval(nd.children[1], box);
+        const denomSafe = bIv.lo >= 1e-4 || bIv.hi <= -1e-4;
+        if (!denomSafe) {
+          ok2 = false;
+          break;
+        }
+        const aIv = evalInterval(nd.children[0], box);
+        const q1 = aIv.lo / bIv.lo;
+        const q2 = aIv.lo / bIv.hi;
+        const q3 = aIv.hi / bIv.lo;
+        const q4 = aIv.hi / bIv.hi;
+        const qLo = Math.min(q1, q2, q3, q4);
+        const qHi = Math.max(q1, q2, q3, q4);
+        if (!Number.isFinite(qLo) || !Number.isFinite(qHi) || qLo < -1e4 || qHi > 1e4) {
+          ok2 = false;
+        }
+      } else if (nd.op === "sqrt") {
+        const uIv = evalInterval(nd.children[0], box);
+        if (!Number.isFinite(uIv.lo) || uIv.lo < 0) ok2 = false;
+      } else if (nd.op === "log") {
+        const uIv = evalInterval(nd.children[0], box);
+        if (!Number.isFinite(uIv.lo) || uIv.lo < 1e-30) ok2 = false;
+      } else if (nd.op === "exp") {
+        const uIv = evalInterval(nd.children[0], box);
+        if (!Number.isFinite(uIv.lo) || !Number.isFinite(uIv.hi) || uIv.lo < -50 || uIv.hi > 50) ok2 = false;
+      } else if (nd.op === "asin" || nd.op === "acos") {
+        const uIv = evalInterval(nd.children[0], box);
+        if (!Number.isFinite(uIv.lo) || !Number.isFinite(uIv.hi) || uIv.lo < -1 || uIv.hi > 1) ok2 = false;
+      }
+    }
+    if (!ok2) continue;
+    if (nd.op === "pdiv") safePdivKeys.add(k);
+    else if (nd.op === "sqrt") safeSqrtKeys.add(k);
+    else if (nd.op === "log") safeLogKeys.add(k);
+    else if (nd.op === "exp") safeExpKeys.add(k);
+    else if (nd.op === "asin" || nd.op === "acos") safeArcKeys.add(k);
+  }
+  return {
+    safePdivKeys,
+    safeSqrtKeys,
+    safeLogKeys,
+    safeExpKeys,
+    safeArcKeys,
+    elidedCount: safePdivKeys.size + safeSqrtKeys.size + safeLogKeys.size + safeExpKeys.size + safeArcKeys.size,
+    totalGuardedOps: seenGuarded.size,
+    subBoxesChecked: boxes.length
+  };
+}
+function cFloat3(v) {
+  const r = Number.isFinite(v) ? roundConst(v) : 0;
+  const s = Object.is(r, -0) ? "0" : r.toString();
+  const lit = /^-?\d+$/.test(s) ? `${s}.0f` : `${s}f`;
+  return lit.startsWith("-") ? `(${lit})` : lit;
+}
+function pyFloat(v) {
+  if (!Number.isFinite(v)) return "0.0";
+  const r = roundConst(v);
+  const s = Object.is(r, -0) ? "0.0" : r.toString();
+  return /^-?\d+$/.test(s) ? `${s}.0` : s;
+}
+var PURE_SIMD_OPS = /* @__PURE__ */ new Set([
+  "var",
+  "const",
+  "add",
+  "sub",
+  "mul",
+  "pdiv",
+  "relu",
+  "abs",
+  "neg",
+  "sq",
+  "cube",
+  "sqrt",
+  "min",
+  "max"
+]);
+function isFullySimdSafe(node2, rails) {
+  let ok2 = true;
+  const walk = (nd) => {
+    if (!ok2) return;
+    if (!PURE_SIMD_OPS.has(nd.op)) {
+      ok2 = false;
+      return;
+    }
+    const k = canonicalKey(nd);
+    if (nd.op === "pdiv" && !(rails && rails.safePdivKeys.has(k))) {
+      ok2 = false;
+      return;
+    }
+    if (nd.op === "sqrt" && !(rails && rails.safeSqrtKeys.has(k))) {
+      ok2 = false;
+      return;
+    }
+    for (const c of nd.children) walk(c);
+  };
+  walk(node2);
+  return ok2;
+}
+function emitAvx2Expr(nd, varExpr) {
+  switch (nd.op) {
+    case "var":
+      return varExpr(nd.name);
+    case "const":
+      return `_mm256_set1_ps(${cFloat3(nd.value)})`;
+    case "add":
+      return `_mm256_add_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
+    case "sub":
+      return `_mm256_sub_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
+    case "mul":
+      return `_mm256_mul_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
+    case "pdiv":
+      return `_mm256_div_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
+    case "sqrt":
+      return `_mm256_sqrt_ps(${emitAvx2Expr(nd.children[0], varExpr)})`;
+    case "relu":
+      return `_mm256_max_ps(_mm256_setzero_ps(), ${emitAvx2Expr(nd.children[0], varExpr)})`;
+    case "abs":
+      return `_mm256_andnot_ps(_mm256_set1_ps(-0.0f), ${emitAvx2Expr(nd.children[0], varExpr)})`;
+    case "neg":
+      return `_mm256_sub_ps(_mm256_setzero_ps(), ${emitAvx2Expr(nd.children[0], varExpr)})`;
+    case "min":
+      return `_mm256_min_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
+    case "max":
+      return `_mm256_max_ps(${emitAvx2Expr(nd.children[0], varExpr)}, ${emitAvx2Expr(nd.children[1], varExpr)})`;
+    case "sq": {
+      const a = emitAvx2Expr(nd.children[0], varExpr);
+      return `(__extension__ ({ const __m256 _s = ${a}; _mm256_mul_ps(_s, _s); }))`;
+    }
+    case "cube": {
+      const a = emitAvx2Expr(nd.children[0], varExpr);
+      return `(__extension__ ({ const __m256 _c = ${a}; _mm256_mul_ps(_mm256_mul_ps(_c, _c), _c); }))`;
+    }
+    default:
+      throw new Error(`emitAvx2Expr: unsupported op ${nd.op}`);
+  }
+}
+function emitNeonExpr(nd, varExpr) {
+  switch (nd.op) {
+    case "var":
+      return varExpr(nd.name);
+    case "const":
+      return `vdupq_n_f32(${cFloat3(nd.value)})`;
+    case "add":
+      return `vaddq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
+    case "sub":
+      return `vsubq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
+    case "mul":
+      return `vmulq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
+    case "pdiv":
+      return `vdivq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
+    case "sqrt":
+      return `vsqrtq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
+    case "relu":
+      return `vmaxq_f32(vdupq_n_f32(0.0f), ${emitNeonExpr(nd.children[0], varExpr)})`;
+    case "abs":
+      return `vabsq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
+    case "neg":
+      return `vnegq_f32(${emitNeonExpr(nd.children[0], varExpr)})`;
+    case "min":
+      return `vminq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
+    case "max":
+      return `vmaxq_f32(${emitNeonExpr(nd.children[0], varExpr)}, ${emitNeonExpr(nd.children[1], varExpr)})`;
+    case "sq": {
+      const a = emitNeonExpr(nd.children[0], varExpr);
+      return `vmulq_f32(${a}, ${a})`;
+    }
+    case "cube": {
+      const a = emitNeonExpr(nd.children[0], varExpr);
+      return `vmulq_f32(vmulq_f32(${a}, ${a}), ${a})`;
+    }
+    default:
+      throw new Error(`emitNeonExpr: unsupported op ${nd.op}`);
+  }
+}
+function toFastC99Stream(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...opts.varOrder] : [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_fast_stream";
+  const cse = extractCseDag([{ name: "out", node: simp }], (v) => `in_${v}[i]`, rails);
+  const simdOk = isFullySimdSafe(simp, rails);
+  const used = new Set(collectVarNames(simp));
+  const params = [
+    ...vars.map((v) => `const float * restrict in_${v}`),
+    "float * restrict out",
+    "size_t n"
+  ].join(", ");
+  const lines = [
+    `/* Generated by SPEAR fast-codegen - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps} (${rails.subBoxesChecked} boxes) */`,
+    "#include <stddef.h>",
+    "#include <stdint.h>",
+    "#include <math.h>"
+  ];
+  if (simdOk) {
+    lines.push("#if defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    lines.push("#include <immintrin.h>");
+    lines.push("#elif defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    lines.push("#include <arm_neon.h>");
+    lines.push("#endif");
+  }
+  lines.push("");
+  lines.push(`void ${fnName}(${params})`);
+  lines.push("{");
+  for (const v of vars) {
+    if (!used.has(v)) lines.push(`    (void)in_${v};`);
+  }
+  lines.push("    size_t i = 0u;");
+  if (simdOk) {
+    lines.push("#if defined(__AVX2__) && defined(__FMA__) && !defined(__STRICT_ANSI__)");
+    lines.push("    for (; i + 8u <= n; i += 8u) {");
+    for (const v of used) lines.push(`        const __m256 v_${v} = _mm256_loadu_ps(in_${v} + i);`);
+    lines.push(`        _mm256_storeu_ps(out + i, ${emitAvx2Expr(simp, (v) => `v_${v}`)});`);
+    lines.push("    }");
+    lines.push("#elif defined(__ARM_NEON) && defined(__aarch64__) && !defined(__STRICT_ANSI__)");
+    lines.push("    for (; i + 4u <= n; i += 4u) {");
+    for (const v of used) lines.push(`        const float32x4_t v_${v} = vld1q_f32(in_${v} + i);`);
+    lines.push(`        vst1q_f32(out + i, ${emitNeonExpr(simp, (v) => `v_${v}`)});`);
+    lines.push("    }");
+    lines.push("#endif");
+  }
+  lines.push("    for (; i < n; ++i) {");
+  for (const b of cse.bindings) lines.push(`        const float ${b.id} = ${b.expr};`);
+  lines.push(`        out[i] = ${cse.outputs[0].expr};`);
+  lines.push("    }");
+  lines.push("}");
+  return { code: lines.join("\n"), rails, simdExplicit: simdOk };
+}
+function toCudaKernel(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vars = [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_cuda_kernel";
+  const cse = extractCseDag([{ name: "out", node: simp }], (v) => `in_${v}[i]`, rails);
+  const params = [
+    ...vars.map((v) => `const float* __restrict__ in_${v}`),
+    "float* __restrict__ out",
+    "size_t n"
+  ].join(", ");
+  const lines = [
+    `// Generated by SPEAR CUDA emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    "#include <stddef.h>",
+    "#include <math.h>",
+    "",
+    `extern "C" __global__ void ${fnName}(${params}) {`,
+    "    for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += (size_t)blockDim.x * gridDim.x) {",
+    ...cse.bindings.map((b) => `        const float ${b.id} = ${b.expr};`),
+    `        out[i] = ${cse.outputs[0].expr};`,
+    "    }",
+    "}"
+  ];
+  return { code: lines.join("\n"), rails };
+}
+function emitTritonExpr(nd, rails, varRef) {
+  const k = canonicalKey(nd);
+  const w = (c) => emitTritonExpr(c, rails, varRef);
+  switch (nd.op) {
+    case "var":
+      return varRef(nd.name);
+    case "const":
+      return pyFloat(nd.value);
+    case "add":
+      return `(${w(nd.children[0])} + ${w(nd.children[1])})`;
+    case "sub":
+      return `(${w(nd.children[0])} - ${w(nd.children[1])})`;
+    case "mul":
+      return `(${w(nd.children[0])} * ${w(nd.children[1])})`;
+    case "pdiv":
+      if (rails.safePdivKeys.has(k)) return `(${w(nd.children[0])} / ${w(nd.children[1])})`;
+      return `_spear_pdiv(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "relu":
+      return `tl.maximum(${w(nd.children[0])}, 0.0)`;
+    case "abs":
+      return `tl.abs(${w(nd.children[0])})`;
+    case "neg":
+      return `(-${w(nd.children[0])})`;
+    case "sq": {
+      const a = w(nd.children[0]);
+      return `(${a} * ${a})`;
+    }
+    case "cube": {
+      const a = w(nd.children[0]);
+      return `(${a} * ${a} * ${a})`;
+    }
+    case "sqrt":
+      if (rails.safeSqrtKeys.has(k)) return `tl.sqrt(${w(nd.children[0])})`;
+      return `tl.sqrt(tl.abs(${w(nd.children[0])}))`;
+    case "min":
+      return `tl.minimum(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "max":
+      return `tl.maximum(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "exp":
+      if (rails.safeExpKeys.has(k)) return `tl.exp(${w(nd.children[0])})`;
+      return `tl.exp(tl.minimum(tl.maximum(${w(nd.children[0])}, -50.0), 50.0))`;
+    case "sin":
+      return `tl.sin(${w(nd.children[0])})`;
+    case "cos":
+      return `tl.cos(${w(nd.children[0])})`;
+    case "log":
+      if (rails.safeLogKeys.has(k)) return `tl.log(${w(nd.children[0])})`;
+      return `tl.log(tl.maximum(${w(nd.children[0])}, 1e-30))`;
+    case "atan":
+      return `libdevice.atan(${w(nd.children[0])})`;
+    case "tanh":
+      return `libdevice.tanh(${w(nd.children[0])})`;
+    case "asin":
+      if (rails.safeArcKeys.has(k)) return `libdevice.asin(${w(nd.children[0])})`;
+      return `libdevice.asin(tl.minimum(tl.maximum(${w(nd.children[0])}, -1.0), 1.0))`;
+    case "acos":
+      if (rails.safeArcKeys.has(k)) return `libdevice.acos(${w(nd.children[0])})`;
+      return `libdevice.acos(tl.minimum(tl.maximum(${w(nd.children[0])}, -1.0), 1.0))`;
+    case "erf":
+      return `_spear_erf(${w(nd.children[0])})`;
+    default:
+      throw new Error(`emitTritonExpr: unsupported op ${nd.op}`);
+  }
+}
+function toTritonKernel(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vars = [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_triton_kernel";
+  const body = emitTritonExpr(simp, rails, (v) => v);
+  const needsPdiv = body.includes("_spear_pdiv(");
+  const needsErf = body.includes("_spear_erf(");
+  const lines = [
+    `# Generated by SPEAR Triton emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    "import triton",
+    "import triton.language as tl",
+    "try:",
+    "    from triton.language.extra import libdevice",
+    "except ImportError:",
+    "    from triton.language.extra.cuda import libdevice",
+    ""
+  ];
+  if (needsPdiv) {
+    lines.push(
+      "@triton.jit",
+      "def _spear_pdiv(a, b):",
+      "    d = tl.where((b > -1e-4) & (b < 1e-4), tl.where(b >= 0.0, 1e-4, -1e-4), b)",
+      "    return tl.minimum(tl.maximum(a / d, -1e4), 1e4)",
+      ""
+    );
+  }
+  if (needsErf) {
+    lines.push(
+      "@triton.jit",
+      "def _spear_erf(x):",
+      "    sign = tl.where(x < 0.0, -1.0, 1.0)",
+      "    ax = tl.abs(x)",
+      "    t = 1.0 / (1.0 + 0.3275911 * ax)",
+      "    poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t",
+      "    return sign * (1.0 - poly * tl.exp(-ax * ax))",
+      ""
+    );
+  }
+  const params = [...vars.map((v) => `${v}_ptr`), "out_ptr", "n", "BLOCK: tl.constexpr"].join(", ");
+  lines.push(
+    "@triton.jit",
+    `def ${fnName}(${params}):`,
+    "    pid = tl.program_id(0)",
+    "    offs = pid * BLOCK + tl.arange(0, BLOCK)",
+    "    m = offs < n",
+    ...vars.map((v) => `    ${v} = tl.load(${v}_ptr + offs, mask=m)`),
+    `    tl.store(out_ptr + offs, ${body}, mask=m)`
+  );
+  return { code: lines.join("\n"), rails };
+}
+function emitWgslExpr(nd, rails, varRef) {
+  const k = canonicalKey(nd);
+  const w = (c) => emitWgslExpr(c, rails, varRef);
+  switch (nd.op) {
+    case "var":
+      return varRef(nd.name);
+    case "const":
+      return cFloat3(nd.value);
+    case "add":
+      return `(${w(nd.children[0])} + ${w(nd.children[1])})`;
+    case "sub":
+      return `(${w(nd.children[0])} - ${w(nd.children[1])})`;
+    case "mul":
+      return `(${w(nd.children[0])} * ${w(nd.children[1])})`;
+    case "pdiv":
+      if (rails.safePdivKeys.has(k)) return `(${w(nd.children[0])} / ${w(nd.children[1])})`;
+      return `spear_pdiv(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "relu":
+      return `max(0.0f, ${w(nd.children[0])})`;
+    case "abs":
+      return `abs(${w(nd.children[0])})`;
+    case "neg":
+      return `(-${w(nd.children[0])})`;
+    case "sq": {
+      const a = w(nd.children[0]);
+      return `(${a} * ${a})`;
+    }
+    case "cube": {
+      const a = w(nd.children[0]);
+      return `((${a} * ${a}) * ${a})`;
+    }
+    case "sqrt":
+      if (rails.safeSqrtKeys.has(k)) return `sqrt(${w(nd.children[0])})`;
+      return `sqrt(abs(${w(nd.children[0])}))`;
+    case "min":
+      return `min(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "max":
+      return `max(${w(nd.children[0])}, ${w(nd.children[1])})`;
+    case "exp":
+      if (rails.safeExpKeys.has(k)) return `exp(${w(nd.children[0])})`;
+      return `exp(clamp(${w(nd.children[0])}, -50.0f, 50.0f))`;
+    case "sin":
+      return `sin(${w(nd.children[0])})`;
+    case "cos":
+      return `cos(${w(nd.children[0])})`;
+    case "log":
+      if (rails.safeLogKeys.has(k)) return `log(${w(nd.children[0])})`;
+      return `log(max(${w(nd.children[0])}, 1.0e-30f))`;
+    case "atan":
+      return `atan(${w(nd.children[0])})`;
+    case "tanh":
+      return `tanh(${w(nd.children[0])})`;
+    case "asin":
+      if (rails.safeArcKeys.has(k)) return `asin(${w(nd.children[0])})`;
+      return `asin(clamp(${w(nd.children[0])}, -1.0f, 1.0f))`;
+    case "acos":
+      if (rails.safeArcKeys.has(k)) return `acos(${w(nd.children[0])})`;
+      return `acos(clamp(${w(nd.children[0])}, -1.0f, 1.0f))`;
+    case "erf":
+      return `spear_erf(${w(nd.children[0])})`;
+    default:
+      throw new Error(`emitWgslExpr: unsupported op ${nd.op}`);
+  }
+}
+function toWgslKernel(node2, opts = {}) {
+  const simp = simplify(node2);
+  const vars = [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? analyzeSafeRails([simp], opts.domains ?? {});
+  const fnName = opts.fnName ?? "spear_wgsl_kernel";
+  const body = emitWgslExpr(simp, rails, (v) => `in_${v}[i]`);
+  const lines = [
+    `// Generated by SPEAR WGSL emitter - rails elided: ${rails.elidedCount}/${rails.totalGuardedOps}`,
+    ...vars.map((v, idx) => `@group(0) @binding(${idx}) var<storage, read> in_${v}: array<f32>;`),
+    `@group(0) @binding(${vars.length}) var<storage, read_write> out: array<f32>;`,
+    ""
+  ];
+  if (body.includes("spear_pdiv(")) {
+    lines.push(
+      "fn spear_pdiv(a: f32, b: f32) -> f32 {",
+      "    let d = select(b, select(1.0e-4f, -1.0e-4f, b < 0.0f), abs(b) < 1.0e-4f);",
+      "    return clamp(a / d, -1.0e4f, 1.0e4f);",
+      "}",
+      ""
+    );
+  }
+  if (body.includes("spear_erf(")) {
+    lines.push(
+      "fn spear_erf(x: f32) -> f32 {",
+      "    let s = select(1.0f, -1.0f, x < 0.0f);",
+      "    let ax = abs(x);",
+      "    let t = 1.0f / (1.0f + 0.3275911f * ax);",
+      "    let poly = ((((1.061405429f * t - 1.453152027f) * t + 1.421413741f) * t - 0.284496736f) * t + 0.254829592f) * t;",
+      "    return s * (1.0f - poly * exp(-ax * ax));",
+      "}",
+      ""
+    );
+  }
+  lines.push(
+    "@compute @workgroup_size(256)",
+    `fn ${fnName}(@builtin(global_invocation_id) gid: vec3<u32>) {`,
+    "    let i = gid.x;",
+    "    if (i >= arrayLength(&out)) { return; }",
+    `    out[i] = ${body};`,
+    "}"
+  );
+  return { code: lines.join("\n"), rails };
+}
+
+// src/lib/spear/calculus-dynamics.ts
 var TWO_OVER_SQRT_PI = 1.1283791670955126;
 function uniqueVars3(node2) {
   return [...new Set(collectVarNames(node2))];
@@ -39662,10 +40302,11 @@ function discoverForwardBackward(formula, opts = {}) {
   const dpF = evaluateNode(gradNode, { [vName]: xs }, rows);
   const pHo = evaluateNode(bestNode, { [vName]: xsHo }, rows);
   const dpHo = evaluateNode(gradNode, { [vName]: xsHo }, rows);
+  const rails = analyzeSafeRails([bestNode, gradNode], { [vName]: [lo, hi] });
   const fused = toFusedStreamC(
     [{ name: "y", node: bestNode }, { name: "dy", node: gradNode }],
     [vName],
-    { fnName, reduce: "none" }
+    { fnName, reduce: "none", rails }
   );
   return {
     formula: nodeToString(bestNode),
@@ -40093,23 +40734,1217 @@ function discoverInvariant(trajectories, opts = {}) {
   };
 }
 
-// src/mcp/server.ts
-import { existsSync, readFileSync } from "node:fs";
+// src/lib/spear/fast-eval.ts
+init_engine();
+init_math_utils();
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+var OP_TO_CODE = {
+  var: 0 /* Var */,
+  const: 1 /* Const */,
+  add: 2 /* Add */,
+  sub: 3 /* Sub */,
+  mul: 4 /* Mul */,
+  pdiv: 5 /* Pdiv */,
+  relu: 6 /* Relu */,
+  abs: 7 /* Abs */,
+  neg: 8 /* Neg */,
+  sq: 9 /* Sq */,
+  sqrt: 10 /* Sqrt */,
+  cube: 11 /* Cube */,
+  max: 12 /* Max */,
+  min: 13 /* Min */,
+  exp: 14 /* Exp */,
+  sin: 15 /* Sin */,
+  cos: 16 /* Cos */,
+  log: 17 /* Log */,
+  atan: 18 /* Atan */,
+  asin: 19 /* Asin */,
+  tanh: 20 /* Tanh */,
+  acos: 21 /* Acos */,
+  erf: 22 /* Erf */
+};
+function createScratch(rows, initialDepth = 12) {
+  const stack = [];
+  for (let i = 0; i < initialDepth; i++) stack.push(new Float64Array(rows));
+  return {
+    rows,
+    stack,
+    refs: new Array(initialDepth),
+    isConst: new Uint8Array(initialDepth),
+    constVals: new Float64Array(initialDepth),
+    out: new Float64Array(rows)
+  };
+}
+function ensureScratch(scratch, depth) {
+  while (scratch.stack.length < depth) scratch.stack.push(new Float64Array(scratch.rows));
+  if (scratch.isConst.length < depth) {
+    scratch.isConst = new Uint8Array(depth);
+    scratch.constVals = new Float64Array(depth);
+  }
+}
+function compileProgram(node2, varOrder) {
+  const opsList = [];
+  const slotsList = [];
+  const constsList = [];
+  const vars = varOrder ? [...varOrder] : [];
+  const varIdx = /* @__PURE__ */ new Map();
+  vars.forEach((v, i) => varIdx.set(v, i));
+  let depth = 0;
+  let maxStack = 1;
+  const walk = (nd) => {
+    for (let i = 0; i < nd.children.length; i++) walk(nd.children[i]);
+    const code = OP_TO_CODE[nd.op];
+    opsList.push(code);
+    if (code === 0 /* Var */) {
+      let slot = varIdx.get(nd.name);
+      if (slot === void 0) {
+        slot = vars.length;
+        vars.push(nd.name);
+        varIdx.set(nd.name, slot);
+      }
+      slotsList.push(slot);
+      constsList.push(0);
+      depth += 1;
+    } else if (code === 1 /* Const */) {
+      slotsList.push(-1);
+      constsList.push(nd.value);
+      depth += 1;
+    } else {
+      slotsList.push(-1);
+      constsList.push(0);
+      if (nd.children.length === 2) depth -= 1;
+    }
+    if (depth > maxStack) maxStack = depth;
+  };
+  walk(node2);
+  return {
+    ops: Uint8Array.from(opsList),
+    slots: Int32Array.from(slotsList),
+    consts: Float64Array.from(constsList),
+    varOrder: vars,
+    maxStack,
+    length: opsList.length
+  };
+}
+function evalCompiledInto(prog, cols, out, scratch) {
+  const n = out.length;
+  const ops = prog.ops;
+  const slots = prog.slots;
+  const consts = prog.consts;
+  const len = prog.length;
+  ensureScratch(scratch, prog.maxStack + 1);
+  const st = scratch.stack;
+  const refs = scratch.refs;
+  const isConst2 = scratch.isConst;
+  const constVals = scratch.constVals;
+  let sp = 0;
+  if (len === 1) {
+    const op0 = ops[0];
+    if (op0 === 0 /* Var */) {
+      out.set(cols[slots[0]]);
+      return;
+    }
+    if (op0 === 1 /* Const */) {
+      out.fill(consts[0]);
+      return;
+    }
+  }
+  for (let pc = 0; pc < len; pc++) {
+    const op = ops[pc];
+    const isLast = pc === len - 1;
+    switch (op) {
+      case 0 /* Var */: {
+        const col = cols[slots[pc]];
+        if (isLast) {
+          out.set(col);
+        } else {
+          refs[sp] = col;
+          isConst2[sp] = 0;
+        }
+        sp++;
+        break;
+      }
+      case 1 /* Const */: {
+        const val = consts[pc];
+        if (isLast) {
+          out.fill(val);
+        } else {
+          isConst2[sp] = 1;
+          constVals[sp] = val;
+        }
+        sp++;
+        break;
+      }
+      case 2 /* Add */: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst2[li];
+        const rC = isConst2[ri];
+        if (lC && rC) {
+          const v = constVals[li] + constVals[ri];
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+        } else if (rC) {
+          const a = refs[li];
+          const k = constVals[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] + k;
+          refs[li] = dst;
+          isConst2[li] = 0;
+        } else if (lC) {
+          const k = constVals[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = k + b[i];
+          refs[li] = dst;
+          isConst2[li] = 0;
+        } else {
+          const a = refs[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] + b[i];
+          refs[li] = dst;
+          isConst2[li] = 0;
+        }
+        break;
+      }
+      case 3 /* Sub */: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst2[li];
+        const rC = isConst2[ri];
+        if (lC && rC) {
+          const v = constVals[li] - constVals[ri];
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+        } else if (rC) {
+          const a = refs[li];
+          const k = constVals[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] - k;
+          refs[li] = dst;
+          isConst2[li] = 0;
+        } else if (lC) {
+          const k = constVals[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = k - b[i];
+          refs[li] = dst;
+          isConst2[li] = 0;
+        } else {
+          const a = refs[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] - b[i];
+          refs[li] = dst;
+          isConst2[li] = 0;
+        }
+        break;
+      }
+      case 4 /* Mul */: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst2[li];
+        const rC = isConst2[ri];
+        if (lC && rC) {
+          const v = constVals[li] * constVals[ri];
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+        } else if (rC) {
+          const a = refs[li];
+          const k = constVals[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] * k;
+          refs[li] = dst;
+          isConst2[li] = 0;
+        } else if (lC) {
+          const k = constVals[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = k * b[i];
+          refs[li] = dst;
+          isConst2[li] = 0;
+        } else {
+          const a = refs[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] * b[i];
+          refs[li] = dst;
+          isConst2[li] = 0;
+        }
+        break;
+      }
+      case 5 /* Pdiv */: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst2[li];
+        const rC = isConst2[ri];
+        const a = lC ? null : refs[li];
+        const ak = lC ? constVals[li] : 0;
+        const b = rC ? null : refs[ri];
+        const bk = rC ? constVals[ri] : 0;
+        for (let i = 0; i < n; i++) {
+          let d = rC ? bk : b[i];
+          if (d > -1e-4 && d < 1e-4) d = d >= 0 ? 1e-4 : -1e-4;
+          let r = (lC ? ak : a[i]) / d;
+          if (r > 1e4) r = 1e4;
+          else if (r < -1e4) r = -1e4;
+          dst[i] = r;
+        }
+        refs[li] = dst;
+        isConst2[li] = 0;
+        break;
+      }
+      case 12 /* Max */: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst2[li];
+        const rC = isConst2[ri];
+        const a = lC ? null : refs[li];
+        const ak = lC ? constVals[li] : 0;
+        const b = rC ? null : refs[ri];
+        const bk = rC ? constVals[ri] : 0;
+        for (let i = 0; i < n; i++) {
+          const av = lC ? ak : a[i];
+          const bv = rC ? bk : b[i];
+          dst[i] = av > bv ? av : bv;
+        }
+        refs[li] = dst;
+        isConst2[li] = 0;
+        break;
+      }
+      case 13 /* Min */: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst2[li];
+        const rC = isConst2[ri];
+        const a = lC ? null : refs[li];
+        const ak = lC ? constVals[li] : 0;
+        const b = rC ? null : refs[ri];
+        const bk = rC ? constVals[ri] : 0;
+        for (let i = 0; i < n; i++) {
+          const av = lC ? ak : a[i];
+          const bv = rC ? bk : b[i];
+          dst[i] = av < bv ? av : bv;
+        }
+        refs[li] = dst;
+        isConst2[li] = 0;
+        break;
+      }
+      default: {
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const a = isConst2[li] ? null : refs[li];
+        if (isConst2[li]) {
+          const av = constVals[li];
+          let v = 0;
+          switch (op) {
+            case 6 /* Relu */:
+              v = av > 0 ? av : 0;
+              break;
+            case 7 /* Abs */:
+              v = av < 0 ? -av : av;
+              break;
+            case 8 /* Neg */:
+              v = -av;
+              break;
+            case 9 /* Sq */:
+              v = av * av;
+              break;
+            case 11 /* Cube */:
+              v = av * av * av;
+              break;
+            case 10 /* Sqrt */:
+              v = Math.sqrt(av < 0 ? -av : av);
+              break;
+            case 14 /* Exp */:
+              v = Math.exp(av < -50 ? -50 : av > 50 ? 50 : av);
+              break;
+            case 15 /* Sin */:
+              v = Math.sin(av);
+              break;
+            case 16 /* Cos */:
+              v = Math.cos(av);
+              break;
+            case 17 /* Log */:
+              v = Math.log(av > 1e-30 ? av : 1e-30);
+              break;
+            case 18 /* Atan */:
+              v = Math.atan(av);
+              break;
+            case 19 /* Asin */:
+              v = Math.asin(av < -1 ? -1 : av > 1 ? 1 : av);
+              break;
+            case 20 /* Tanh */:
+              v = Math.tanh(av);
+              break;
+            case 21 /* Acos */:
+              v = Math.acos(av < -1 ? -1 : av > 1 ? 1 : av);
+              break;
+            case 22 /* Erf */:
+              v = erf(av);
+              break;
+            default:
+              throw new Error(`evalCompiledInto: unsupported opcode ${op}`);
+          }
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+          break;
+        }
+        const src = a;
+        switch (op) {
+          case 6 /* Relu */:
+            for (let i = 0; i < n; i++) {
+              const av = src[i];
+              dst[i] = av > 0 ? av : 0;
+            }
+            break;
+          case 7 /* Abs */:
+            for (let i = 0; i < n; i++) {
+              const av = src[i];
+              dst[i] = av < 0 ? -av : av;
+            }
+            break;
+          case 8 /* Neg */:
+            for (let i = 0; i < n; i++) dst[i] = -src[i];
+            break;
+          case 9 /* Sq */:
+            for (let i = 0; i < n; i++) {
+              const av = src[i];
+              dst[i] = av * av;
+            }
+            break;
+          case 11 /* Cube */:
+            for (let i = 0; i < n; i++) {
+              const av = src[i];
+              dst[i] = av * av * av;
+            }
+            break;
+          case 10 /* Sqrt */:
+            for (let i = 0; i < n; i++) {
+              const av = src[i];
+              dst[i] = Math.sqrt(av < 0 ? -av : av);
+            }
+            break;
+          case 14 /* Exp */:
+            for (let i = 0; i < n; i++) {
+              let av = src[i];
+              if (av < -50) av = -50;
+              else if (av > 50) av = 50;
+              dst[i] = Math.exp(av);
+            }
+            break;
+          case 15 /* Sin */:
+            for (let i = 0; i < n; i++) dst[i] = Math.sin(src[i]);
+            break;
+          case 16 /* Cos */:
+            for (let i = 0; i < n; i++) dst[i] = Math.cos(src[i]);
+            break;
+          case 17 /* Log */:
+            for (let i = 0; i < n; i++) {
+              const av = src[i];
+              dst[i] = Math.log(av > 1e-30 ? av : 1e-30);
+            }
+            break;
+          case 18 /* Atan */:
+            for (let i = 0; i < n; i++) dst[i] = Math.atan(src[i]);
+            break;
+          case 19 /* Asin */:
+            for (let i = 0; i < n; i++) {
+              let av = src[i];
+              if (av < -1) av = -1;
+              else if (av > 1) av = 1;
+              dst[i] = Math.asin(av);
+            }
+            break;
+          case 20 /* Tanh */:
+            for (let i = 0; i < n; i++) dst[i] = Math.tanh(src[i]);
+            break;
+          case 21 /* Acos */:
+            for (let i = 0; i < n; i++) {
+              let av = src[i];
+              if (av < -1) av = -1;
+              else if (av > 1) av = 1;
+              dst[i] = Math.acos(av);
+            }
+            break;
+          case 22 /* Erf */:
+            for (let i = 0; i < n; i++) {
+              const x = src[i];
+              const sign = x < 0 ? -1 : 1;
+              const ax = x < 0 ? -x : x;
+              const t = 1 / (1 + 0.3275911 * ax);
+              const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+              dst[i] = sign * y;
+            }
+            break;
+          default:
+            throw new Error(`evalCompiledInto: unsupported opcode ${op}`);
+        }
+        refs[li] = dst;
+        isConst2[li] = 0;
+        break;
+      }
+    }
+  }
+}
+function evalNodeFast(node2, vars, n, scratch) {
+  const sc = scratch && scratch.rows === n ? scratch : createScratch(n);
+  const prog = compileProgram(node2);
+  const cols = new Array(prog.varOrder.length);
+  for (let i = 0; i < prog.varOrder.length; i++) {
+    const v = vars[prog.varOrder[i]];
+    if (!v) throw new Error(`Unknown variable "${prog.varOrder[i]}"`);
+    cols[i] = v;
+  }
+  evalCompiledInto(prog, cols, sc.out, sc);
+  return sc.out;
+}
+function estimateHardwareCost(node2, opts = {}) {
+  const isGpu = opts.profile === "gpu";
+  const safePdiv = opts.safePdivKeys;
+  const bytesPerVar = opts.bytesPerVar ?? 4;
+  const bytesPerOut = opts.bytesPerOut ?? 4;
+  const bandwidthGBs = opts.bandwidthGBs ?? (isGpu ? 1500 : 50);
+  const transT = isGpu ? 1.5 : 18;
+  const transL = isGpu ? 16 : 25;
+  let throughput = 0;
+  let safeDivs = 0;
+  let guardedDivs = 0;
+  const walk = (nd) => {
+    if (nd.op === "var" || nd.op === "const") return 0;
+    let maxChildLat = 0;
+    for (let i = 0; i < nd.children.length; i++) {
+      const cl = walk(nd.children[i]);
+      if (cl > maxChildLat) maxChildLat = cl;
+    }
+    let opT = 0.5;
+    let opL = 3;
+    switch (nd.op) {
+      case "add":
+      case "sub":
+      case "mul":
+      case "neg":
+      case "abs":
+      case "min":
+      case "max":
+      case "relu":
+      case "sq":
+        opT = 0.5;
+        opL = 3;
+        break;
+      case "cube":
+        opT = 1;
+        opL = 6;
+        break;
+      case "sqrt":
+        opT = isGpu ? 1.5 : 3;
+        opL = 12;
+        break;
+      case "pdiv": {
+        const isSafe = safePdiv !== void 0 && safePdiv.has(canonicalKey(nd));
+        if (isSafe) {
+          safeDivs++;
+          opT = isGpu ? 1.5 : 3;
+          opL = 11;
+        } else {
+          guardedDivs++;
+          opT = isGpu ? 4 : 12;
+          opL = isGpu ? 14 : 24;
+        }
+        break;
+      }
+      default:
+        opT = transT;
+        opL = transL;
+        break;
+    }
+    throughput += opT;
+    return maxChildLat + opL;
+  };
+  const criticalDepth = walk(node2);
+  const varsUsed = [...new Set(collectVarNames(node2))];
+  const bytesTotal = varsUsed.length * bytesPerVar + bytesPerOut;
+  const memNs = bytesTotal / Math.max(1e-9, bandwidthGBs);
+  const computeNs = throughput / (isGpu ? 2e3 : 80);
+  const estNsPerElem = Math.max(memNs, computeNs);
+  const combinedScore = throughput + 0.25 * criticalDepth + memNs * 4;
+  return {
+    throughputCost: throughput,
+    criticalDepth,
+    safeDivs,
+    guardedDivs,
+    bytesTotal,
+    estNsPerElem,
+    combinedScore
+  };
+}
+function emitQuickCExpr(node2, safePdiv) {
+  const f = (v) => {
+    const r = Number.isFinite(v) ? roundConst(v) : 0;
+    const s = Object.is(r, -0) ? "0" : r.toString();
+    const lit = /^-?\d+$/.test(s) ? `${s}.0f` : `${s}f`;
+    return lit.startsWith("-") ? `(${lit})` : lit;
+  };
+  const walk = (nd) => {
+    switch (nd.op) {
+      case "var":
+        return `in_${nd.name}[i]`;
+      case "const":
+        return f(nd.value);
+      case "add":
+        return `(${walk(nd.children[0])} + ${walk(nd.children[1])})`;
+      case "sub":
+        return `(${walk(nd.children[0])} - ${walk(nd.children[1])})`;
+      case "mul":
+        return `(${walk(nd.children[0])} * ${walk(nd.children[1])})`;
+      case "pdiv": {
+        const a = walk(nd.children[0]);
+        const b = walk(nd.children[1]);
+        if (safePdiv && safePdiv.has(canonicalKey(nd))) return `(${a} / ${b})`;
+        return `fminf(fmaxf((${a} / copysignf(fmaxf(fabsf(${b}), 1.0e-4f), ${b})), -1.0e4f), 1.0e4f)`;
+      }
+      case "relu":
+        return `fmaxf(0.0f, ${walk(nd.children[0])})`;
+      case "abs":
+        return `fabsf(${walk(nd.children[0])})`;
+      case "neg":
+        return `(-${walk(nd.children[0])})`;
+      case "sq": {
+        const a = walk(nd.children[0]);
+        return `(${a} * ${a})`;
+      }
+      case "cube": {
+        const a = walk(nd.children[0]);
+        return `((${a} * ${a}) * ${a})`;
+      }
+      case "sqrt":
+        return `sqrtf(fabsf(${walk(nd.children[0])}))`;
+      case "max":
+        return `fmaxf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
+      case "min":
+        return `fminf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
+      case "exp":
+        return `expf(fmaxf(-50.0f, fminf(50.0f, ${walk(nd.children[0])})))`;
+      case "sin":
+        return `sinf(${walk(nd.children[0])})`;
+      case "cos":
+        return `cosf(${walk(nd.children[0])})`;
+      case "atan":
+        return `atanf(${walk(nd.children[0])})`;
+      case "asin":
+        return `asinf(fmaxf(-1.0f, fminf(1.0f, ${walk(nd.children[0])})))`;
+      case "acos":
+        return `acosf(fmaxf(-1.0f, fminf(1.0f, ${walk(nd.children[0])})))`;
+      case "tanh":
+        return `tanhf(${walk(nd.children[0])})`;
+      case "erf":
+        return `erff(${walk(nd.children[0])})`;
+      case "log":
+        return `logf(fmaxf(1.0e-30f, ${walk(nd.children[0])}))`;
+      default:
+        return "0.0f";
+    }
+  };
+  return walk(node2);
+}
+function rankByWallClockC99(candidates, vars, domains, opts = {}) {
+  const k = Math.min(8, candidates.length);
+  if (k === 0) return [];
+  const slice = candidates.slice(0, k);
+  const n = Math.max(1024, Math.min(262144, opts.n ?? 65536));
+  const reps = Math.max(3, Math.min(15, opts.reps ?? 5));
+  const allVars = vars.length > 0 ? vars : [...new Set(slice.flatMap((nd) => collectVarNames(nd)))];
+  const tmp = mkdtempSync(join(tmpdir(), "spear-rerank-"));
+  try {
+    const cPath = join(tmp, "rerank.c");
+    const binPath = join(tmp, "rerank");
+    const params = allVars.map((v) => `const float * restrict in_${v}`).join(", ");
+    const unused = allVars.map((v) => `(void)in_${v};`).join(" ");
+    const fns = slice.map(
+      (nd, idx) => `static void cand_${idx}(${params}${params ? ", " : ""}float * restrict out, size_t n) { ${unused} for (size_t i = 0; i < n; ++i) out[i] = ${emitQuickCExpr(nd, opts.safePdivKeys)}; }`
+    ).join("\n");
+    const initCols = allVars.map((v, vi) => {
+      const [lo, hi] = domains[v] ?? [-5, 5];
+      return `    float *in_${v} = (float *)malloc(N * sizeof(float));
+    for (size_t i = 0; i < N; ++i) in_${v}[i] = ${lo.toFixed(6)}f + ${(hi - lo).toFixed(6)}f * ((float)((i * ${37 + vi * 17}u) & 4095u) / 4095.0f);`;
+    }).join("\n");
+    const callArgs = allVars.map((v) => `in_${v}`).join(", ");
+    const freeCols = allVars.map((v) => `free(in_${v});`).join(" ");
+    const benches = slice.map((_, idx) => `
+    {
+        double times[${reps}];
+        cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N);
+        for (int r = 0; r < ${reps}; ++r) {
+            double t0 = now_ns();
+            for (int it = 0; it < 20; ++it) { cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N); sink += out[(size_t)(r + it) & 1023u]; }
+            times[r] = (now_ns() - t0) / ((double)N * 20.0);
+        }
+        qsort(times, ${reps}, sizeof(double), cmp_d);
+        printf("%.6f\\n", times[${reps >> 1}]);
+    }`).join("\n");
+    writeFileSync(
+      cPath,
+      `#define _POSIX_C_SOURCE 199309L
+#include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+static volatile float sink = 0.0f;
+static double now_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (double)ts.tv_sec * 1e9 + (double)ts.tv_nsec; }
+static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
+${fns}
+int main(void) {
+    const size_t N = ${n}u;
+${initCols}
+    float *out = (float *)malloc(N * sizeof(float));
+${benches}
+    free(out); ${freeCols}
+    if (sink == 12345.6789f) printf("sink=%f\\n", sink);
+    return 0;
+}
+`
+    );
+    execFileSync("gcc", ["-std=c99", "-O3", "-march=native", cPath, "-lm", "-o", binPath]);
+    const nsList = execFileSync(binPath, { encoding: "utf8" }).trim().split("\n").map(Number);
+    return slice.map((node2, i) => ({
+      node: node2,
+      nsPerElem: Number.isFinite(nsList[i]) ? nsList[i] : Infinity,
+      source: "measured_c99"
+    })).sort((a, b) => a.nsPerElem - b.nsPerElem);
+  } catch {
+    return slice.map((node2) => ({
+      node: node2,
+      nsPerElem: estimateHardwareCost(node2, { safePdivKeys: opts.safePdivKeys }).estNsPerElem,
+      source: "model_fallback"
+    })).sort((a, b) => a.nsPerElem - b.nsPerElem);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// src/lib/spear/wasm-simd.ts
+init_engine();
+function u322(v) {
+  const out = [];
+  let x = v >>> 0;
+  do {
+    let b = x & 127;
+    x >>>= 7;
+    if (x) b |= 128;
+    out.push(b);
+  } while (x);
+  return out;
+}
+function f32Bytes(v) {
+  const buf = new ArrayBuffer(4);
+  new DataView(buf).setFloat32(0, Math.fround(v), true);
+  return [...new Uint8Array(buf)];
+}
+function v128SplatConst(v) {
+  const f = f32Bytes(v);
+  return [253, 12, ...f, ...f, ...f, ...f];
+}
+function nameBytes2(s) {
+  const b = [...s].map((c) => c.charCodeAt(0) & 255);
+  return [b.length, ...b];
+}
+function section(id, body) {
+  return [id, ...u322(body.length), ...body];
+}
+var SUPPORTED_SIMD128 = /* @__PURE__ */ new Set([
+  "var",
+  "const",
+  "add",
+  "sub",
+  "mul",
+  "pdiv",
+  "relu",
+  "abs",
+  "neg",
+  "sq",
+  "cube",
+  "sqrt",
+  "min",
+  "max"
+]);
+function toWasmSimd128Bytes(node2, opts = {}) {
+  const simp = simplify(node2);
+  const check2 = (nd) => {
+    if (!SUPPORTED_SIMD128.has(nd.op)) {
+      throw new Error(`toWasmSimd128Bytes: unsupported op "${nd.op}" (0-import SIMD128 supports algebraic + sqrt only)`);
+    }
+    for (const c of nd.children) check2(c);
+  };
+  check2(simp);
+  const vars = opts.varOrder && opts.varOrder.length > 0 ? [...opts.varOrder] : [...new Set(collectVarNames(simp))];
+  const rails = opts.rails ?? (opts.domains ? analyzeSafeRails([simp], opts.domains) : void 0);
+  const numVars = vars.length;
+  const outPtrIdx = numVars;
+  const nIdx = numVars + 1;
+  const iIdx = numVars + 2;
+  const simdEndIdx = numVars + 3;
+  const byteOffIdx = numVars + 4;
+  let nextV128 = numVars + 5;
+  let v128Count = 0;
+  const v128Pool = [];
+  const acquireV128 = () => {
+    if (v128Pool.length > 0) return v128Pool.pop();
+    v128Count++;
+    return nextV128++;
+  };
+  const releaseV128 = (idx) => {
+    v128Pool.push(idx);
+  };
+  const emitVec = (nd) => {
+    switch (nd.op) {
+      case "var": {
+        const p = vars.indexOf(nd.name);
+        return [32, ...u322(p), 32, ...u322(byteOffIdx), 106, 253, 0, 2, 0];
+      }
+      case "const":
+        return v128SplatConst(nd.value);
+      case "add":
+        return [...emitVec(nd.children[0]), ...emitVec(nd.children[1]), 253, 228, 1];
+      case "sub":
+        return [...emitVec(nd.children[0]), ...emitVec(nd.children[1]), 253, 229, 1];
+      case "mul":
+        return [...emitVec(nd.children[0]), ...emitVec(nd.children[1]), 253, 230, 1];
+      case "min":
+        return [...emitVec(nd.children[0]), ...emitVec(nd.children[1]), 253, 232, 1];
+      case "max":
+        return [...emitVec(nd.children[0]), ...emitVec(nd.children[1]), 253, 233, 1];
+      case "relu":
+        return [...emitVec(nd.children[0]), ...v128SplatConst(0), 253, 233, 1];
+      case "abs":
+        return [...emitVec(nd.children[0]), 253, 224, 1];
+      case "neg":
+        return [...emitVec(nd.children[0]), 253, 225, 1];
+      case "sqrt": {
+        const k = canonicalKey(nd);
+        if (rails && rails.safeSqrtKeys.has(k)) {
+          return [...emitVec(nd.children[0]), 253, 227, 1];
+        }
+        return [...emitVec(nd.children[0]), 253, 224, 1, 253, 227, 1];
+      }
+      case "sq": {
+        const t = acquireV128();
+        const code = [
+          ...emitVec(nd.children[0]),
+          34,
+          ...u322(t),
+          // local.tee t
+          32,
+          ...u322(t),
+          // local.get t
+          253,
+          230,
+          1
+          // f32x4.mul
+        ];
+        releaseV128(t);
+        return code;
+      }
+      case "cube": {
+        const t = acquireV128();
+        const code = [
+          ...emitVec(nd.children[0]),
+          34,
+          ...u322(t),
+          32,
+          ...u322(t),
+          253,
+          230,
+          1,
+          32,
+          ...u322(t),
+          253,
+          230,
+          1
+        ];
+        releaseV128(t);
+        return code;
+      }
+      case "pdiv": {
+        const k = canonicalKey(nd);
+        if (rails && rails.safePdivKeys.has(k)) {
+          return [...emitVec(nd.children[0]), ...emitVec(nd.children[1]), 253, 231, 1];
+        }
+        const tb = acquireV128();
+        const code = [
+          ...emitVec(nd.children[0]),
+          ...emitVec(nd.children[1]),
+          34,
+          ...u322(tb),
+          // tb = b
+          // floorVal = bitselect(-1e-4, +1e-4, tb < 0)
+          ...v128SplatConst(-1e-4),
+          ...v128SplatConst(1e-4),
+          32,
+          ...u322(tb),
+          ...v128SplatConst(0),
+          253,
+          67,
+          // f32x4.lt
+          253,
+          82,
+          // v128.bitselect
+          // d = bitselect(floorVal, tb, abs(tb) < 1e-4)
+          32,
+          ...u322(tb),
+          32,
+          ...u322(tb),
+          253,
+          224,
+          1,
+          // f32x4.abs
+          ...v128SplatConst(1e-4),
+          253,
+          67,
+          // f32x4.lt
+          253,
+          82,
+          // v128.bitselect
+          253,
+          231,
+          1,
+          // f32x4.div
+          ...v128SplatConst(-1e4),
+          253,
+          233,
+          1,
+          // max(-1e4)
+          ...v128SplatConst(1e4),
+          253,
+          232,
+          1
+          // min(1e4)
+        ];
+        releaseV128(tb);
+        return code;
+      }
+      default:
+        throw new Error(`emitVec: unsupported op ${nd.op}`);
+    }
+  };
+  const vecExpr = emitVec(simp);
+  let nextF32 = numVars + 5 + v128Count;
+  let f32Count = 0;
+  const f32Pool = [];
+  const acquireF32 = () => {
+    if (f32Pool.length > 0) return f32Pool.pop();
+    f32Count++;
+    return nextF32++;
+  };
+  const releaseF32 = (idx) => {
+    f32Pool.push(idx);
+  };
+  const emitScalar = (nd) => {
+    switch (nd.op) {
+      case "var": {
+        const p = vars.indexOf(nd.name);
+        return [32, ...u322(p), 32, ...u322(byteOffIdx), 106, 42, 2, 0];
+      }
+      case "const":
+        return [67, ...f32Bytes(nd.value)];
+      case "add":
+        return [...emitScalar(nd.children[0]), ...emitScalar(nd.children[1]), 146];
+      case "sub":
+        return [...emitScalar(nd.children[0]), ...emitScalar(nd.children[1]), 147];
+      case "mul":
+        return [...emitScalar(nd.children[0]), ...emitScalar(nd.children[1]), 148];
+      case "min":
+        return [...emitScalar(nd.children[0]), ...emitScalar(nd.children[1]), 150];
+      case "max":
+        return [...emitScalar(nd.children[0]), ...emitScalar(nd.children[1]), 151];
+      case "relu":
+        return [...emitScalar(nd.children[0]), 67, ...f32Bytes(0), 151];
+      case "abs":
+        return [...emitScalar(nd.children[0]), 139];
+      case "neg":
+        return [...emitScalar(nd.children[0]), 140];
+      case "sqrt": {
+        const k = canonicalKey(nd);
+        if (rails && rails.safeSqrtKeys.has(k)) return [...emitScalar(nd.children[0]), 145];
+        return [...emitScalar(nd.children[0]), 139, 145];
+      }
+      case "sq": {
+        const t = acquireF32();
+        const code = [...emitScalar(nd.children[0]), 34, ...u322(t), 32, ...u322(t), 148];
+        releaseF32(t);
+        return code;
+      }
+      case "cube": {
+        const t = acquireF32();
+        const code = [...emitScalar(nd.children[0]), 34, ...u322(t), 32, ...u322(t), 148, 32, ...u322(t), 148];
+        releaseF32(t);
+        return code;
+      }
+      case "pdiv": {
+        const k = canonicalKey(nd);
+        if (rails && rails.safePdivKeys.has(k)) {
+          return [...emitScalar(nd.children[0]), ...emitScalar(nd.children[1]), 149];
+        }
+        const tb = acquireF32();
+        const code = [
+          ...emitScalar(nd.children[0]),
+          ...emitScalar(nd.children[1]),
+          34,
+          ...u322(tb),
+          139,
+          // abs(b)
+          67,
+          ...f32Bytes(1e-4),
+          151,
+          // max(abs(b), 1e-4)
+          32,
+          ...u322(tb),
+          152,
+          // f32.copysign
+          149,
+          // f32.div
+          67,
+          ...f32Bytes(-1e4),
+          151,
+          67,
+          ...f32Bytes(1e4),
+          150
+        ];
+        releaseF32(tb);
+        return code;
+      }
+      default:
+        throw new Error(`emitScalar: unsupported op ${nd.op}`);
+    }
+  };
+  const scalarExpr = emitScalar(simp);
+  const localDecls = [];
+  localDecls.push([...u322(3), 127]);
+  if (v128Count > 0) localDecls.push([...u322(v128Count), 123]);
+  if (f32Count > 0) localDecls.push([...u322(f32Count), 125]);
+  const body = [
+    ...u322(localDecls.length),
+    ...localDecls.flat(),
+    // simdEnd = n & ~3
+    32,
+    ...u322(nIdx),
+    65,
+    ...u322(2147483644),
+    113,
+    33,
+    ...u322(simdEndIdx),
+    // i = 0
+    65,
+    0,
+    33,
+    ...u322(iIdx),
+    // SIMD loop: while (i < simdEnd)
+    2,
+    64,
+    // block
+    3,
+    64,
+    // loop
+    32,
+    ...u322(iIdx),
+    32,
+    ...u322(simdEndIdx),
+    78,
+    // i >= simdEnd (unsigned)
+    13,
+    1,
+    // br_if exit
+    // byteOff = i << 2
+    32,
+    ...u322(iIdx),
+    65,
+    2,
+    116,
+    33,
+    ...u322(byteOffIdx),
+    // v128.store(out_ptr + byteOff, vecExpr)
+    32,
+    ...u322(outPtrIdx),
+    32,
+    ...u322(byteOffIdx),
+    106,
+    ...vecExpr,
+    253,
+    11,
+    2,
+    0,
+    // i += 4
+    32,
+    ...u322(iIdx),
+    65,
+    4,
+    106,
+    33,
+    ...u322(iIdx),
+    12,
+    0,
+    // br loop
+    11,
+    // end loop
+    11,
+    // end block
+    // Scalar tail loop: while (i < n)
+    2,
+    64,
+    3,
+    64,
+    32,
+    ...u322(iIdx),
+    32,
+    ...u322(nIdx),
+    78,
+    13,
+    1,
+    32,
+    ...u322(iIdx),
+    65,
+    2,
+    116,
+    33,
+    ...u322(byteOffIdx),
+    32,
+    ...u322(outPtrIdx),
+    32,
+    ...u322(byteOffIdx),
+    106,
+    ...scalarExpr,
+    56,
+    2,
+    0,
+    // f32.store
+    32,
+    ...u322(iIdx),
+    65,
+    1,
+    106,
+    33,
+    ...u322(iIdx),
+    12,
+    0,
+    11,
+    11,
+    11
+    // end function
+  ];
+  const paramTypes = Array(numVars + 2).fill(127);
+  const typeSec = section(1, [1, 96, ...u322(paramTypes.length), ...paramTypes, 0]);
+  const funcSec = section(3, [1, 0]);
+  const memSec = section(5, [1, 0, ...u322(16)]);
+  const exportSec = section(7, [
+    2,
+    ...nameBytes2("memory"),
+    2,
+    0,
+    ...nameBytes2("kernel"),
+    0,
+    0
+  ]);
+  const codeSec = section(10, [1, ...u322(body.length), ...body]);
+  return Uint8Array.from([
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0,
+    ...typeSec,
+    ...funcSec,
+    ...memSec,
+    ...exportSec,
+    ...codeSec
+  ]);
+}
+
+// src/lib/spear/rust-bridge.ts
+init_engine();
+import { execFileSync as execFileSync2 } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join as join2 } from "node:path";
+function findSpearRsBinary() {
+  const here = import.meta.dirname ?? ".";
+  const exe = process.platform === "win32" ? "spear.exe" : "spear";
+  const candidates = [
+    process.env.SPEAR_RS_BIN,
+    join2(process.cwd(), "spear-rs", "target", "release", exe),
+    join2(here, "..", "..", "..", "spear-rs", "target", "release", exe),
+    join2(here, "..", "..", "spear-rs", "target", "release", exe),
+    join2(here, "..", "spear-rs", "target", "release", exe)
+  ].filter((p) => typeof p === "string" && p.length > 0);
+  return candidates.find((p) => existsSync(p)) ?? null;
+}
+function evolveWithRust(req, binPath) {
+  const bin = binPath ?? findSpearRsBinary();
+  if (!bin) {
+    throw new Error("spear-rs release binary not found (build with: cargo build --release in spear-rs/)");
+  }
+  const stdout = execFileSync2(bin, ["evolve"], {
+    input: JSON.stringify(req),
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+    timeout: 6e4,
+    stdio: ["pipe", "pipe", "pipe"]
+  });
+  const parsed = JSON.parse(stdout);
+  return {
+    best: parseNode(parsed.best),
+    front: (parsed.front ?? []).map(parseNode),
+    bestFitness: parsed.bestFitness,
+    bestMse: parsed.bestMse,
+    bestR2: parsed.bestR2,
+    bestCost: parsed.bestCost,
+    generationsUsed: parsed.generationsUsed,
+    durationMs: parsed.durationMs,
+    threads: parsed.threads,
+    binaryPath: bin
+  };
+}
+function evolveHybrid(req, backend, onRust, onTs) {
+  if (backend === "ts") {
+    return { backendUsed: "ts", result: onTs() };
+  }
+  const bin = findSpearRsBinary();
+  if (!bin) {
+    if (backend === "rust") {
+      throw new Error("backend='rust' requested, but spear-rs binary was not found");
+    }
+    return { backendUsed: "ts", result: onTs() };
+  }
+  try {
+    const r = evolveWithRust(req, bin);
+    return { backendUsed: "rust", result: onRust(r) };
+  } catch (e) {
+    if (backend === "rust") throw e;
+    return { backendUsed: "ts", result: onTs() };
+  }
+}
+
+// src/mcp/server.ts
+import { existsSync as existsSync2, readFileSync } from "node:fs";
+import { join as join3 } from "node:path";
 function findLedger() {
   const here = import.meta.dirname ?? ".";
   const candidates = [
     process.env.SPEAR_LEDGER,
-    join(here, "..", "..", "spear-hall-of-fame.json"),
-    join(here, "..", "spear-hall-of-fame.json"),
-    join(here, "spear-hall-of-fame.json")
+    join3(here, "..", "..", "spear-hall-of-fame.json"),
+    join3(here, "..", "spear-hall-of-fame.json"),
+    join3(here, "spear-hall-of-fame.json")
   ].filter((p) => typeof p === "string" && p.length > 0);
-  return candidates.find((p) => existsSync(p)) ?? candidates[1];
+  return candidates.find((p) => existsSync2(p)) ?? candidates[1];
 }
 var LEDGER_PATH = findLedger();
 var PKG_VERSION = (() => {
   const here = import.meta.dirname ?? ".";
-  for (const p of [join(here, "..", "..", "package.json"), join(here, "..", "package.json")]) {
+  for (const p of [join3(here, "..", "..", "package.json"), join3(here, "..", "package.json")]) {
     try {
       return JSON.parse(readFileSync(p, "utf8")).version;
     } catch {
@@ -40145,9 +41980,11 @@ server.tool(
     profile: external_exports.enum(["compute", "memory_bound"]).optional().describe("Optimization objective: 'compute' (default ALU/SFU) or 'memory_bound' (Roofline bytes-read + column pruning + fused streaming C99)."),
     bytesPerVar: external_exports.number().optional().describe("Bytes per distinct input column in memory_bound mode (default: 4)."),
     bandwidthGBs: external_exports.number().optional().describe("Memory bandwidth in GB/s for Roofline estimate in memory_bound mode (default: 50)."),
-    peakGflops: external_exports.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120).")
+    peakGflops: external_exports.number().optional().describe("Peak compute throughput in GFLOP/s for Roofline estimate in memory_bound mode (default: 120)."),
+    backend: external_exports.enum(["auto", "ts", "rust"]).optional().describe("Evolution backend: 'auto' (default, uses multi-thread spear-rs if built else TS RPN VM), 'ts', or 'rust'."),
+    verifySpeed: external_exports.boolean().optional().describe("When true, compile and time top accurate Pareto candidates with gcc -std=c99 -O3 -march=native to select the fastest measured kernel.")
   },
-  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops }) => {
+  async ({ formula, varName, lo, hi, domains, rows: rowsIn, generations, populationSize, transcendentals, transcendentalCost, profile, bytesPerVar, bandwidthGBs, peakGflops, backend, verifySpeed }) => {
     try {
       const target = parseFormula(formula);
       const vars = [...new Set(collectVarNames2(target))];
@@ -40245,15 +42082,21 @@ server.tool(
       let best;
       let gensUsed = 0;
       let durationMs = 0;
+      let backendUsed = "ts";
+      let measuredNsPerElem = null;
+      const domMap = {};
+      for (const v of vars) domMap[v] = rangeOf(v);
       if (yVar < 1e-24) {
         best = makeNode2("const", { value: yMean });
       } else {
         const yVarSafe = yVar;
         const yStdSafe = Math.sqrt(yVarSafe);
         const scaled = new Float64Array(rows);
+        const opsList = transcendentals !== false ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"] : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"];
+        const transCost = num(transcendentalCost, 20);
         const normLoss = (cand) => {
           try {
-            const pred = evaluateNode(cand, varsMap, rows);
+            const pred = evalNodeFast(cand, varsMap, rows);
             for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return Infinity;
             const m = mse2(pred, ys);
             const li = linfError2(pred, ys);
@@ -40264,7 +42107,7 @@ server.tool(
           }
         };
         const materialize = (cand) => {
-          const pred = evaluateNode(cand, varsMap, rows);
+          const pred = evalNodeFast(cand, varsMap, rows);
           const { a, b } = fitLinearScaling2(pred, ys);
           if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) < 1e-12) {
             return makeNode2("const", { value: Number.isFinite(b) ? b : yMean });
@@ -40274,49 +42117,70 @@ server.tool(
           }
           return simplify2(cand);
         };
-        setTranscendentalCost(num(transcendentalCost, 20));
-        let result;
-        try {
-          result = evolve2({
+        const hybrid = evolveHybrid(
+          {
             variables: vars,
-            constRange: [-5, 5],
-            ops: transcendentals !== false ? ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min", "exp", "sin", "cos", "log", "atan", "asin", "tanh", "acos", "erf"] : ["add", "sub", "mul", "pdiv", "relu", "abs", "neg", "sq", "cube", "sqrt", "max", "min"],
+            ops: opsList,
             maxDepth: 5,
             populationSize: pop,
-            generations: gens
-          }, (node2) => {
+            generations: gens,
+            constRange: [-5, 5],
+            transcendentalCost: transCost,
+            x: vars.map((v) => Array.from(varsMap[v])),
+            y: Array.from(ys)
+          },
+          backend ?? "auto",
+          (r) => ({ best: r.best, front: r.front, gensUsed: r.generationsUsed, durationMs: r.durationMs, fromRust: true }),
+          () => {
+            setTranscendentalCost(transCost);
             try {
-              const pred = evaluateNode(node2, varsMap, rows);
-              for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
-              const { a, b } = fitLinearScaling2(pred, ys);
-              if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
-                return { fitness: -1e9, size: node2.size };
-              }
-              for (let i = 0; i < rows; i++) {
-                const sv = a * pred[i] + b;
-                if (!Number.isFinite(sv)) return { fitness: -1e9, size: node2.size };
-                scaled[i] = sv;
-              }
-              const nmse = mse2(scaled, ys) / yVarSafe;
-              const nlinf = linfError2(scaled, ys) / yStdSafe;
-              if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node2.size };
-              return { fitness: -(nmse + 0.05 * nlinf), size: node2.size, extra: nlinf };
-            } catch {
-              return { fitness: -1e9, size: node2.size };
+              const result = evolve2({
+                variables: vars,
+                constRange: [-5, 5],
+                ops: opsList,
+                maxDepth: 5,
+                populationSize: pop,
+                generations: gens
+              }, (node2) => {
+                try {
+                  const pred = evalNodeFast(node2, varsMap, rows);
+                  for (let i = 0; i < rows; i++) if (!Number.isFinite(pred[i])) return { fitness: -1e9, size: node2.size };
+                  const { a, b } = fitLinearScaling2(pred, ys);
+                  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) {
+                    return { fitness: -1e9, size: node2.size };
+                  }
+                  for (let i = 0; i < rows; i++) {
+                    const sv = a * pred[i] + b;
+                    if (!Number.isFinite(sv)) return { fitness: -1e9, size: node2.size };
+                    scaled[i] = sv;
+                  }
+                  const nmse = mse2(scaled, ys) / yVarSafe;
+                  const nlinf = linfError2(scaled, ys) / yStdSafe;
+                  if (!Number.isFinite(nmse) || !Number.isFinite(nlinf)) return { fitness: -1e9, size: node2.size };
+                  return { fitness: -(nmse + 0.05 * nlinf), size: node2.size, extra: nlinf };
+                } catch {
+                  return { fitness: -1e9, size: node2.size };
+                }
+              });
+              return { best: result.best, front: result.front, gensUsed: result.history.length, durationMs: result.durationMs, fromRust: false };
+            } finally {
+              resetTranscendentalCost();
             }
-          });
-        } finally {
-          resetTranscendentalCost();
-        }
-        const cands = [result.best, ...result.front.slice(0, 8)];
-        let bestPicked = materialize(result.best);
+          }
+        );
+        backendUsed = hybrid.backendUsed;
+        const evOut = hybrid.result;
+        const cands = [evOut.best, ...evOut.front.slice(0, 8)];
+        let bestPicked = evOut.fromRust ? simplify2(evOut.best) : materialize(evOut.best);
         let bestLoss = normLoss(bestPicked);
         let bestPickedCost = estimateCost(bestPicked);
+        const refinedPool = [{ node: bestPicked, loss: bestLoss, cost: bestPickedCost }];
         for (const cand of cands) {
           try {
-            const wrapped = materialize(cand);
+            const wrapped = evOut.fromRust ? simplify2(cand) : materialize(cand);
             const refined = refineConstants2(wrapped, normLoss, 60);
             const cost = estimateCost(refined.node);
+            refinedPool.push({ node: refined.node, loss: refined.score, cost });
             if (refined.score < bestLoss - 1e-12 || Math.abs(refined.score - bestLoss) <= 1e-12 && cost < bestPickedCost) {
               bestPicked = refined.node;
               bestLoss = refined.score;
@@ -40326,15 +42190,36 @@ server.tool(
             continue;
           }
         }
+        if (verifySpeed) {
+          const accTol = Math.max(bestLoss * 1.15, bestLoss + 1e-4);
+          const accurate = refinedPool.filter((p) => Number.isFinite(p.loss) && p.loss <= accTol).map((p) => p.node);
+          const uniqueNodes = [];
+          const seenStr = /* @__PURE__ */ new Set();
+          for (const nd of accurate) {
+            const s = nodeToString(nd);
+            if (!seenStr.has(s)) {
+              seenStr.add(s);
+              uniqueNodes.push(nd);
+            }
+          }
+          if (uniqueNodes.length > 0) {
+            const ranked = rankByWallClockC99(uniqueNodes, vars, domMap);
+            if (ranked.length > 0) {
+              bestPicked = ranked[0].node;
+              measuredNsPerElem = +ranked[0].nsPerElem.toFixed(4);
+            }
+          }
+        }
         best = bestPicked;
-        gensUsed = result.history.length;
-        durationMs = result.durationMs;
+        gensUsed = evOut.gensUsed;
+        durationMs = evOut.durationMs;
       }
-      const predFinal = evaluateNode(best, varsMap, rows);
+      const predFinal = evalNodeFast(best, varsMap, rows);
       const finalMse = mse2(predFinal, ys);
       const finalR2 = r2Score2(predFinal, ys);
       const targetCost = estimateCost(target);
       const bestCost = estimateCost(best);
+      const rails = analyzeSafeRails([best], domMap);
       const varsMapHo = {};
       vars.forEach((v, vi) => {
         varsMapHo[v] = gridAt(v, vi, 0.5);
@@ -40345,7 +42230,7 @@ server.tool(
         for (const v of vars) pt[v] = varsMapHo[v][i];
         ysHo[i] = evaluateScalar(target, pt);
       }
-      const r2Ho = r2Score2(evaluateNode(best, varsMapHo, rows), ysHo);
+      const r2Ho = r2Score2(evalNodeFast(best, varsMapHo, rows), ysHo);
       const MIN_R2 = 0.9;
       if (!Number.isFinite(finalMse) || !Number.isFinite(finalR2) || finalR2 < MIN_R2) {
         return err(
@@ -40354,12 +42239,16 @@ server.tool(
       }
       return ok({
         discovered_formula: nodeToString(best),
+        backend_used: backendUsed,
         cost_units: bestCost,
         mse: finalMse,
         r2: finalR2,
         r2_holdout: r2Ho,
         target_cost_units: targetCost,
         speedup_vs_target: +(targetCost / Math.max(1, bestCost)).toFixed(2),
+        measured_ns_per_elem: measuredNsPerElem,
+        rails_elided: rails.elidedCount,
+        total_guarded_ops: rails.totalGuardedOps,
         generations_used: gensUsed,
         duration_ms: durationMs,
         misra_c: toMisraC(best, fnId("discovered"), `const float ${vars.join(", const float ")}`),
@@ -40723,6 +42612,82 @@ server.tool(
         misra_c: res.misraC,
         wasm_base64: Buffer.from(res.wasmBytes).toString("base64")
       });
+    } catch (e) {
+      return err(String(e).slice(0, 300));
+    }
+  }
+);
+server.tool(
+  "emit_fast",
+  "Emit high-speed kernels with interval-proven rail elision (C99 AVX2/NEON SIMD, 0-import WASM32 SIMD128 f32x4, CUDA, Triton, WGSL) for a formula or hall-of-fame kernel ID. GPU runtime execution is honestly tagged 'unverified' unless tested on GPU hardware.",
+  {
+    formula: external_exports.string().optional().describe("SPEAR expression, e.g. 'x * (0.5 + 0.5 * (x / sqrt(4 + x^2)))'"),
+    id: external_exports.string().optional().describe("Hall-of-fame kernel ID (used if formula is omitted)"),
+    slot: external_exports.enum(["precise", "fast"]).optional().default("precise").describe("Slot when loading from ledger ID"),
+    target: external_exports.enum(["c99_simd", "wasm_simd128", "cuda", "triton", "wgsl", "all"]).optional().default("all").describe("Target backend(s) to emit"),
+    lo: external_exports.number().optional().default(-5).describe("Default domain lower bound for rail-elision proofs"),
+    hi: external_exports.number().optional().default(5).describe("Default domain upper bound for rail-elision proofs"),
+    domains: external_exports.record(external_exports.string(), external_exports.tuple([external_exports.number(), external_exports.number()])).optional().describe("Per-variable [lo, hi] domain overrides"),
+    fnName: external_exports.string().optional().describe("Function name prefix (default: spear_fast)"),
+    subdivisions: external_exports.number().optional().default(64).describe("Interval sub-boxes per axis for rail-elision proof")
+  },
+  async ({ formula, id, slot, target, lo, hi, domains, fnName, subdivisions }) => {
+    try {
+      let node2;
+      if (formula && formula.trim().length > 0) {
+        node2 = parseFormula(formula);
+      } else if (id) {
+        const led = loadLedger();
+        const e = led[id];
+        if (!e) return err(`Kernel '${id}' not found.`);
+        const treeSrc = slot === "fast" ? e.fastTree ?? e.tree : e.tree;
+        if (!treeSrc) return err(`No AST stored for '${id}'.`);
+        node2 = parseNode(treeSrc);
+      } else {
+        return err("Provide either 'formula' or 'id'.");
+      }
+      const vars = [...new Set(collectVarNames2(node2))];
+      const domMap = {};
+      for (const v of vars) {
+        const ov = domains?.[v];
+        domMap[v] = ov ? [ov[0], ov[1]] : [num(lo, -5), num(hi, 5)];
+      }
+      const subs = clampInt(subdivisions ?? 64, 8, 512);
+      const rails = analyzeSafeRails([node2], domMap, subs);
+      const name = fnName && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(fnName) ? fnName : "spear_fast";
+      const emitAll = (target ?? "all") === "all";
+      const out = {
+        vars,
+        domains: domMap,
+        rails_elided: rails.elidedCount,
+        total_guarded_ops: rails.totalGuardedOps,
+        sub_boxes_checked: rails.subBoxesChecked
+      };
+      if (emitAll || target === "c99_simd") {
+        const c99 = toFastC99Stream(node2, { fnName: name, domains: domMap, rails });
+        out.c99_simd = c99.code;
+        out.simd_explicit = c99.simdExplicit;
+      }
+      if (emitAll || target === "wasm_simd128") {
+        const bytes = toWasmSimd128Bytes(node2, { domains: domMap, rails });
+        out.wasm_simd128_base64 = Buffer.from(bytes).toString("base64");
+        out.wasm_simd128_bytes = bytes.length;
+        out.wasm_imports = 0;
+      }
+      const hasGpu = emitAll || target === "cuda" || target === "triton" || target === "wgsl";
+      if (emitAll || target === "cuda") {
+        out.cuda = toCudaKernel(node2, { fnName: `${name}_cuda`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "triton") {
+        out.triton = toTritonKernel(node2, { fnName: `${name}_triton`, domains: domMap, rails }).code;
+      }
+      if (emitAll || target === "wgsl") {
+        out.wgsl = toWgslKernel(node2, { fnName: `${name}_wgsl`, domains: domMap, rails }).code;
+      }
+      if (hasGpu) {
+        out.gpu_runtime = "unverified";
+      }
+      return ok(out);
     } catch (e) {
       return err(String(e).slice(0, 300));
     }

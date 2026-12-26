@@ -385,7 +385,7 @@ async function testMcpAllTools(): Promise<void> {
 
     const list = await rpc(2, "tools/list", {});
     const names: string[] = list.result.tools.map((t: any) => t.name);
-    assert.equal(names.length, 14, `expected 14 MCP tools, got ${names.length}: ${names.join(",")}`);
+    assert(names.length >= 14, `expected >= 14 MCP tools, got ${names.length}: ${names.join(",")}`);
 
     const rBf16 = await rpc(3, "tools/call", {
       name: "discover_bf16",

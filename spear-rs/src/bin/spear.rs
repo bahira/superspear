@@ -72,7 +72,7 @@ impl Opts {
 fn takes_value(name: &str) -> bool {
     matches!(
         name,
-        "ledger" | "laws" | "rows" | "samples" | "repeat" | "md" | "set" | "fn" | "id" | "noise"
+        "ledger" | "laws" | "rows" | "samples" | "repeat" | "md" | "set" | "fn" | "id" | "noise" | "in"
     )
 }
 
@@ -114,6 +114,24 @@ fn ids_of(ctx: &Ctx, o: &Opts) -> Vec<String> {
     v
 }
 
+fn cmd_evolve(o: &Opts) -> Result<i32, String> {
+    use std::io::Read;
+    let payload = match o.get("in") {
+        Some(path) => std::fs::read_to_string(path).map_err(|e| format!("{}: {}", path, e))?,
+        None => {
+            let mut buf = String::new();
+            std::io::stdin().read_to_string(&mut buf).map_err(|e| format!("stdin: {}", e))?;
+            buf
+        }
+    };
+    let req: spear::evolve::EvolveRequest =
+        serde_json::from_str(&payload).map_err(|e| format!("JSON invalide: {}", e))?;
+    let resp = spear::evolve::run_evolve(&req)?;
+    let out = serde_json::to_string(&resp).map_err(|e| format!("sérialisation: {}", e))?;
+    println!("{}", out);
+    Ok(0)
+}
+
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     if argv.is_empty() || argv[0] == "-h" || argv[0] == "--help" || argv[0] == "help" {
@@ -121,6 +139,15 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let o = Opts::parse(&argv[1..]);
+    if argv[0] == "evolve" {
+        return match cmd_evolve(&o) {
+            Ok(code) => ExitCode::from(code as u8),
+            Err(e) => {
+                eprintln!("erreur: {}", e);
+                ExitCode::FAILURE
+            }
+        };
+    }
     let ctx = match load_ctx(&o) {
         Ok(c) => c,
         Err(e) => {
@@ -153,6 +180,7 @@ fn usage() {
         "spear — port Rust du moteur SPEAR
 
 USAGE
+  spear evolve [--in request.json]    évolution multi-thread RPN (JSON stdio)
   spear list [--fast]                 vue d'ensemble du ledger
   spear show <id> [--fast]            formule, coût par op, mesure enregistrée
   spear emit <id> [--fast] [--f32] [--triton]
