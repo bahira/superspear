@@ -1132,29 +1132,84 @@ export function dominates(a: ObjectiveVector, b: ObjectiveVector): boolean {
 
 export function nonDominatedSort(pop: ObjectiveVector[]): number[] {
   const n = pop.length;
-  const domCount = new Array(n).fill(0);
-  const ranks = new Array(n).fill(0);
-  const fronts: number[][] = [[]];
+  const ranks = new Array<number>(n).fill(0);
+  if (n === 0) return ranks;
+
+  const fit = new Float64Array(n);
+  const sz = new Float64Array(n);
+  const viol = new Float64Array(n);
+  const fin = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const o = pop[i];
+    fit[i] = o.fitness;
+    sz[i] = o.size;
+    fin[i] = Number.isFinite(o.fitness) ? 1 : 0;
+    const v = o.violation;
+    viol[i] = v !== undefined && Number.isFinite(v) && v > 0 ? v : 0;
+  }
+
+  const domCount = new Int32Array(n);
+  const domMatrix = new Uint8Array(n * n);
+  let front = new Int32Array(n);
+  let nextFront = new Int32Array(n);
+  let frontLen = 0;
+
   for (let p = 0; p < n; p++) {
+    const pFin = fin[p];
+    const pF = fit[p];
+    const pS = sz[p];
+    const pV = viol[p];
+    const row = p * n;
     for (let q = 0; q < n; q++) {
       if (p === q) continue;
-      if (dominates(pop[p], pop[q])) domCount[q]++;
+      let pDomQ = false;
+      if (pFin) {
+        if (!fin[q]) {
+          pDomQ = true;
+        } else {
+          const qV = viol[q];
+          if (pV !== qV) {
+            pDomQ = pV < qV;
+          } else {
+            const qF = fit[q];
+            const qS = sz[q];
+            pDomQ = pF >= qF && pS <= qS && (pF > qF || pS < qS);
+          }
+        }
+      }
+      if (pDomQ) {
+        domMatrix[row + q] = 1;
+        domCount[q]++;
+      }
     }
   }
-  for (let i = 0; i < n; i++) if (domCount[i] === 0) { ranks[i] = 0; fronts[0].push(i); }
+
+  for (let i = 0; i < n; i++) {
+    if (domCount[i] === 0) {
+      ranks[i] = 0;
+      front[frontLen++] = i;
+    }
+  }
+
   let f = 0;
-  while (fronts[f] && fronts[f].length > 0) {
-    const next: number[] = [];
-    for (const i of fronts[f]) {
+  while (frontLen > 0) {
+    let nextLen = 0;
+    for (let k = 0; k < frontLen; k++) {
+      const row = front[k] * n;
       for (let q = 0; q < n; q++) {
-        if (dominates(pop[i], pop[q])) {
-          domCount[q]--;
-          if (domCount[q] === 0) { ranks[q] = f + 1; next.push(q); }
+        if (domMatrix[row + q]) {
+          if (--domCount[q] === 0) {
+            ranks[q] = f + 1;
+            nextFront[nextLen++] = q;
+          }
         }
       }
     }
+    const tmp = front;
+    front = nextFront;
+    nextFront = tmp;
+    frontLen = nextLen;
     f++;
-    fronts[f] = next;
   }
   return ranks;
 }

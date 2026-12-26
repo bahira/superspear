@@ -1,0 +1,762 @@
+// SPEAR zero-allocation flat RPN bytecode VM, hardware-calibrated throughput /
+// critical-path / Roofline cost model, and opt-in gcc -O3 wall-clock reranker.
+//
+// Preserves exact numerical parity with `evaluateNode` in `engine.ts` (including
+// protected-division rails ±1e-4 / ±1e4, exp ±50, log 1e-30, asin/acos ±1, sqrt(|x|), erf).
+
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  canonicalKey,
+  collectVarNames,
+  roundConst,
+  type NodeOp,
+  type SpearNode,
+} from "./engine.js";
+import { erf } from "./math-utils.js";
+
+// ---------------------------------------------------------------------------
+// 1. Flat RPN bytecode VM with reusable buffer pool (zero GC per eval)
+// ---------------------------------------------------------------------------
+
+export const enum OpCode {
+  Var = 0,
+  Const = 1,
+  Add = 2,
+  Sub = 3,
+  Mul = 4,
+  Pdiv = 5,
+  Relu = 6,
+  Abs = 7,
+  Neg = 8,
+  Sq = 9,
+  Sqrt = 10,
+  Cube = 11,
+  Max = 12,
+  Min = 13,
+  Exp = 14,
+  Sin = 15,
+  Cos = 16,
+  Log = 17,
+  Atan = 18,
+  Asin = 19,
+  Tanh = 20,
+  Acos = 21,
+  Erf = 22,
+}
+
+const OP_TO_CODE: Record<NodeOp, OpCode> = {
+  var: OpCode.Var,
+  const: OpCode.Const,
+  add: OpCode.Add,
+  sub: OpCode.Sub,
+  mul: OpCode.Mul,
+  pdiv: OpCode.Pdiv,
+  relu: OpCode.Relu,
+  abs: OpCode.Abs,
+  neg: OpCode.Neg,
+  sq: OpCode.Sq,
+  sqrt: OpCode.Sqrt,
+  cube: OpCode.Cube,
+  max: OpCode.Max,
+  min: OpCode.Min,
+  exp: OpCode.Exp,
+  sin: OpCode.Sin,
+  cos: OpCode.Cos,
+  log: OpCode.Log,
+  atan: OpCode.Atan,
+  asin: OpCode.Asin,
+  tanh: OpCode.Tanh,
+  acos: OpCode.Acos,
+  erf: OpCode.Erf,
+};
+
+export interface CompiledProgram {
+  ops: Uint8Array;
+  slots: Int32Array;
+  consts: Float64Array;
+  varOrder: string[];
+  maxStack: number;
+  length: number;
+}
+
+export interface EvalScratch {
+  rows: number;
+  stack: Float64Array[];
+  refs: Float64Array[];
+  isConst: Uint8Array;
+  constVals: Float64Array;
+  out: Float64Array;
+}
+
+/** Allocate a reusable buffer pool shared across thousands of VM evaluations. */
+export function createScratch(rows: number, initialDepth = 12): EvalScratch {
+  const stack: Float64Array[] = [];
+  for (let i = 0; i < initialDepth; i++) stack.push(new Float64Array(rows));
+  return {
+    rows,
+    stack,
+    refs: new Array<Float64Array>(initialDepth),
+    isConst: new Uint8Array(initialDepth),
+    constVals: new Float64Array(initialDepth),
+    out: new Float64Array(rows),
+  };
+}
+
+function ensureScratch(scratch: EvalScratch, depth: number): void {
+  while (scratch.stack.length < depth) scratch.stack.push(new Float64Array(scratch.rows));
+  if (scratch.isConst.length < depth) {
+    scratch.isConst = new Uint8Array(depth);
+    scratch.constVals = new Float64Array(depth);
+  }
+}
+
+/** Compile a SpearNode AST into a flat postfix RPN bytecode program. */
+export function compileProgram(node: SpearNode, varOrder?: string[]): CompiledProgram {
+  const opsList: number[] = [];
+  const slotsList: number[] = [];
+  const constsList: number[] = [];
+  const vars: string[] = varOrder ? [...varOrder] : [];
+  const varIdx = new Map<string, number>();
+  vars.forEach((v, i) => varIdx.set(v, i));
+
+  let depth = 0;
+  let maxStack = 1;
+  const walk = (nd: SpearNode): void => {
+    for (let i = 0; i < nd.children.length; i++) walk(nd.children[i]);
+    const code = OP_TO_CODE[nd.op];
+    opsList.push(code);
+    if (code === OpCode.Var) {
+      let slot = varIdx.get(nd.name);
+      if (slot === undefined) {
+        slot = vars.length;
+        vars.push(nd.name);
+        varIdx.set(nd.name, slot);
+      }
+      slotsList.push(slot);
+      constsList.push(0);
+      depth += 1;
+    } else if (code === OpCode.Const) {
+      slotsList.push(-1);
+      constsList.push(nd.value);
+      depth += 1;
+    } else {
+      slotsList.push(-1);
+      constsList.push(0);
+      if (nd.children.length === 2) depth -= 1;
+    }
+    if (depth > maxStack) maxStack = depth;
+  };
+  walk(node);
+
+  return {
+    ops: Uint8Array.from(opsList),
+    slots: Int32Array.from(slotsList),
+    consts: Float64Array.from(constsList),
+    varOrder: vars,
+    maxStack,
+    length: opsList.length,
+  };
+}
+
+/**
+ * Evaluate a compiled RPN program into `out` using pooled `scratch` buffers
+ * (zero heap allocations, zero-copy input/const operands, inlined erf).
+ * Bit-identical to `evaluateNode`.
+ */
+export function evalCompiledInto(
+  prog: CompiledProgram,
+  cols: Float64Array[],
+  out: Float64Array,
+  scratch: EvalScratch,
+): void {
+  const n = out.length;
+  const ops = prog.ops;
+  const slots = prog.slots;
+  const consts = prog.consts;
+  const len = prog.length;
+
+  ensureScratch(scratch, prog.maxStack + 1);
+  const st = scratch.stack;
+  const refs = scratch.refs;
+  const isConst = scratch.isConst;
+  const constVals = scratch.constVals;
+  let sp = 0;
+
+  if (len === 1) {
+    const op0 = ops[0];
+    if (op0 === OpCode.Var) {
+      out.set(cols[slots[0]]);
+      return;
+    }
+    if (op0 === OpCode.Const) {
+      out.fill(consts[0]);
+      return;
+    }
+  }
+
+  for (let pc = 0; pc < len; pc++) {
+    const op = ops[pc];
+    const isLast = pc === len - 1;
+    switch (op) {
+      case OpCode.Var: {
+        // Zero-copy push: reference input column directly (never mutated).
+        const col = cols[slots[pc]];
+        if (isLast) {
+          out.set(col);
+        } else {
+          refs[sp] = col;
+          isConst[sp] = 0;
+        }
+        sp++;
+        break;
+      }
+      case OpCode.Const: {
+        const val = consts[pc];
+        if (isLast) {
+          out.fill(val);
+        } else {
+          isConst[sp] = 1;
+          constVals[sp] = val;
+        }
+        sp++;
+        break;
+      }
+      case OpCode.Add: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst[li];
+        const rC = isConst[ri];
+        if (lC && rC) {
+          const v = constVals[li] + constVals[ri];
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+        } else if (rC) {
+          const a = refs[li];
+          const k = constVals[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] + k;
+          refs[li] = dst;
+          isConst[li] = 0;
+        } else if (lC) {
+          const k = constVals[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = k + b[i];
+          refs[li] = dst;
+          isConst[li] = 0;
+        } else {
+          const a = refs[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] + b[i];
+          refs[li] = dst;
+          isConst[li] = 0;
+        }
+        break;
+      }
+      case OpCode.Sub: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst[li];
+        const rC = isConst[ri];
+        if (lC && rC) {
+          const v = constVals[li] - constVals[ri];
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+        } else if (rC) {
+          const a = refs[li];
+          const k = constVals[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] - k;
+          refs[li] = dst;
+          isConst[li] = 0;
+        } else if (lC) {
+          const k = constVals[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = k - b[i];
+          refs[li] = dst;
+          isConst[li] = 0;
+        } else {
+          const a = refs[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] - b[i];
+          refs[li] = dst;
+          isConst[li] = 0;
+        }
+        break;
+      }
+      case OpCode.Mul: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst[li];
+        const rC = isConst[ri];
+        if (lC && rC) {
+          const v = constVals[li] * constVals[ri];
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+        } else if (rC) {
+          const a = refs[li];
+          const k = constVals[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] * k;
+          refs[li] = dst;
+          isConst[li] = 0;
+        } else if (lC) {
+          const k = constVals[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = k * b[i];
+          refs[li] = dst;
+          isConst[li] = 0;
+        } else {
+          const a = refs[li];
+          const b = refs[ri];
+          for (let i = 0; i < n; i++) dst[i] = a[i] * b[i];
+          refs[li] = dst;
+          isConst[li] = 0;
+        }
+        break;
+      }
+      case OpCode.Pdiv: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst[li];
+        const rC = isConst[ri];
+        const a = lC ? null : refs[li];
+        const ak = lC ? constVals[li] : 0;
+        const b = rC ? null : refs[ri];
+        const bk = rC ? constVals[ri] : 0;
+        for (let i = 0; i < n; i++) {
+          let d = rC ? bk : b![i];
+          if (d > -1e-4 && d < 1e-4) d = d >= 0 ? 1e-4 : -1e-4;
+          let r = (lC ? ak : a![i]) / d;
+          if (r > 1e4) r = 1e4;
+          else if (r < -1e4) r = -1e4;
+          dst[i] = r;
+        }
+        refs[li] = dst;
+        isConst[li] = 0;
+        break;
+      }
+      case OpCode.Max: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst[li];
+        const rC = isConst[ri];
+        const a = lC ? null : refs[li];
+        const ak = lC ? constVals[li] : 0;
+        const b = rC ? null : refs[ri];
+        const bk = rC ? constVals[ri] : 0;
+        for (let i = 0; i < n; i++) {
+          const av = lC ? ak : a![i];
+          const bv = rC ? bk : b![i];
+          dst[i] = av > bv ? av : bv;
+        }
+        refs[li] = dst;
+        isConst[li] = 0;
+        break;
+      }
+      case OpCode.Min: {
+        const ri = --sp;
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const lC = isConst[li];
+        const rC = isConst[ri];
+        const a = lC ? null : refs[li];
+        const ak = lC ? constVals[li] : 0;
+        const b = rC ? null : refs[ri];
+        const bk = rC ? constVals[ri] : 0;
+        for (let i = 0; i < n; i++) {
+          const av = lC ? ak : a![i];
+          const bv = rC ? bk : b![i];
+          dst[i] = av < bv ? av : bv;
+        }
+        refs[li] = dst;
+        isConst[li] = 0;
+        break;
+      }
+      default: {
+        const li = sp - 1;
+        const dst = isLast ? out : st[li];
+        const a = isConst[li] ? null : refs[li];
+        if (isConst[li]) {
+          // Fold unary const directly into scalar register.
+          const av = constVals[li];
+          let v = 0;
+          switch (op) {
+            case OpCode.Relu: v = av > 0 ? av : 0; break;
+            case OpCode.Abs: v = av < 0 ? -av : av; break;
+            case OpCode.Neg: v = -av; break;
+            case OpCode.Sq: v = av * av; break;
+            case OpCode.Cube: v = av * av * av; break;
+            case OpCode.Sqrt: v = Math.sqrt(av < 0 ? -av : av); break;
+            case OpCode.Exp: v = Math.exp(av < -50 ? -50 : av > 50 ? 50 : av); break;
+            case OpCode.Sin: v = Math.sin(av); break;
+            case OpCode.Cos: v = Math.cos(av); break;
+            case OpCode.Log: v = Math.log(av > 1e-30 ? av : 1e-30); break;
+            case OpCode.Atan: v = Math.atan(av); break;
+            case OpCode.Asin: v = Math.asin(av < -1 ? -1 : av > 1 ? 1 : av); break;
+            case OpCode.Tanh: v = Math.tanh(av); break;
+            case OpCode.Acos: v = Math.acos(av < -1 ? -1 : av > 1 ? 1 : av); break;
+            case OpCode.Erf: v = erf(av); break;
+            default: throw new Error(`evalCompiledInto: unsupported opcode ${op}`);
+          }
+          if (isLast) dst.fill(v);
+          else constVals[li] = v;
+          break;
+        }
+        const src = a!;
+        switch (op) {
+          case OpCode.Relu:
+            for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av > 0 ? av : 0; }
+            break;
+          case OpCode.Abs:
+            for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av < 0 ? -av : av; }
+            break;
+          case OpCode.Neg:
+            for (let i = 0; i < n; i++) dst[i] = -src[i];
+            break;
+          case OpCode.Sq:
+            for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av * av; }
+            break;
+          case OpCode.Cube:
+            for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = av * av * av; }
+            break;
+          case OpCode.Sqrt:
+            for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = Math.sqrt(av < 0 ? -av : av); }
+            break;
+          case OpCode.Exp:
+            for (let i = 0; i < n; i++) { let av = src[i]; if (av < -50) av = -50; else if (av > 50) av = 50; dst[i] = Math.exp(av); }
+            break;
+          case OpCode.Sin:
+            for (let i = 0; i < n; i++) dst[i] = Math.sin(src[i]);
+            break;
+          case OpCode.Cos:
+            for (let i = 0; i < n; i++) dst[i] = Math.cos(src[i]);
+            break;
+          case OpCode.Log:
+            for (let i = 0; i < n; i++) { const av = src[i]; dst[i] = Math.log(av > 1e-30 ? av : 1e-30); }
+            break;
+          case OpCode.Atan:
+            for (let i = 0; i < n; i++) dst[i] = Math.atan(src[i]);
+            break;
+          case OpCode.Asin:
+            for (let i = 0; i < n; i++) { let av = src[i]; if (av < -1) av = -1; else if (av > 1) av = 1; dst[i] = Math.asin(av); }
+            break;
+          case OpCode.Tanh:
+            for (let i = 0; i < n; i++) dst[i] = Math.tanh(src[i]);
+            break;
+          case OpCode.Acos:
+            for (let i = 0; i < n; i++) { let av = src[i]; if (av < -1) av = -1; else if (av > 1) av = 1; dst[i] = Math.acos(av); }
+            break;
+          case OpCode.Erf:
+            for (let i = 0; i < n; i++) {
+              const x = src[i];
+              const sign = x < 0 ? -1 : 1;
+              const ax = x < 0 ? -x : x;
+              const t = 1 / (1 + 0.3275911 * ax);
+              const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+              dst[i] = sign * y;
+            }
+            break;
+          default:
+            throw new Error(`evalCompiledInto: unsupported opcode ${op}`);
+        }
+        refs[li] = dst;
+        isConst[li] = 0;
+        break;
+      }
+    }
+  }
+}
+
+/** Drop-in fast replacement for `evaluateNode` backed by the flat RPN VM. */
+export function evalNodeFast(
+  node: SpearNode,
+  vars: Record<string, Float64Array>,
+  n: number,
+  scratch?: EvalScratch,
+): Float64Array {
+  const sc = scratch && scratch.rows === n ? scratch : createScratch(n);
+  const prog = compileProgram(node);
+  const cols: Float64Array[] = new Array(prog.varOrder.length);
+  for (let i = 0; i < prog.varOrder.length; i++) {
+    const v = vars[prog.varOrder[i]];
+    if (!v) throw new Error(`Unknown variable "${prog.varOrder[i]}"`);
+    cols[i] = v;
+  }
+  evalCompiledInto(prog, cols, sc.out, sc);
+  return sc.out;
+}
+
+/** Reuse a precompiled node inside tight GP loops with zero allocation. */
+export function evalCompiled(
+  prog: CompiledProgram,
+  cols: Float64Array[],
+  scratch: EvalScratch,
+): Float64Array {
+  evalCompiledInto(prog, cols, scratch.out, scratch);
+  return scratch.out;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Throughput + Critical-Path + Roofline hardware cost model
+// ---------------------------------------------------------------------------
+
+export interface HardwareCostOptions {
+  profile?: "cpu" | "gpu";
+  safePdivKeys?: Set<string>;
+  bytesPerVar?: number;
+  bytesPerOut?: number;
+  bandwidthGBs?: number;
+}
+
+export interface HardwareCostReport {
+  throughputCost: number;
+  criticalDepth: number;
+  safeDivs: number;
+  guardedDivs: number;
+  bytesTotal: number;
+  estNsPerElem: number;
+  combinedScore: number;
+}
+
+/**
+ * Hardware-calibrated cost model combining reciprocal throughput, critical-path
+ * latency depth, Roofline memory bytes, and proven `pdiv` rail elision.
+ */
+export function estimateHardwareCost(
+  node: SpearNode,
+  opts: HardwareCostOptions = {},
+): HardwareCostReport {
+  const isGpu = opts.profile === "gpu";
+  const safePdiv = opts.safePdivKeys;
+  const bytesPerVar = opts.bytesPerVar ?? 4;
+  const bytesPerOut = opts.bytesPerOut ?? 4;
+  const bandwidthGBs = opts.bandwidthGBs ?? (isGpu ? 1500 : 50);
+  const transT = isGpu ? 1.5 : 18.0;
+  const transL = isGpu ? 16 : 25;
+
+  let throughput = 0;
+  let safeDivs = 0;
+  let guardedDivs = 0;
+
+  const walk = (nd: SpearNode): number => {
+    if (nd.op === "var" || nd.op === "const") return 0;
+    let maxChildLat = 0;
+    for (let i = 0; i < nd.children.length; i++) {
+      const cl = walk(nd.children[i]);
+      if (cl > maxChildLat) maxChildLat = cl;
+    }
+    let opT = 0.5;
+    let opL = 3;
+    switch (nd.op) {
+      case "add":
+      case "sub":
+      case "mul":
+      case "neg":
+      case "abs":
+      case "min":
+      case "max":
+      case "relu":
+      case "sq":
+        opT = 0.5;
+        opL = 3;
+        break;
+      case "cube":
+        opT = 1.0;
+        opL = 6;
+        break;
+      case "sqrt":
+        opT = isGpu ? 1.5 : 3.0;
+        opL = 12;
+        break;
+      case "pdiv": {
+        const isSafe = safePdiv !== undefined && safePdiv.has(canonicalKey(nd));
+        if (isSafe) {
+          safeDivs++;
+          opT = isGpu ? 1.5 : 3.0;
+          opL = 11;
+        } else {
+          guardedDivs++;
+          opT = isGpu ? 4.0 : 12.0;
+          opL = isGpu ? 14 : 24;
+        }
+        break;
+      }
+      default:
+        opT = transT;
+        opL = transL;
+        break;
+    }
+    throughput += opT;
+    return maxChildLat + opL;
+  };
+
+  const criticalDepth = walk(node);
+  const varsUsed = [...new Set(collectVarNames(node))];
+  const bytesTotal = varsUsed.length * bytesPerVar + bytesPerOut;
+  const memNs = bytesTotal / Math.max(1e-9, bandwidthGBs);
+  const computeNs = throughput / (isGpu ? 2000 : 80);
+  const estNsPerElem = Math.max(memNs, computeNs);
+  const combinedScore = throughput + 0.25 * criticalDepth + memNs * 4;
+
+  return {
+    throughputCost: throughput,
+    criticalDepth,
+    safeDivs,
+    guardedDivs,
+    bytesTotal,
+    estNsPerElem,
+    combinedScore,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Opt-in wall-clock Pareto reranker via `gcc -std=c99 -O3 -march=native`
+// ---------------------------------------------------------------------------
+
+export interface WallClockRankEntry {
+  node: SpearNode;
+  nsPerElem: number;
+  source: "measured_c99" | "model_fallback";
+}
+
+function emitQuickCExpr(node: SpearNode, safePdiv?: Set<string>): string {
+  const f = (v: number): string => {
+    const r = Number.isFinite(v) ? roundConst(v) : 0;
+    const s = Object.is(r, -0) ? "0" : r.toString();
+    const lit = /^-?\d+$/.test(s) ? `${s}.0f` : `${s}f`;
+    return lit.startsWith("-") ? `(${lit})` : lit;
+  };
+  const walk = (nd: SpearNode): string => {
+    switch (nd.op) {
+      case "var": return `in_${nd.name}[i]`;
+      case "const": return f(nd.value);
+      case "add": return `(${walk(nd.children[0])} + ${walk(nd.children[1])})`;
+      case "sub": return `(${walk(nd.children[0])} - ${walk(nd.children[1])})`;
+      case "mul": return `(${walk(nd.children[0])} * ${walk(nd.children[1])})`;
+      case "pdiv": {
+        const a = walk(nd.children[0]);
+        const b = walk(nd.children[1]);
+        if (safePdiv && safePdiv.has(canonicalKey(nd))) return `(${a} / ${b})`;
+        return `fminf(fmaxf((${a} / copysignf(fmaxf(fabsf(${b}), 1.0e-4f), ${b})), -1.0e4f), 1.0e4f)`;
+      }
+      case "relu": return `fmaxf(0.0f, ${walk(nd.children[0])})`;
+      case "abs": return `fabsf(${walk(nd.children[0])})`;
+      case "neg": return `(-${walk(nd.children[0])})`;
+      case "sq": { const a = walk(nd.children[0]); return `(${a} * ${a})`; }
+      case "cube": { const a = walk(nd.children[0]); return `((${a} * ${a}) * ${a})`; }
+      case "sqrt": return `sqrtf(fabsf(${walk(nd.children[0])}))`;
+      case "max": return `fmaxf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
+      case "min": return `fminf(${walk(nd.children[0])}, ${walk(nd.children[1])})`;
+      case "exp": return `expf(fmaxf(-50.0f, fminf(50.0f, ${walk(nd.children[0])})))`;
+      case "sin": return `sinf(${walk(nd.children[0])})`;
+      case "cos": return `cosf(${walk(nd.children[0])})`;
+      case "atan": return `atanf(${walk(nd.children[0])})`;
+      case "asin": return `asinf(fmaxf(-1.0f, fminf(1.0f, ${walk(nd.children[0])})))`;
+      case "acos": return `acosf(fmaxf(-1.0f, fminf(1.0f, ${walk(nd.children[0])})))`;
+      case "tanh": return `tanhf(${walk(nd.children[0])})`;
+      case "erf": return `erff(${walk(nd.children[0])})`;
+      case "log": return `logf(fmaxf(1.0e-30f, ${walk(nd.children[0])}))`;
+      default: return "0.0f";
+    }
+  };
+  return walk(node);
+}
+
+/**
+ * Compile and time top-K Pareto candidates with `gcc -std=c99 -O3 -march=native`
+ * on N elements, returning them sorted fastest-first (graceful model fallback if gcc absent).
+ */
+export function rankByWallClockC99(
+  candidates: SpearNode[],
+  vars: string[],
+  domains: Record<string, [number, number]>,
+  opts: { n?: number; reps?: number; safePdivKeys?: Set<string> } = {},
+): WallClockRankEntry[] {
+  const k = Math.min(8, candidates.length);
+  if (k === 0) return [];
+  const slice = candidates.slice(0, k);
+  const n = Math.max(1024, Math.min(262144, opts.n ?? 65536));
+  const reps = Math.max(3, Math.min(15, opts.reps ?? 5));
+  const allVars = vars.length > 0 ? vars : [...new Set(slice.flatMap((nd) => collectVarNames(nd)))];
+
+  const tmp = mkdtempSync(join(tmpdir(), "spear-rerank-"));
+  try {
+    const cPath = join(tmp, "rerank.c");
+    const binPath = join(tmp, "rerank");
+    const params = allVars.map((v) => `const float * restrict in_${v}`).join(", ");
+    const unused = allVars.map((v) => `(void)in_${v};`).join(" ");
+    const fns = slice.map((nd, idx) =>
+      `static void cand_${idx}(${params}${params ? ", " : ""}float * restrict out, size_t n) { ${unused} for (size_t i = 0; i < n; ++i) out[i] = ${emitQuickCExpr(nd, opts.safePdivKeys)}; }`,
+    ).join("\n");
+
+    const initCols = allVars.map((v, vi) => {
+      const [lo, hi] = domains[v] ?? [-5, 5];
+      return `    float *in_${v} = (float *)malloc(N * sizeof(float));
+    for (size_t i = 0; i < N; ++i) in_${v}[i] = ${lo.toFixed(6)}f + ${(hi - lo).toFixed(6)}f * ((float)((i * ${(37 + vi * 17)}u) & 4095u) / 4095.0f);`;
+    }).join("\n");
+    const callArgs = allVars.map((v) => `in_${v}`).join(", ");
+    const freeCols = allVars.map((v) => `free(in_${v});`).join(" ");
+    const benches = slice.map((_, idx) => `
+    {
+        double times[${reps}];
+        cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N);
+        for (int r = 0; r < ${reps}; ++r) {
+            double t0 = now_ns();
+            for (int it = 0; it < 20; ++it) { cand_${idx}(${callArgs}${callArgs ? ", " : ""}out, N); sink += out[(size_t)(r + it) & 1023u]; }
+            times[r] = (now_ns() - t0) / ((double)N * 20.0);
+        }
+        qsort(times, ${reps}, sizeof(double), cmp_d);
+        printf("%.6f\\n", times[${reps >> 1}]);
+    }`).join("\n");
+
+    writeFileSync(
+      cPath,
+      `#define _POSIX_C_SOURCE 199309L
+#include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+static volatile float sink = 0.0f;
+static double now_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (double)ts.tv_sec * 1e9 + (double)ts.tv_nsec; }
+static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
+${fns}
+int main(void) {
+    const size_t N = ${n}u;
+${initCols}
+    float *out = (float *)malloc(N * sizeof(float));
+${benches}
+    free(out); ${freeCols}
+    if (sink == 12345.6789f) printf("sink=%f\\n", sink);
+    return 0;
+}
+`,
+    );
+    execFileSync("gcc", ["-std=c99", "-O3", "-march=native", cPath, "-lm", "-o", binPath]);
+    const nsList = execFileSync(binPath, { encoding: "utf8" }).trim().split("\n").map(Number);
+    return slice
+      .map((node, i) => ({
+        node,
+        nsPerElem: Number.isFinite(nsList[i]) ? nsList[i] : Infinity,
+        source: "measured_c99" as const,
+      }))
+      .sort((a, b) => a.nsPerElem - b.nsPerElem);
+  } catch {
+    return slice
+      .map((node) => ({
+        node,
+        nsPerElem: estimateHardwareCost(node, { safePdivKeys: opts.safePdivKeys }).estNsPerElem,
+        source: "model_fallback" as const,
+      }))
+      .sort((a, b) => a.nsPerElem - b.nsPerElem);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
