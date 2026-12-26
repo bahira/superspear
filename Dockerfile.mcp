@@ -1,0 +1,35 @@
+# Multi-stage Dockerfile for self-hosted SPEAR HTTP MCP Server (Offer #5).
+# Build: docker build -f Dockerfile.mcp -t spear-mcp-http .
+# Run:   docker run -p 8787:8787 -e SPEAR_API_KEYS="mykey:500" spear-mcp-http
+
+FROM rust:1.83-slim AS rust-builder
+WORKDIR /build/spear-rs
+COPY spear-rs/Cargo.toml spear-rs/Cargo.lock ./
+COPY spear-rs/src ./src
+COPY spear-rs/data ./data
+RUN cargo build --release
+
+FROM node:22-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 10001 spear
+
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci --no-audit --no-fund
+COPY src ./src
+COPY ledger ./ledger
+COPY spear-hall-of-fame.json ./spear-hall-of-fame.json
+COPY include ./include
+COPY --from=rust-builder /build/spear-rs/target/release/spear /app/spear-rs/target/release/spear
+
+ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=8787
+USER spear
+EXPOSE 8787
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:8787/health || exit 1
+
+CMD ["npx", "tsx", "src/mcp/http-server.ts"]

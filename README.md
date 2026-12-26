@@ -160,6 +160,19 @@ npx tsx scripts/gen-usecases.ts --check
 npx tsx scripts/test-usecases-top10.ts --require-rust
 ```
 
+## Commercial Services & 24h Packs
+
+MIT code stays free forever (see [`LICENSE`](LICENSE)); ready-to-order packages and bespoke engineering live in [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md) and [`docs/LAUNCH-KIT-24H.md`](docs/LAUNCH-KIT-24H.md):
+
+| Offer | Price | Deliverable / Tooling |
+| :--- | :--- | :--- |
+| **24h Custom Kernel Sprint** (C99 / BF16 / MCU) | **`€490`** | [`scripts/spear-sprint.ts`](scripts/spear-sprint.ts) → `-std=c99 -Wall -Werror` (`-Wpedantic` w/ `--mcu`), parity report, before/after bench |
+| **Pro 24-Kernel 0-Import WASM32 SIMD128 Pack** | **`€39`** | [`docs/spear-wasm-pro-pack.js`](docs/spear-wasm-pro-pack.js) + [`packages/spear-wasm-pro/`](packages/spear-wasm-pro) (`AudioWorkletProcessor`, TS defs) |
+| **Dataset Calibration** (`index` / `codec` / `filter`) | **`€300+`** | [`scripts/spear-calibrate.ts`](scripts/spear-calibrate.ts) → calibrated header + `0`-mismatch / `0`-FN report |
+| **Hosted / Self-Hosted HTTP MCP Server** | **`€19/mo`** | [`src/mcp/http-server.ts`](src/mcp/http-server.ts) + [`Dockerfile.mcp`](Dockerfile.mcp) (Bearer keys, quotas, AST-sandboxed) |
+
+Order / inquiries: **[ko-fi.com/bahira](https://ko-fi.com/bahira)** · `romain@levier-ia.fr`.
+
 ## Repository Layout
 
 | Path | What Lives There |

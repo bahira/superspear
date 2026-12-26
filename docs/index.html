@@ -222,6 +222,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
       <a href="./dashboard.html">Pulse ⚡</a>
       <a href="#perf">Perf</a>
       <a href="#usecases">Use Cases</a>
+      <a href="#services">Services</a>
       <a href="#mcp">MCP</a>
       <a href="#method">Method</a>
       <a href="#cta">Install</a>
@@ -538,15 +539,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
 
     <div class="grid2" style="margin-bottom:24px">
       <div class="card bracket">
-        <div class="top"><h3>Live 0-import WASM32 SIMD128 bench</h3><div class="mult">f32x4<small>&nbsp;in browser</small></div></div>
-        <p>Run the actual shipped <a href="./spear-wasm-simd-pack.js" target="_blank" rel="noopener">spear-wasm-simd-pack.js</a> right now: 0-import SIMD128 <span class="mono">f32x4</span> vs 0-import in-WASM <span class="mono">scalarOnly</span> <span class="mono">f32</span> over <span class="mono">N=65539</span> elements.</p>
+        <div class="top"><h3>Live 0-import WASM32 SIMD128 bench</h3><div class="mult">24<small>&nbsp;f32x4 kernels</small></div></div>
+        <p>Run the shipped <a href="./spear-wasm-pro-pack.js" target="_blank" rel="noopener">spear-wasm-pro-pack.js</a> right now: 0-import SIMD128 <span class="mono">f32x4</span> vs 0-import in-WASM <span class="mono">scalarOnly</span> <span class="mono">f32</span> over <span class="mono">N=65539</span> elements (Audio DSP, Color, ML, Math).</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px">
           <select id="wasmBenchSelect" aria-label="Select WASM SIMD128 kernel" style="font-family:var(--mono);font-size:.76rem;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line-hi);border-radius:3px;color:var(--ink)">
-            <option value="silu_fast">silu_fast</option>
-            <option value="aces_fit">aces_fit</option>
-            <option value="uncharted2_tonemap">uncharted2_tonemap</option>
-            <option value="srgb_decode_fast">srgb_decode_fast</option>
-            <option value="atan_unit_fast">atan_unit_fast</option>
+            <option value="silu_fast">silu_fast (ml)</option>
           </select>
           <button type="button" class="btn primary" id="wasmBenchRun" style="padding:10px 18px">Run live bench</button>
         </div>
@@ -581,6 +578,39 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;font-family:var
     <div class="grid2">
       <div class="card bracket"><div class="top"><h3>Success rate @ 16k evals</h3><div class="mult">5 / 1 / 8<small>&nbsp;W / L / T</small></div></div><p>SPEAR ahead on <span class="mono">korns_4</span> (1.00 vs 0.40), <span class="mono">nguyen_5</span> (1.00 vs 0.20), <span class="mono">nguyen_9</span> (0.80 vs 0.40), <span class="mono">vlad_6</span> (1.00 vs 0.40), <span class="mono">II_11_28</span> (1.00 vs 0.80); PySR ahead on <span class="mono">nguyen_1</span> (1.00 vs 0.60).</p><div class="f"><span class="amber">0 non-finite</span> (SPEAR) vs 8 (PySR)</div></div>
       <div class="card bracket"><div class="top"><h3>Full reproducible report</h3><div class="mult">14 × 5<small>&nbsp;seeds</small></div></div><p>Deterministic datasets, mirror runners, cumulative success-rate-vs-budget curves, mean±std <span class="mono">log10 NMSE</span>, and honest wall-clock reporting.</p><div class="f"><a href="https://github.com/bahira/superspear/blob/main/REPORTS/standard-sr-head-to-head.md" target="_blank" rel="noopener">REPORTS/standard-sr-head-to-head.md ↗</a></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Commercial services · 24h delivery</div>
+      <h2>Ship verified speed in 24 hours.</h2>
+      <p>The entire SPEAR codebase stays MIT-licensed and free to use. Order ready-to-deploy bundles, custom kernel conversions, or dataset calibrations directly — no lock-in, full parity receipts included.</p>
+    </div>
+    <div class="grid2">
+      <div class="card bracket">
+        <div class="top"><h3>24h Custom Kernel Sprint</h3><div class="mult">€490<small>&nbsp;flat</small></div></div>
+        <p>1 hot-path C99, BF16, or Cortex-M/MCU function converted via <span class="mono">scripts/spear-sprint.ts</span>: <span class="mono">-std=c99 -Wall -Werror</span> (<span class="mono">-Wpedantic</span> for MCU), exact error report, and separate-TU benchmark vs your baseline.</p>
+        <div class="f"><a href="https://ko-fi.com/bahira" target="_blank" rel="noopener">Book on Ko-fi ↗</a> · <a href="mailto:romain@levier-ia.fr?subject=SPEAR%2024h%20Kernel%20Sprint">romain@levier-ia.fr</a></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Pro 24-Kernel WASM32 SIMD128 Pack</h3><div class="mult">€39<small>&nbsp;one-shot</small></div></div>
+        <p>6 Audio DSP, 6 Color/Shaders, 6 ML, and 6 Math/Robotics 0-import <span class="mono">f32x4</span> modules with zero-alloc <span class="mono">AudioWorkletProcessor</span> and TypeScript definitions.</p>
+        <div class="f"><a href="https://ko-fi.com/bahira" target="_blank" rel="noopener">Order on Ko-fi ↗</a> · <a href="https://github.com/bahira/superspear/tree/main/packages/spear-wasm-pro" target="_blank" rel="noopener">Inspect pack ↗</a></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Dataset Calibration</h3><div class="mult">€300+<small>&nbsp;per dataset</small></div></div>
+        <p>Calibrated on your CSV/binary distribution via <span class="mono">scripts/spear-calibrate.ts</span>: learned CDF index (<span class="mono">0</span> mismatches), 4-bit LUT-free dequantizer (+5.25 dB SQNR), or certified fast-reject filter (<span class="mono">0</span> FN).</p>
+        <div class="f"><a href="mailto:romain@levier-ia.fr?subject=SPEAR%20Dataset%20Calibration">Request calibration →</a></div>
+      </div>
+      <div class="card bracket">
+        <div class="top"><h3>Hosted / Self-Hosted MCP Server</h3><div class="mult">€19<small>&nbsp;/ mo</small></div></div>
+        <p>AST-sandboxed HTTP JSON-RPC 2.0 MCP API with Bearer keys and per-key quotas (<span class="mono">discover</span>, <span class="mono">emit_fast</span>, <span class="mono">discover_bf16</span>) — or self-host free with <span class="mono">Dockerfile.mcp</span>.</p>
+        <div class="f"><a href="mailto:romain@levier-ia.fr?subject=SPEAR%20Hosted%20MCP">Request API key →</a> · <a href="https://github.com/bahira/superspear/blob/main/Dockerfile.mcp" target="_blank" rel="noopener">Dockerfile.mcp ↗</a></div>
+      </div>
     </div>
   </div>
 </section>
@@ -819,18 +849,23 @@ $("#replay").addEventListener("click",playTerm);
 })();
 </script>
 <script type="module">
-import { benchSpearWasmSimd } from "./spear-wasm-simd-pack.js";
+import { SPEAR_WASM_PRO_KERNELS, benchProWasmKernel } from "./spear-wasm-pro-pack.js";
 const btn = document.getElementById("wasmBenchRun");
 const sel = document.getElementById("wasmBenchSelect");
 const out = document.getElementById("wasmBenchOut");
+if (sel && Array.isArray(SPEAR_WASM_PRO_KERNELS)) {
+  sel.innerHTML = SPEAR_WASM_PRO_KERNELS
+    .map((k) => `<option value="${k.id}"${k.id === "silu_fast" ? " selected" : ""}>${k.id} (${k.domainGroup})</option>`)
+    .join("");
+}
 if (btn && sel && out) {
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     out.textContent = "Running 0-import WASM32 SIMD128 vs scalarOnly f32 (N=65539, 200 reps)…";
     try {
-      const r = await benchSpearWasmSimd(sel.value, 65539, 200);
+      const r = await benchProWasmKernel(sel.value, 65539, 200);
       out.innerHTML =
-        `<span class="o">${r.id}</span> · bytes ${r.simdBytes}/${r.scalarBytes} · 0 imports · diff=${r.diffScal}<br>` +
+        `<span class="o">${r.id}</span> · ${r.domainGroup} · bytes ${r.simdBytes}/${r.scalarBytes} · 0 imports · diff=${r.diffScal}<br>` +
         `scalar ${r.scalarMs.toFixed(1)} ms (${r.nsPerElScalar.toFixed(2)} ns/el) → ` +
         `<span class="amber">in-place ${r.simdInPlaceMs.toFixed(1)} ms (×${r.inPlaceSpeedup.toFixed(2)})</span> · ` +
         `w/ copy ${r.simdWithCopyMs.toFixed(1)} ms (×${r.withCopySpeedup.toFixed(2)})`;

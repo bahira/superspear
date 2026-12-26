@@ -84,6 +84,8 @@ jobs:
         run: npx tsx scripts/test-perf-engine.ts
       - name: Top 10 production use cases (headers, WASM SIMD128 pack, JIT, C99 harness)
         run: npx tsx scripts/test-usecases-top10.ts
+      - name: Monetization kit (24-kernel WASM Pro pack, sprint CLI, calibration CLI, HTTP MCP server)
+        run: npx tsx scripts/test-monetization-kit.ts
 
       # Blocks obsolete "hard mode / unservable" premises: when a marker claims
       # a primitive is missing but the engine serves it (the grover_amplitude

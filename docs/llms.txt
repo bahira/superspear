@@ -17,6 +17,7 @@
 - [Top-100 roadmap](https://github.com/bahira/superspear/blob/main/docs/TOP100.md) and [XENO top-50](https://github.com/bahira/superspear/blob/main/docs/XENO-TOP50.md)
 - [Rust runtime](https://github.com/bahira/superspear/tree/main/spear-rs) (kernel compiler, multi-thread `evolve`, benchmarks in `spear-rs/BENCH.md`)
 - [Top 10 production use cases](https://github.com/bahira/superspear/blob/main/include/spear_usecases.h) (header-only C99 suite, 0-import WASM32 SIMD128 pack at `docs/spear-wasm-simd-pack.js`, TS API at `src/lib/spear/usecases.ts`)
+- [Commercial services & 24h packs](https://github.com/bahira/superspear/blob/main/LICENSE-COMMERCIAL.md) (24-kernel WASM Pro pack `docs/spear-wasm-pro-pack.js`, `scripts/spear-sprint.ts`, `scripts/spear-calibrate.ts`, self-hosted HTTP MCP `src/mcp/http-server.ts` + `Dockerfile.mcp`)
 
 ## Key numbers (benchmark-specific, not guarantees of generalization)
 
