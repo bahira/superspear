@@ -124,6 +124,11 @@ jobs:
       - name: XENO ledger archive gate
         run: node scripts/test-xeno-ledger.mjs
 
+      # Issue #48: stdin JSON Lines worker protocol driven end-to-end like a
+      # foreign-language client (ping, tasks, ledger, eval parity, errors).
+      - name: Worker protocol gate
+        run: npx tsx scripts/test-worker-protocol.ts
+
       # Issue #63: the gradient-informed constant refiner is compared head to
       # head with the old fixed-ladder descent on every constant-bearing
       # champion (bounded per-case regression, dominant aggregate).

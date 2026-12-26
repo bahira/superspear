@@ -16,6 +16,8 @@ const child = spawn(process.execPath, [tsxCli, "scripts/spear-worker.ts"], {
   stdio: ["pipe", "pipe", "inherit"],
 });
 const rl = createInterface({ input: child.stdout! });
+// the exit listener must exist before the worker can exit, or the event is lost
+const exited = new Promise<number | null>((resolve) => child.on("exit", (c) => resolve(c)));
 const pending = new Map<number, (v: Record<string, unknown>) => void>();
 let nextId = 1;
 
@@ -43,10 +45,7 @@ function call(req: Record<string, unknown>): Promise<Record<string, unknown>> {
 }
 
 async function main(): Promise<void> {
-  console.error("main: start");
-  console.error("main: calling ping");
   const ping = await call({ cmd: "ping" });
-  console.error("main: ping done");
   assert.equal(ping.ok, true);
   assert.equal(ping.pong, true);
 
@@ -73,7 +72,7 @@ async function main(): Promise<void> {
 
   const bye = await call({ cmd: "shutdown" });
   assert.equal(bye.ok, true);
-  const code = await new Promise<number | null>((resolve) => child.on("exit", (c) => resolve(c)));
+  const code = await exited;
   assert.equal(code, 0, "shutdown must exit 0");
   console.log("worker gate: ping, tasks, ledger, eval (engine parity), bad cmd, malformed line, shutdown - all over JSON Lines");
   console.log("PASS: stdin JSON Lines worker protocol verified end-to-end");

@@ -86,7 +86,7 @@ rl.on("line", (line) => {
     send(reply);
     if (stop) {
       rl.close();
-      process.exitCode = 0;
+      process.exit(0);
     }
   } catch (err) {
     send({ id: req.id ?? null, ok: false, error: (err as Error).message });
