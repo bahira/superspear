@@ -9,18 +9,22 @@
 
 const F64_BUF = new ArrayBuffer(8);
 const F64_VIEW = new DataView(F64_BUF);
+const BIG_0 = BigInt(0);
+const BIG_1 = BigInt(1);
+const BIG_32 = BigInt(32);
+const BIG_52 = BigInt(52);
 
 /** Decompose a finite float64 x into exact BigInt mantissa m (signed) and exponent e: x = m * 2^e. */
 export function decomposeF64(x: number): { m: bigint; e: number } {
   if (!Number.isFinite(x)) throw new RangeError(`decomposeF64: non-finite input ${x}`);
-  if (x === 0) return { m: 0n, e: 0 };
+  if (x === 0) return { m: BIG_0, e: 0 };
   F64_VIEW.setFloat64(0, x, false);
   const hi = F64_VIEW.getUint32(0, false);
   const lo = F64_VIEW.getUint32(4, false);
   const neg = (hi >>> 31) === 1;
   const expBits = (hi >>> 20) & 0x7ff;
   const fracHi = BigInt(hi & 0xfffff);
-  const frac = (fracHi << 32n) | BigInt(lo);
+  const frac = (fracHi << BIG_32) | BigInt(lo);
   let m: bigint;
   let e: number;
   if (expBits === 0) {
@@ -29,22 +33,22 @@ export function decomposeF64(x: number): { m: bigint; e: number } {
     e = -1074;
   } else {
     // Normal: (-1)^s * (2^52 + frac) * 2^(expBits - 1075)
-    m = (1n << 52n) | frac;
+    m = (BIG_1 << BIG_52) | frac;
     e = expBits - 1075;
   }
   return { m: neg ? -m : m, e };
 }
 
 function bigintBitLength(x: bigint): number {
-  const a = x < 0n ? -x : x;
-  if (a === 0n) return 0;
+  const a = x < BIG_0 ? -x : x;
+  if (a === BIG_0) return 0;
   return a.toString(2).length;
 }
 
 /** Convert exact value num * 2^exp2 into the nearest IEEE-754 double (round-to-nearest-even). */
 function roundScaledBigIntToF64(num: bigint, exp2: number): number {
-  if (num === 0n) return 0;
-  const neg = num < 0n;
+  if (num === BIG_0) return 0;
+  const neg = num < BIG_0;
   const mag = neg ? -num : num;
   const bits = bigintBitLength(mag);
   // Target 53 bits of significand (or fewer if subnormal)
@@ -53,10 +57,10 @@ function roundScaledBigIntToF64(num: bigint, exp2: number): number {
   let effExp: number;
   if (shift > 0) {
     const q = mag >> BigInt(shift);
-    const rem = mag & ((1n << BigInt(shift)) - 1n);
-    const half = 1n << BigInt(shift - 1);
-    const roundUp = rem > half || (rem === half && (q & 1n) === 1n);
-    mant = roundUp ? q + 1n : q;
+    const rem = mag & ((BIG_1 << BigInt(shift)) - BIG_1);
+    const half = BIG_1 << BigInt(shift - 1);
+    const roundUp = rem > half || (rem === half && (q & BIG_1) === BIG_1);
+    mant = roundUp ? q + BIG_1 : q;
     effExp = exp2 + shift;
   } else {
     mant = mag << BigInt(-shift);
@@ -74,13 +78,13 @@ export function kulischSumF64(values: ArrayLike<number>): number {
   let minExp = Infinity;
   for (let i = 0; i < n; i++) {
     const d = decomposeF64(values[i]);
-    if (d.m !== 0n) {
+    if (d.m !== BIG_0) {
       terms.push(d);
       if (d.e < minExp) minExp = d.e;
     }
   }
   if (terms.length === 0) return 0;
-  let acc = 0n;
+  let acc = BIG_0;
   for (const t of terms) acc += t.m << BigInt(t.e - minExp);
   return roundScaledBigIntToF64(acc, minExp);
 }
@@ -95,14 +99,14 @@ export function kulischDotF64(a: ArrayLike<number>, b: ArrayLike<number>): numbe
   for (let i = 0; i < n; i++) {
     const da = decomposeF64(a[i]);
     const db = decomposeF64(b[i]);
-    if (da.m !== 0n && db.m !== 0n) {
+    if (da.m !== BIG_0 && db.m !== BIG_0) {
       const e = da.e + db.e;
       prods.push({ m: da.m * db.m, e });
       if (e < minExp) minExp = e;
     }
   }
   if (prods.length === 0) return 0;
-  let acc = 0n;
+  let acc = BIG_0;
   for (const p of prods) acc += p.m << BigInt(p.e - minExp);
   return roundScaledBigIntToF64(acc, minExp);
 }
