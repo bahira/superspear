@@ -313,6 +313,39 @@ jobs:
       # `speedup-not-real` rule, and it re-derives everything from the ASTs, so
       # it is machine-independent. Refreshing the measurements is an explicit
       # local action: npx tsx scripts/write-measured-speed.ts && npx tsx scripts/repair-ledger.ts
+      - name: 0-mul valuation-window RBF pre-filter (C99, 0 FN)
+        run: |
+          cat << 'EOF' > /tmp/test_spear_val.c
+          #include <math.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include "usecases/spear_valuation_filter.h"
+          int main(void) {
+            const size_t N = 100000;
+            float *x = (float *)malloc(N * sizeof(float));
+            uint8_t *m0 = (uint8_t *)malloc(N), *m1 = (uint8_t *)malloc(N);
+            uint64_t r = 0x123456789ABCDEF0ULL;
+            for (size_t i = 0; i < N; i++) {
+              r = (r * 6364136223846793005ULL + 1442695040888963407ULL);
+              x[i] = ((float)(r >> 40) / 16777216.0f) * 12.0f - 6.0f;
+            }
+            size_t p0 = 0, p1 = 0, fn0 = 0, fn1 = 0;
+            const float tau = 0.05f;
+            spear_valuation_window_reject_f32(x, N, tau, 0, m0, &p0);
+            spear_valuation_window_reject_f32(x, N, tau, 1, m1, &p1);
+            for (size_t i = 0; i < N; i++) {
+              if (expf(-(x[i] * x[i])) >= tau) { if (!m0[i]) fn0++; if (!m1[i]) fn1++; }
+            }
+            printf("spear_valuation_filter: dyadic=%.1f%% (FN=%zu) bitorder=%.1f%% (FN=%zu)\n",
+                   100.0 * p0 / N, fn0, 100.0 * p1 / N, fn1);
+            free(x); free(m0); free(m1);
+            return (fn0 == 0 && fn1 == 0 && p0 > 0 && p1 > p0) ? 0 : 1;
+          }
+          EOF
+          gcc -O3 -std=c99 -Wall -Wextra -Werror -Iinclude /tmp/test_spear_val.c -o /tmp/test_spear_val -lm
+          /tmp/test_spear_val
+
       - name: Measured-speed blocks are well-formed
         run: |
           npx tsx -e '
