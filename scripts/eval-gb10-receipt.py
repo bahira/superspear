@@ -15,6 +15,22 @@ from pathlib import Path
 
 REQUIRED_TOP = ("backend", "gpu", "sm", "free_mib", "total_mib", "workloads", "pass")
 REQUIRED_ROW = ("name", "status", "base_ms", "opt_ms", "speedup", "eff_gbs", "max_err", "mismatches", "false_neg")
+REQUIRED_FREIVALDS = ("schema", "field_prime", "matrix_shape", "challenge_seeds", "trials_passed", "soundness_error_bound", "verify_ms")
+
+
+def _validate_freivalds(fr: dict) -> tuple[bool, str]:
+    for k in REQUIRED_FREIVALDS:
+        if k not in fr:
+            return False, f"missing freivalds_receipt field '{k}'"
+    if fr["schema"] != "xeno.freivalds.bf16.receipt.v1":
+        return False, f"unexpected freivalds schema '{fr['schema']}'"
+    if int(fr["trials_passed"]) < 2:
+        return False, f"trials_passed={fr['trials_passed']} < 2"
+    if not isinstance(fr["challenge_seeds"], list) or len(fr["challenge_seeds"]) < int(fr["trials_passed"]):
+        return False, "challenge_seeds must cover trials_passed"
+    if not math.isfinite(float(fr["verify_ms"])) or float(fr["verify_ms"]) < 0.0:
+        return False, f"invalid verify_ms={fr['verify_ms']}"
+    return True, f"FREIVALDS OK: trials={fr['trials_passed']}, bound={fr['soundness_error_bound']}, verify={float(fr['verify_ms']):.4f} ms"
 
 
 def evaluate(path: Path) -> int:
@@ -63,6 +79,11 @@ def evaluate(path: Path) -> int:
         print(f"{name:<30} {base_ms:9.4f} {opt_ms:9.4f} {sp:7.2f}x {gbs:9.2f} {pct:5.1f}% {err:9.2e} {verdict:>7}")
 
     print("-" * 96)
+    if "freivalds_receipt" in data:
+        ok_fr, msg_fr = _validate_freivalds(data["freivalds_receipt"])
+        print(msg_fr)
+        if not ok_fr:
+            hard_fail = True
     print(f"SUMMARY: GO={go_count} NO-GO={nogo_count} FAIL={1 if hard_fail else 0}")
     return 1 if hard_fail else 0
 
