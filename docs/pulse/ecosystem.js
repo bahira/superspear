@@ -26,7 +26,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-lang/",
     repo: "bahira/xeno-lang",
     group: "Core",
-    desc: "XL C99/CUDA/WGSL, Persistent Mode v2.0, Specializer & SimpleLoop autotuner",
+    desc: "XL v2.5.0 C99/CUDA/WGSL/WASM32, XENO-MIND, xl-mind CLI/MCP & 14.6 KiB PoT v2",
   },
   {
     id: "xeno-osfs",
