@@ -18,7 +18,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno/",
     repo: "bahira/xeno",
     group: "Core",
-    desc: "Bit-exact BF16, FITQ 2.0, GB10 ULTRA-SPEED v2 (1412.9 GB/s, E2E 400.15 tok/s), CSA2 368 B/tok & S1-S4 Q2-H8 hub",
+    desc: "Bit-exact BF16, FITQ 2.0, GB10 ULTRA-SPEED v2 (1412.9 GB/s, E2E 400.15 tok/s), CSA2 368 B/tok, S1-S4 Q2-H8, DICE/Bole, AnchorKV, FragPack & async L4",
   },
   {
     id: "xeno-lang",
@@ -26,7 +26,7 @@ export const OBSERVATORY_SITES = [
     url: "https://bahira.github.io/xeno-lang/",
     repo: "bahira/xeno-lang",
     group: "Core",
-    desc: "XL v2.6.1 C99 / AVX-512 VNNI / 0-import WASM32 SIMD128 / CUDA / WGSL, 11-tool MCP + SE(3) WASM + Lean 4 proofs",
+    desc: "XL v2.6.1 C99 / AVX-512 VNNI / 0-import WASM32 SIMD128 / CUDA / WGSL, 11-tool MCP, SE(3) WASM, 97 Lean 4 thms, dice_bole & anchorkv_dp",
   },
   {
     id: "xeno-osfs",
